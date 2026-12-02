@@ -1,0 +1,249 @@
+;;; AVGRID - grid of ROOM CONNECTIONS-style blocks with a per-block IN/OUT choice
+;;; Row numbers used by the block property table: 0=ORIGIN 1=HDMI IN 2=OPTICAL IN 3=CAT6 IN
+
+;; Set the IN/OUT block property table parameter of a block reference by row number
+(defun BG:SetState (ent idx / obj prop)
+  (vl-load-com)
+  (setq obj (vlax-ename->vla-object ent))
+  (foreach prop (vlax-safearray->list
+                  (vlax-variant-value (vla-getdynamicblockproperties obj)))
+    (if (= (strcase (vla-get-propertyname prop)) "IN/OUT")
+      (vla-put-value prop (vlax-make-variant idx vlax-vbinteger))))
+  (princ)
+)
+
+;; Fill a popup_list tile and select an item
+(defun BG:Fill (key names sel / n)
+  (start_list key)
+  (foreach n names (add_list n))
+  (end_list)
+  (set_tile key (itoa sel))
+)
+
+(defun c:AVGRID (/ ent inspt cols rows i j k xsp ysp names order vals acc
+                      dclFile fileId dclId dclResult oldosm oldecho oldcm
+                      olderr newent pt ok)
+
+  (vl-load-com)
+
+  ;; Fixed settings (INSUNITS 1 = inches): 8'-0" across, 4'-6" down
+  (setq xsp 96.0
+        ysp 54.0
+        names '("ORIGIN" "HDMI IN" "OPTICAL IN" "CAT6 IN")
+        ok T)
+
+  ;; ---- Units check ----
+  (if (/= (getvar "INSUNITS") 1)
+    (progn
+      (princ "\nINSUNITS must be set to 1 (inches) to use this command.")
+      (setq ok nil)))
+
+  ;; ---- Select block ----
+  (if ok
+    (progn
+      (setq ent (car (entsel "\nSelect block to array: ")))
+      (if (or (null ent)
+              (/= (cdr (assoc 0 (entget ent))) "INSERT"))
+        (progn
+          (princ "\nPlease select a valid block reference.")
+          (setq ok nil))
+        (setq inspt (cdr (assoc 10 (entget ent)))))))
+
+  ;; ---- Dialog 1: grid size and starting order ----
+  (if ok
+    (progn
+      (setq dclFile (strcat (getenv "TEMP") "\\avgrid_main.dcl")
+            fileId  (open dclFile "w"))
+      (if (null fileId)
+        (progn
+          (princ "\nCould not create temporary DCL file.")
+          (setq ok nil))
+        (progn
+          (write-line "bg_main : dialog {" fileId)
+          (write-line "  label = \"Block Grid Array Settings\";" fileId)
+          (write-line "  : boxed_column {" fileId)
+          (write-line "    label = \"Grid Size\";" fileId)
+          (write-line "    : edit_box {" fileId)
+          (write-line "      label = \"Number of Columns:\";" fileId)
+          (write-line "      key = \"cols\";" fileId)
+          (write-line "      edit_width = 8;" fileId)
+          (write-line "    }" fileId)
+          (write-line "    : edit_box {" fileId)
+          (write-line "      label = \"Number of Rows:\";" fileId)
+          (write-line "      key = \"rows\";" fileId)
+          (write-line "      edit_width = 8;" fileId)
+          (write-line "    }" fileId)
+          (write-line "  }" fileId)
+          (write-line "  : boxed_column {" fileId)
+          (write-line "    label = \"Starting Order (each row, left to right)\";" fileId)
+          (setq k 0)
+          (repeat 4
+            (write-line
+              (strcat "    : popup_list { label = \"Block " (itoa (1+ k))
+                      ":\"; key = \"o" (itoa k) "\"; edit_width = 16; }")
+              fileId)
+            (setq k (1+ k)))
+          (write-line "  }" fileId)
+          (write-line "  ok_cancel;" fileId)
+          (write-line "}" fileId)
+          (close fileId)
+
+          (setq dclId (load_dialog dclFile))
+          (if (not (new_dialog "bg_main" dclId))
+            (progn
+              (unload_dialog dclId)
+              (princ "\nError loading DCL dialog.")
+              (setq ok nil))
+            (progn
+              (set_tile "cols" "4")
+              (set_tile "rows" "1")
+              (setq k 0)
+              (repeat 4
+                (BG:Fill (strcat "o" (itoa k)) names k)
+                (setq k (1+ k)))
+              (action_tile "accept"
+                (strcat
+                  "(progn "
+                  "(setq cols (atoi (get_tile \"cols\"))) "
+                  "(setq rows (atoi (get_tile \"rows\"))) "
+                  "(setq order (list (atoi (get_tile \"o0\")) "
+                  "(atoi (get_tile \"o1\")) "
+                  "(atoi (get_tile \"o2\")) "
+                  "(atoi (get_tile \"o3\")))) "
+                  "(done_dialog 1))"))
+              (action_tile "cancel" "(done_dialog 0)")
+              (setq dclResult (start_dialog))
+              (unload_dialog dclId)
+              (cond
+                ((/= dclResult 1)
+                 (princ "\nCommand cancelled.")
+                 (setq ok nil))
+                ((or (null cols) (null rows) (< cols 1) (< rows 1))
+                 (princ "\nInvalid number of columns or rows.")
+                 (setq ok nil)))))))))
+
+  ;; ---- Dialog 2: one dropdown per block ----
+  (if ok
+    (progn
+      (setq dclFile (strcat (getenv "TEMP") "\\avgrid_blocks.dcl")
+            fileId  (open dclFile "w"))
+      (if (null fileId)
+        (progn
+          (princ "\nCould not create temporary DCL file.")
+          (setq ok nil))
+        (progn
+          (write-line "bg_blocks : dialog {" fileId)
+          (write-line "  label = \"IN/OUT for Each Block\";" fileId)
+          (write-line "  : column {" fileId)
+          (setq i 0)
+          (repeat rows
+            (write-line "    : row {" fileId)
+            (write-line
+              (strcat "      : text { label = \"Row " (itoa (1+ i)) "\"; width = 7; }")
+              fileId)
+            (setq j 0)
+            (repeat cols
+              (write-line
+                (strcat "      : popup_list { key = \"b_" (itoa i) "_" (itoa j)
+                        "\"; edit_width = 14; }")
+                fileId)
+              (setq j (1+ j)))
+            (write-line "    }" fileId)
+            (setq i (1+ i)))
+          (write-line "  }" fileId)
+          (write-line "  ok_cancel;" fileId)
+          (write-line "}" fileId)
+          (close fileId)
+
+          (setq dclId (load_dialog dclFile))
+          (if (not (new_dialog "bg_blocks" dclId))
+            (progn
+              (unload_dialog dclId)
+              (princ "\nError loading DCL dialog.")
+              (setq ok nil))
+            (progn
+              ;; Pre-fill each dropdown from the starting order (wraps after 4 rows)
+              (setq i 0)
+              (repeat rows
+                (setq j 0)
+                (repeat cols
+                  (BG:Fill (strcat "b_" (itoa i) "_" (itoa j))
+                           names
+                           (nth (rem j 4) order))
+                  (setq j (1+ j)))
+                (setq i (1+ i)))
+
+              ;; Accept action reads every dropdown, row by row
+              (setq acc "(progn (setq vals (list ")
+              (setq i 0)
+              (repeat rows
+                (setq j 0)
+                (repeat cols
+                  (setq acc (strcat acc "(atoi (get_tile \"b_" (itoa i) "_" (itoa j) "\")) "))
+                  (setq j (1+ j)))
+                (setq i (1+ i)))
+              (setq acc (strcat acc ")) (done_dialog 1))"))
+              (action_tile "accept" acc)
+              (action_tile "cancel" "(done_dialog 0)")
+              (setq dclResult (start_dialog))
+              (unload_dialog dclId)
+              (if (/= dclResult 1)
+                (progn
+                  (princ "\nCommand cancelled.")
+                  (setq ok nil)))))))))
+
+  ;; ---- Place the blocks and set IN/OUT ----
+  (if ok
+    (progn
+      (setq oldosm  (getvar "OSMODE")
+            oldecho (getvar "CMDECHO")
+            oldcm   (getvar "COPYMODE")
+            olderr  *error*)
+
+      ;; Restore settings if anything goes wrong or the user cancels
+      (setq *error*
+             (lambda (msg)
+               (setvar "OSMODE" oldosm)
+               (setvar "CMDECHO" oldecho)
+               (setvar "COPYMODE" oldcm)
+               (setq *error* olderr)
+               (if (not (member msg '("Function cancelled" "quit / exit abort")))
+                 (princ (strcat "\nError: " msg)))
+               (princ)))
+
+      (setvar "OSMODE" 0)
+      (setvar "CMDECHO" 0)
+      (setvar "COPYMODE" 1)   ; single copy per command, no trailing Enter needed
+
+      (setq i 0 k 0)
+      (repeat rows
+        (setq j 0)
+        (repeat cols
+          (if (and (= i 0) (= j 0))
+            ;; Original block stays in place (top-left of the grid)
+            (setq newent ent)
+            ;; Copy to the grid position: columns go right, rows go down
+            (progn
+              (setq pt (list (+ (car inspt) (* j xsp))
+                             (- (cadr inspt) (* i ysp))
+                             (caddr inspt)))
+              (command "_.copy" ent "" inspt pt)
+              (setq newent (entlast))))
+          (if (and newent
+                   (= (cdr (assoc 0 (entget newent))) "INSERT"))
+            (BG:SetState newent (nth k vals)))
+          (setq k (1+ k)
+                j (1+ j)))
+        (setq i (1+ i)))
+
+      ;; Restore settings
+      (setvar "OSMODE" oldosm)
+      (setvar "CMDECHO" oldecho)
+      (setvar "COPYMODE" oldcm)
+      (setq *error* olderr)
+
+      (princ (strcat "\nBlock grid created: " (itoa cols) " column(s) x "
+                     (itoa rows) " row(s)."))))
+
+  (princ)
+)
