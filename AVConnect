@@ -2,7 +2,7 @@
 ;;; AVConnect.lsp (Modern ActiveX Rewrite)
 ;;; Command: AVCONNECT
 ;;; Groups blocks into rows by insertion point Y, sorts each row left to right,
-;;; and routes a 90-degree orthogonal lightweight polyline from each block's
+;;; and routes a polyline from each block's
 ;;; OUT point to the IN point of its right-hand neighbor.
 ;;; ============================================================================
 (vl-load-com)
