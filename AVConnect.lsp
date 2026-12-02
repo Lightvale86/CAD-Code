@@ -105,10 +105,12 @@
   (setq keys (reverse keys))
   (mapcar '(lambda (n) (nth n items)) (vl-sort-i keys pred)))
 
-;; Builds one item per dynamic block: (insX insY ports)
+;; Builds one item per dynamic block: (insX insY ports handle)
 ;; ports = that block's (NAME . WCS point) list, built with the existing cache
 ;; function one block at a time. Blocks without ports stay in the list so they
 ;; still count as a neighbor.
+;; handle = the block's entity handle (DXF 5). Handles stay the same between
+;; sessions, so they are used to tag the lines that connect blocks.
 (defun AP:BuildRowItems (ss / i ename obj d ip ss1 ports items)
   (setq i 0)
   (repeat (sslength ss)
@@ -120,10 +122,9 @@
               ip    (trans (cdr (assoc 10 d)) (cdr (assoc 210 d)) 0)
               ss1   (ssadd ename (ssadd))
               ports (car (AP:BuildBlockCache ss1))
-              items (cons (list (car ip) (cadr ip) ports) items))))
+              items (cons (list (car ip) (cadr ip) ports (cdr (assoc 5 d))) items))))
     (setq i (1+ i)))
   (reverse items))
-
 ;; Groups items into rows by insertion Y (within tol of the row's top block),
 ;; then sorts each row left to right by insertion X. Rows run top to bottom.
 (defun AP:GroupRows (items tol / sorted rows row refY itm)
