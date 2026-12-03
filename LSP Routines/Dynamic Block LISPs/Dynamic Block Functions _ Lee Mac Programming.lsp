@@ -1,0 +1,76 @@
+;; Helper: Transforms a 2D/3D local block point to WCS (accounts for insertion, scale, mirror, & rotation)
+(defun LM:BlockPt->WCS ( obj pt / ins rot xsc ysc zsc x y z cosr sinr )
+    (setq ins (vlax-get obj 'InsertionPoint)
+          rot (vla-get-Rotation obj)
+          xsc (vla-get-XEffectiveScaleFactor obj)
+          ysc (vla-get-YEffectiveScaleFactor obj)
+          zsc (vla-get-ZEffectiveScaleFactor obj)
+          x   (* (car pt) xsc)
+          y   (* (cadr pt) ysc)
+          z   (* (if (caddr pt) (caddr pt) 0.0) zsc)
+          cosr (cos rot)
+          sinr (sin rot)
+    )
+    (list
+        (+ (car ins)  (- (* x cosr) (* y sinr)))
+        (+ (cadr ins) (+ (* x sinr) (* y cosr)))
+        (+ (caddr ins) z)
+    )
+)
+
+;; Helper: Finds all Point Parameters and returns ((Name LocalPt WCSPt) ... )
+(defun LM:getdynpointprops ( blk / props xprops pts base localPt wcsPt ypair )
+    (setq props
+        (mapcar '(lambda ( p ) (cons (vla-get-propertyname p) (vlax-get p 'value)))
+            (vlax-invoke blk 'getdynamicblockproperties)
+        )
+    )
+    ;; Filter for properties ending in " X"
+    (setq xprops
+        (vl-remove-if-not
+            '(lambda ( p ) (wcmatch (strcase (car p)) "* X"))
+            props
+        )
+    )
+    ;; Pair with " Y" and calculate WCS for each
+    (foreach xp xprops
+        (setq base (substr (car xp) 1 (- (strlen (car xp)) 2)))
+        (if (setq ypair (assoc (strcat base " Y") props))
+            (progn
+                (setq localPt (list (cdr xp) (cdr ypair) 0.0)
+                      wcsPt   (LM:BlockPt->WCS blk localPt)
+                      pts     (cons (list base localPt wcsPt) pts)
+                )
+            )
+        )
+    )
+    (reverse pts)
+)
+
+;; Standalone Command: GETDYNPOINTS
+(defun c:GETDYNPOINTS ( / ent obj pts loc wcs )
+    (vl-load-com)
+    (if (and (setq ent (car (entsel "\nSelect dynamic block: ")))
+             (= "INSERT" (cdr (assoc 0 (entget ent))))
+             (= :vlax-true (vla-get-isdynamicblock (setq obj (vlax-ename->vla-object ent))))
+        )
+        (if (setq pts (LM:getdynpointprops obj))
+            (progn
+                (princ "\n==========================================")
+                (foreach item pts
+                    (setq loc (cadr item)
+                          wcs (caddr item)
+                    )
+                    (princ (strcat "\nParameter: " (car item)))
+                    (princ (strcat "\n  Local : X = " (rtos (car loc) 2 4) ", Y = " (rtos (cadr loc) 2 4)))
+                    (princ (strcat "\n  WCS   : X = " (rtos (car wcs) 2 4) ", Y = " (rtos (cadr wcs) 2 4) ", Z = " (rtos (caddr wcs) 2 4)))
+                    (princ "\n------------------------------------------")
+                )
+                (textscr)
+            )
+            (princ "\nNo Point Parameters found in this dynamic block.")
+        )
+        (princ "\nSelected object is not a dynamic block.")
+    )
+    (princ)
+)
