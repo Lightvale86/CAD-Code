@@ -207,7 +207,6 @@
 
     (if (and blkObj (= (vla-get-objectname blkObj) "AcDbBlockReference"))
       (progn
-        (vl-catch-all-apply 'vla-update (list blkObj))
         (if (and (= (vla-get-hasattributes blkObj) :vlax-true)
                  (setq attsVar (vl-catch-all-apply 'vla-getattributes (list blkObj)))
                  (not (vl-catch-all-error-p attsVar))
