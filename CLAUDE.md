@@ -25,3 +25,7 @@
 
 ### Definitions
 1. Point Parameter: a command in the block authoring palettes in the block editor. It places a point in the block. Point Parameters store their own X/Y coordinates and can be named.
+
+## Repository
+- Ignore everything in LSP Routines/Retired LISP Routines.
+- Ignore LSP Routines/PCHAIN.lsp for now.
