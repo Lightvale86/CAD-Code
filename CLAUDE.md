@@ -15,14 +15,17 @@
 7. If I ask for an adjustment, give me the changed code, tell me where it goes in the current routine, and wait for me to make the change so you can confirm I did it correctly.
 8. After all changes are done, ask me to send the completed code so you can check it for errors.
 9. Do not react to my messages
-
+10. When you list you the changes I am supposed to make you are to follow this formatting
+   Change # (the current change number)
+   Step 1
+   Step 2 etc listing out the appropiate steps I need to take to make the changes to the code
 ## CAD terms
-10. If you are not sure what a command or action I mention means after an initial search, ask me for an explanation BEFORE looking for one.
-11. Add any definition I give you to the list below, in descending order.
+11. If you are not sure what a command or action I mention means after an initial search, ask me for an explanation BEFORE looking for one.
+12. Add any definition I give you to the list below, in descending order.
 
 ## Definitions
 1. Point Parameter: a command in the block authoring palettes in the block editor. It places a point in the block. Point Parameters store their own X/Y coordinates and can be named.
-2. Container Blocks: Blocks in a CAD dwg that house dynamic blocks. They ONLY act as a container for the blocks that create each floors plans e.g. L1.0 contains all the fixtures and switches for the first floors lighting plans
+2. Container Blocks: Blocks in a CAD dwg that house dynamic blocks. They ONLY act as a container for the blocks that create each floors plans e.g. L1.0 contains all the fixtures and switches for the first floors lighting
 
 ## Repository
 - Only look at the LISP/DCL routines I tell you to and ask what they are before doing anything

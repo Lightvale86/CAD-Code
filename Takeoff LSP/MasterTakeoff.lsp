@@ -139,9 +139,16 @@
 (defun c:MasterTakeoff ( / fixList lcMainList lcRepList lcTapeList lcKeypadList swList plugStdList plugHrList lvList
                            process-block-obj ssContainers i cEnt cObj cName containerNames doc
                            blocksDef blockDict scan-nested-def defaultPath filename file maxRows idx hrTokens
-                           lcMainRows lcRepRows lcTapeRows rowItem tokens colIdx)
+                           lcMainRows lcRepRows lcTapeRows rowItem tokens colIdx
+                        *error*)
   (vl-load-com)
-
+  (defun *error* (msg)
+    (if (= (type file) 'FILE) (close file))
+    (if (and msg (not (wcmatch (strcase msg t) "*break*,*cancel*,*exit*")))
+      (princ (strcat "\nError: " msg))
+    )
+    (princ)
+  )
   (setq fixList '() lcMainList '() lcRepList '() lcTapeList '() lcKeypadList '() swList '() plugStdList '() plugHrList '() lvList '())
 
   ;; Attribute Extraction Function
@@ -469,7 +476,7 @@
           (writeSimpleSheet file "Low Voltage" '("Fixture Name" "Quantity") lvList 1 2)
 
           (write-line "</Workbook>" file)
-          (close file)
+          (close file) (setq file nil)
           (princ (strcat "\nSuccess! Exported workbook to: " filename))
         )
         (princ "\nExport cancelled.")
