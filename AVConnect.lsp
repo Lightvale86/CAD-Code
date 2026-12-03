@@ -250,12 +250,13 @@
 ;; ----------------------------------------------------------------------------
 ;; 6. MASTER COMMAND
 ;; ----------------------------------------------------------------------------
-(defun C:AVCONNECT ( / olderr doc space ss rows rule row total markStarted)
+(defun C:AVCONNECT ( / olderr doc space ss items rows rule row total removed markStarted)
   (setq olderr      *error*
         doc         (vla-get-ActiveDocument (vlax-get-acad-object))
         space       (vla-get-ModelSpace doc)
         markStarted nil
-        total       0)
+        total       0
+        removed     0)
 
   (setq *error*
          (lambda (msg)
@@ -278,7 +279,12 @@
       (vla-StartUndoMark doc)
       (setq markStarted T)
 
-      (setq rows (AP:GroupRows (AP:BuildRowItems ss) *AP:ROW-TOL*))
+      (setq items (AP:BuildRowItems ss))
+
+      ;; Remove old AVCONNECT lines that touch any selected block, then redraw
+      (setq removed (AP:DeleteTaggedLines (mapcar 'cadddr items)))
+
+      (setq rows (AP:GroupRows items *AP:ROW-TOL*))
 
       (foreach rule *AP:RULES*
         (foreach row rows
@@ -286,12 +292,11 @@
 
       (vla-EndUndoMark doc)
       (setq markStarted nil)
+      (if (> removed 0)
+        (princ (strcat "\nRemoved " (itoa removed) " old connection(s).")))
       (princ (strcat "\nRouted " (itoa total) " connection(s) across "
                      (itoa (length rows)) " row(s).")))
     (princ "\nNo blocks selected."))
 
   (setq *error* olderr)
   (princ))
-
-(princ "\nAVConnect (ActiveX Edition) loaded - type AVCONNECT to execute.")
-(princ)
