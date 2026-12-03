@@ -145,8 +145,9 @@
 ;; Connects each block's source port to the target port of the next block
 ;; to its right. A missing port skips only that connection.
 ;; ----------------------------------------------------------------------------
-(defun AP:ConnectRow (space row srcParam dstParam / a b srcPt dstPt routePts count)
-  (setq count 0)
+(defun AP:ConnectRow (space row srcParam dstParam / a b srcPt dstPt routePts pline ruleName count)
+  (setq count    0
+        ruleName (strcat (strcase srcParam) ">" (strcase dstParam)))
   (while (cdr row)
     (setq a     (car row)
           b     (cadr row)
@@ -155,8 +156,8 @@
     (if (and srcPt dstPt)
       (if (setq routePts (AP:ComputeOrthogonalRoute srcPt dstPt *AP:STUB-LEN*))
         (progn
-          (AP:CreateLWPolyline space routePts (getvar "CLAYER"))
-          (AP:TagLine pline srcHandle dstHandle ruleName)
+          (setq pline (AP:CreateLWPolyline space routePts (getvar "CLAYER")))
+          (AP:TagLine pline (cadddr a) (cadddr b) ruleName)
           (setq count (1+ count)))))
     (setq row (cdr row)))
   count)
