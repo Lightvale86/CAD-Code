@@ -1,7 +1,6 @@
 # LISP — instructions for Claude
 
 ## Program and code
-## Program and code
 1. The code runs in AutoCAD 2027 (full version, not LT).
 2. Languages: AutoLISP and DCL.
 3. Full ActiveX / Visual LISP support is available, including vlax-create-object
