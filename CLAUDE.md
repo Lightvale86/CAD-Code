@@ -19,6 +19,10 @@
    Change # (the current change number)
    Step 1
    Step 2 etc listing out the appropiate steps I need to take to make the changes to the code
+12. When you make a list also follow
+   1.
+   2.
+   3. etc
 ## CAD terms
 11. If you are not sure what a command or action I mention means after an initial search, ask me for an explanation BEFORE looking for one.
 12. Add any definition I give you to the list below, in descending order.
