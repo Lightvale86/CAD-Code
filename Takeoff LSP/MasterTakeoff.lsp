@@ -376,9 +376,8 @@
           )
         )
       )
-
+      
       (foreach cName containerNames (scan-nested-def cName))
-
       (setq fixList (reverse fixList) lcMainList (reverse lcMainList) lcRepList (reverse lcRepList)
             lcTapeList (reverse lcTapeList) lcKeypadList (reverse lcKeypadList) swList (reverse swList)
             plugStdList (reverse plugStdList) plugHrList (reverse plugHrList) lvList (reverse lvList))
