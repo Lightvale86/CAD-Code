@@ -207,6 +207,24 @@
 )
 
 ;; ---------------------------------------------------------
+;; Helper 5: Collect Container Block Names (L/P/LV scheme)
+;;   Matches L1.0, P2.0, LV1.0, L1.0E, P10.0N etc. (suffix N/E/S/W).
+;;   Skips xrefs. Sorted naturally (L2.0 before L10.0).
+;; ---------------------------------------------------------
+(defun getContainerNames ( / blk name names)
+  (vlax-for blk (vla-get-blocks (vla-get-activedocument (vlax-get-acad-object)))
+    (setq name (strcase (vla-get-name blk)))
+    (if (and (= (vla-get-IsXref blk) :vlax-false)
+             (wcmatch name (strcat "L#`.#,L##`.#,L#`.#[NESW],L##`.#[NESW],"
+                                   "P#`.#,P##`.#,P#`.#[NESW],P##`.#[NESW],"
+                                   "LV#`.#,LV##`.#,LV#`.#[NESW],LV##`.#[NESW]")))
+      (setq names (cons name names))
+    )
+  )
+  (natSort names '(lambda (n) n))
+)
+
+;; ---------------------------------------------------------
 ;; Helper 5A: Container Block Pick-List Dialog
 ;;   Returns the picked block names, 'PICK if "Pick on Screen"
 ;;   was pressed, or nil if cancelled or nothing was picked.
