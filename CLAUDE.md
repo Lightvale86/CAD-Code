@@ -22,6 +22,7 @@
 
 ## Definitions
 1. Point Parameter: a command in the block authoring palettes in the block editor. It places a point in the block. Point Parameters store their own X/Y coordinates and can be named.
+2. Container Blocks: Blocks in a CAD dwg that house dynamic blocks. They ONLY act as a container for the blocks that create each floors plans e.g. L1.0 contains all the fixtures and switches for the first floors lighting plans
 
 ## Repository
 - Only look at the LISP/DCL routines I tell you to and ask what they are before doing anything
