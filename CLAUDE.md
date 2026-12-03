@@ -24,9 +24,10 @@
    2.
    3. etc
 13. Helper comments should be titled 3, 3A. 3B. etc
+14. Send me code to change from the bottom up when possible so the line numbers stay correct as I make the changes
 ## CAD terms
-14. If you are not sure what a command or action I mention means after an initial search, ask me for an explanation BEFORE looking for one.
-15. Add any definition I give you to the list below, in descending order.
+15. If you are not sure what a command or action I mention means after an initial search, ask me for an explanation BEFORE looking for one.
+16. Add any definition I give you to the list below, in descending order.
 
 ## Definitions
 1. Point Parameter: a command in the block authoring palettes in the block editor. It places a point in the block. Point Parameters store their own X/Y coordinates and can be named.
