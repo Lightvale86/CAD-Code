@@ -187,7 +187,7 @@
   (setq fixList '() lcMainList '() lcRepList '() lcTapeList '() lcKeypadList '() swList '() plugStdList '() plugHrList '() lvList '())
 
   ;; Attribute Extraction Function
-  (defun process-block-obj (blkObj / attsVar attList attTag attVal
+  (defun process-block-obj (blkObj / attTag attVal
                                      desVal fixNameVal fixPkgVal housingVal ledVal driverVal
                                      tempVal wattVal lumenVal beamVal finishVal lengthVal roomVal
                                      lcDesVal lcFixNameVal lcFixPkgVal lcHousingVal lcLedVal lcShapeVal
@@ -207,16 +207,10 @@
 
     (if (and blkObj (= (vla-get-objectname blkObj) "AcDbBlockReference"))
       (progn
-        (if (and (= (vla-get-hasattributes blkObj) :vlax-true)
-                 (setq attsVar (vl-catch-all-apply 'vla-getattributes (list blkObj)))
-                 (not (vl-catch-all-error-p attsVar))
-                 (setq attList (vl-catch-all-apply 'vlax-safearray->list (list (vlax-variant-value attsVar))))
-                 (not (vl-catch-all-error-p attList)))
-          (foreach att attList
-            (if (and att (not (vl-catch-all-error-p (vl-catch-all-apply 'vla-get-tagstring (list att)))))
-              (progn
-                (setq attTag (strcase (vla-get-tagstring att)))
-                (setq attVal (vla-get-textstring att))
+                (if (= (vla-get-hasattributes blkObj) :vlax-true)
+          (foreach att (vlax-invoke blkObj 'GetAttributes)
+            (setq attTag (strcase (vla-get-tagstring att)))
+            (setq attVal (vla-get-textstring att))
                 (cond
                   ;; Fixtures
                   ((= attTag "DESIG")         (setq desVal attVal))
@@ -275,8 +269,7 @@
                   ((= attTag "LV_FIX_NAME")       (setq lvFixNameVal attVal))
                   ((= attTag "LV_ROOM")           (setq lvRoomVal attVal))
                 )
-              )
-            )
+
           )
         )
       )
