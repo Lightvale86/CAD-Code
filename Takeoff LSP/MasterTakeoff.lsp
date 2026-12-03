@@ -173,7 +173,7 @@
 ;; =========================================================
 (defun c:MasterTakeoff ( / fixList lcMainList lcRepList lcTapeList lcKeypadList swList plugStdList plugHrList lvList
                            process-block-obj ssContainers i cEnt cObj cName containerNames doc
-                           blocksDef blockDict scan-nested-def defaultPath filename file maxRows idx hrTokens
+                           blocksDef scan-nested-def defaultPath filename file maxRows idx hrTokens
                            lcMainRows lcRepRows lcTapeRows rowItem tokens colIdx
                         *error*)
   (vl-load-com)
@@ -331,24 +331,15 @@
       (setq doc (vla-get-activedocument (vlax-get-acad-object)))
       (setq blocksDef (vla-get-blocks doc))
 
-      (setq blockDict '())
-      (vlax-for bDef blocksDef
-        (if (/= (substr (vla-get-name bDef) 1 1) "*")
-          (setq blockDict (cons (cons (strcase (vla-get-name bDef)) bDef) blockDict))
-        )
-      )
-
-      (defun scan-nested-def (bDefName / foundBDefs bDef obj subName)
-        (setq foundBDefs '())
-        (foreach pair blockDict (if (= (car pair) bDefName) (setq foundBDefs (cons (cdr pair) foundBDefs))))
-        (foreach bDef foundBDefs
-          (if (= (vla-get-IsXref bDef) :vlax-false)
-            (vlax-for obj bDef
-              (if (and obj (= (vla-get-ObjectName obj) "AcDbBlockReference"))
-                (progn
-                  (setq subName (strcase (vlax-get-property obj 'EffectiveName)))
-                  (if (member subName containerNames) (scan-nested-def subName) (process-block-obj obj))
-                )
+      (defun scan-nested-def (bDefName / bDef obj subName)
+        (setq bDef (vl-catch-all-apply 'vla-item (list blocksDef bDefName)))
+        (if (and (not (vl-catch-all-error-p bDef))
+                 (= (vla-get-IsXref bDef) :vlax-false))
+          (vlax-for obj bDef
+            (if (= (vla-get-ObjectName obj) "AcDbBlockReference")
+              (progn
+                (setq subName (strcase (vlax-get-property obj 'EffectiveName)))
+                (if (member subName containerNames) (scan-nested-def subName) (process-block-obj obj))
               )
             )
           )
