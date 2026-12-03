@@ -315,7 +315,7 @@
       (repeat (setq i (sslength ssContainers))
         (setq cEnt (ssname ssContainers (setq i (1- i))))
         (setq cObj (vlax-ename->vla-object cEnt))
-        (setq cName (strcase (vlax-get-property cObj 'EffectiveName)))
+        (setq cName (strcase (vla-get-effectivename cObj)))
         (if (not (member cName containerNames)) (setq containerNames (cons cName containerNames)))
       )
 
@@ -330,7 +330,7 @@
           (vlax-for obj bDef
             (if (= (vla-get-ObjectName obj) "AcDbBlockReference")
               (progn
-                (setq subName (strcase (vlax-get-property obj 'EffectiveName)))
+                (setq subName (strcase (vla-get-effectivename obj)))
                 (if (member subName containerNames) (scan-nested-def subName) (process-block-obj obj))
               )
             )
