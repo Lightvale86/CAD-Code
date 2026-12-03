@@ -1,13 +1,14 @@
 # AV Diagram LISP — instructions for Claude
 
 ## Program and code
-1. The code runs in AutoCAD LT 2024.
+## Program and code
+1. The code runs in AutoCAD 20XX (full version, not LT).
 2. Languages: AutoLISP and DCL.
-3. AutoCAD LT 2024 supports all ActiveX functions except:
-   - 3A. Third-party automation libraries (like Excel or Word)
-   - 3B. Functions such as vlax-create-object and vlax-import-type-library, and 3D solid/surface/mesh creation
-   - 3C. The Visual LISP IDE is not available. Never suggest using it. vlax-ename->vla-object is supported in LT.
-
+3. Full ActiveX / Visual LISP support is available, including vlax-create-object
+   (Excel/Word automation), vlax-import-type-library, and 3D solids.
+   Call (vl-load-com) before using vla-/vlax- functions.
+4. Debugging: AutoCAD 2021+ uses VS Code with the AutoCAD AutoLISP Extension
+   (LISPSYS = 1). The legacy Visual LISP IDE (VLIDE) is available with LISPSYS = 0.
 ## Goal
 4. Automate the creation of AV diagrams with LISP and DCL by drawing one or more blocks from a premade block library into a brand new DWG.
 - AVCONNECT and AVGRID will later merge into one routine. They are kept separate for now for easier editing and troubleshooting.
