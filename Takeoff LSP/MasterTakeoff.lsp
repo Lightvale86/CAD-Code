@@ -1,39 +1,4 @@
 ;; ---------------------------------------------------------
-;; Helper 1: Clean MText & Escape XML Special Characters
-;; ---------------------------------------------------------
-(defun xmlEscape (str / i len ch res)
-  (if (and str (/= str ""))
-    (progn
-      (setq i 1 len (strlen str) res "")
-      (while (<= i len)
-        (setq ch (substr str i 1))
-        (cond
-          ((= ch "\\")
-           (if (and (< i len) (= (strcase (substr str (1+ i) 1)) "P"))
-             (progn (setq res (strcat res " ")) (setq i (1+ i)))
-             (if (and (< i len) (member (strcase (substr str (1+ i) 1)) '("f" "H" "W" "C" "T" "Q" "A")))
-               (while (and (<= i len) (/= (substr str i 1) ";")) (setq i (1+ i)))
-               (setq i (1+ i))
-             )
-           )
-          )
-          ((or (= ch "{") (= ch "}")) nil)
-          ((= ch "&")  (setq res (strcat res "&amp;")))
-          ((= ch "<")  (setq res (strcat res "&lt;")))
-          ((= ch ">")  (setq res (strcat res "&gt;")))
-          ((= ch "\"") (setq res (strcat res "&quot;")))
-          ((= ch "'")  (setq res (strcat res "&apos;")))
-          (t           (setq res (strcat res ch)))
-        )
-        (setq i (1+ i))
-      )
-      res
-    )
-    ""
-  )
-)
-
-;; ---------------------------------------------------------
 ;; Helper 2: Accumulate Data Lists
 ;; ---------------------------------------------------------
 (defun addCount (key lst)
