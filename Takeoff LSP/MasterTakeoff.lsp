@@ -1,5 +1,5 @@
 ;; ---------------------------------------------------------
-;; Helper 2: Accumulate Data Lists
+;; Helper 1: Accumulate Data Lists
 ;; ---------------------------------------------------------
 (defun addCount (key lst)
   (if (assoc key lst)
@@ -18,7 +18,7 @@
 )
 
 ;; ---------------------------------------------------------
-;; Helper 3: Split "||"-Delimited Key
+;; Helper 2: Split "||"-Delimited Key
 ;; ---------------------------------------------------------
 (defun splitKey (str / idx res)
   (setq res '())
@@ -29,7 +29,7 @@
   (append res (list str))
 )
 ;; ---------------------------------------------------------
-;; Helper 3A: Natural Sort Compare (ROOM 2 before ROOM 10)
+;; Helper 2A: Natural Sort Compare (ROOM 2 before ROOM 10)
 ;; ---------------------------------------------------------
 (defun natChunks (str / res i ch cur)
   (setq res '() cur "" i 1)
@@ -62,6 +62,80 @@
   (mapcar '(lambda (n) (nth n lst))
           (vl-sort-i lst '(lambda (a b) (natLess (apply keyFn (list a)) (apply keyFn (list b))))))
 )
+;; ---------------------------------------------------------
+;; Helper 3: Start Excel (returns the Application or nil)
+;; ---------------------------------------------------------
+(defun xlStart ( / app)
+  (setq app (vl-catch-all-apply 'vlax-get-or-create-object (list "Excel.Application")))
+  (if (or (null app) (vl-catch-all-error-p app)) nil app)
+)
+
+;; ---------------------------------------------------------
+;; Helper 3A: Get a Cell Range (row1,col1 to row2,col2)
+;; ---------------------------------------------------------
+(defun xlRange (ws r1 c1 r2 c2 / cells a b rng)
+  (setq cells (vlax-get-property ws 'Cells)
+        a     (vlax-variant-value (vlax-get-property cells 'Item r1 c1))
+        b     (vlax-variant-value (vlax-get-property cells 'Item r2 c2))
+        rng   (vlax-get-property ws 'Range a b))
+  (vlax-release-object a) (vlax-release-object b) (vlax-release-object cells)
+  rng
+)
+
+;; ---------------------------------------------------------
+;; Helper 3B: Write a Block of Rows in One Call
+;;   rows    = list of row lists (strings, integers or nil)
+;;   numCols = 1-based columns inside the block that hold numbers;
+;;             every other column is set to Text so Excel keeps
+;;             values like 1/2 or 02 exactly as typed
+;; ---------------------------------------------------------
+(defun xlWriteBlock (ws row col rows numCols / nR nC sa r c rng colRng)
+  (setq nR (length rows)
+        nC (if rows (apply 'max (mapcar 'length rows)) 0))
+  (if (and (> nR 0) (> nC 0))
+    (progn
+      (setq sa (vlax-make-safearray vlax-vbVariant (cons 0 (1- nR)) (cons 0 (1- nC))) r 0)
+      (foreach rw rows
+        (setq c 0)
+        (foreach v rw
+          (if (and v (/= v "")) (vlax-safearray-put-element sa r c v))
+          (setq c (1+ c))
+        )
+        (setq r (1+ r))
+      )
+      (setq rng (xlRange ws row col (+ row nR -1) (+ col nC -1)))
+      (vlax-put-property rng 'NumberFormat "@")
+      (foreach n numCols
+        (setq colRng (xlRange ws row (+ col n -1) (+ row nR -1) (+ col n -1)))
+        (vlax-put-property colRng 'NumberFormat "General")
+        (vlax-release-object colRng)
+      )
+      (vlax-put-property rng 'Value2 (vlax-make-variant sa))
+      (vlax-release-object rng)
+    )
+  )
+)
+
+;; ---------------------------------------------------------
+;; Helper 3C: Style a Header Row (bold) or Room Banner Row
+;;            (bold navy text on light blue fill)
+;; ---------------------------------------------------------
+(defun xlStyleRow (ws row c1 c2 isBanner / rng font fill)
+  (setq rng  (xlRange ws row c1 row c2)
+        font (vlax-get-property rng 'Font))
+  (vlax-put-property font 'Bold :vlax-true)
+  (if isBanner
+    (progn
+      (vlax-put-property font 'Color 8388608)
+      (setq fill (vlax-get-property rng 'Interior))
+      (vlax-put-property fill 'Color 16773862)
+      (vlax-release-object fill)
+    )
+  )
+  (vlax-release-object font)
+  (vlax-release-object rng)
+)
+
 ;; ---------------------------------------------------------
 ;; Helper 4: Excel XML Cell Writer
 ;; ---------------------------------------------------------
