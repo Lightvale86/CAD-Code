@@ -44,7 +44,7 @@
 ;; ----------------------------------------------------------------------------
 (defun AP:BuildBlockCache (ss / i ename obj d ip n a sx sy props rawProps 
                               pName pVal baseName coordAxis entry existing 
-                              wcsPt blockParams cache allowed)
+                              wcsPt blockParams cache allowed px py)
   (setq i 0)
   (repeat (sslength ss)
     (setq ename (ssname ss i)
@@ -210,7 +210,6 @@
 
 ;; ----------------------------------------------------------------------------
 ;; 5. ACTIVE-X POLYLINE GENERATOR
-;; Creates a native Lightweight Polyline directly in Model/Paper Space.
 ;; ----------------------------------------------------------------------------
 (defun AP:CreateLWPolyline (space pts layerName / flatPts sa pline)
   (if pts
