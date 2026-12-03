@@ -206,6 +206,51 @@
   )
 )
 
+;; ---------------------------------------------------------
+;; Helper 5A: Container Block Pick-List Dialog
+;;   Returns the picked block names, 'PICK if "Pick on Screen"
+;;   was pressed, or nil if cancelled or nothing was picked.
+;; ---------------------------------------------------------
+(defun pickContainers (names / dclFile f dcl res sel allStr i)
+  (setq dclFile (vl-filename-mktemp "mtpick" nil ".dcl")
+        f       (open dclFile "w"))
+  (foreach ln
+    '("MTPick : dialog {"
+      "  label = \"Master Takeoff - Container Blocks\";"
+      "  : list_box { key = \"blocks\"; multiple_select = true; width = 30; height = 15; }"
+      "  : row {"
+      "    : button { key = \"all\"; label = \"Select All\"; }"
+      "    : button { key = \"pick\"; label = \"Pick on Screen\"; }"
+      "  }"
+      "  ok_cancel;"
+      "}")
+    (write-line ln f))
+  (close f)
+  (setq allStr "" i 0)
+  (repeat (length names)
+    (setq allStr (strcat allStr (itoa i) " ") i (1+ i)))
+  (setq allStr (vl-string-right-trim " " allStr))
+  (setq dcl (load_dialog dclFile))
+  (if (and (> dcl 0) (new_dialog "MTPick" dcl))
+    (progn
+      (start_list "blocks")
+      (foreach n names (add_list n))
+      (end_list)
+      (action_tile "all" "(set_tile \"blocks\" allStr)")
+      (action_tile "pick" "(done_dialog 2)")
+      (action_tile "accept" "(setq sel (get_tile \"blocks\")) (done_dialog 1)")
+      (action_tile "cancel" "(done_dialog 0)")
+      (setq res (start_dialog))
+    )
+    (princ "\nCould not load the container block dialog.")
+  )
+  (if (> dcl 0) (unload_dialog dcl))
+  (vl-file-delete dclFile)
+  (cond
+    ((= res 2) 'PICK)
+    ((and (= res 1) (/= sel "")) (mapcar '(lambda (x) (nth x names)) (read (strcat "(" sel ")"))))
+  )
+)
 
 ;; =========================================================
 ;; MAIN COMMAND: MasterTakeoff
