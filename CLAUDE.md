@@ -1,4 +1,4 @@
-# AV Diagram LISP — instructions for Claude
+# LISP — instructions for Claude
 
 ## Program and code
 ## Program and code
