@@ -36,7 +36,7 @@
 |#
 
 ;; ----------------------------------------------------------------------------
-;; 3A. SINGLE-PASS PROPERTY EXTRACTION & CACHING
+;; 3. SINGLE-PASS PROPERTY EXTRACTION & CACHING
 ;; Scans each selected dynamic block once, transforming local X/Y parameter
 ;; coordinates into WCS points (accounting for scale, mirroring, and rotation).
 ;; ----------------------------------------------------------------------------
@@ -58,11 +58,15 @@
               sy (cdr (assoc 42 d))
               rawProps nil)
         
-        ;; Gather all X/Y dynamic property values into a temporary alist
+        ;; Gather all X/Y dynamic property values into a temporary alist.
+        ;; Properties hidden in the block's current visibility state
+        ;; (Show = false) are skipped, so only visible points become ports.
         (foreach p (vlax-invoke obj 'GetDynamicBlockProperties)
           (setq pName (strcase (vla-get-PropertyName p))
                 pVal  (vlax-get p 'Value))
           (cond
+            ((= :vlax-false (vla-get-Show p))
+             nil) ; hidden point: ignore it
             ((wcmatch pName "* X")
              (setq baseName (substr pName 1 (- (strlen pName) 2)))
              (setq existing (assoc baseName rawProps))
@@ -95,7 +99,7 @@
   (reverse cache))
 
 ;; ----------------------------------------------------------------------------
-;; 3B. ROW GROUPING
+;; 3A. ROW GROUPING
 ;; ----------------------------------------------------------------------------
 
 ;; Sorts a list of items by the value at position idx, using pred ('< or '>).
@@ -141,7 +145,7 @@
   (mapcar '(lambda (r) (AP:SortItems r 0 '<)) (reverse rows)))
 
 ;; ----------------------------------------------------------------------------
-;; 3C. NEIGHBOR PAIRING
+;; 3B. NEIGHBOR PAIRING
 ;; Connects each block's source port to the target port of the next block
 ;; to its right. A missing port skips only that connection.
 ;; ----------------------------------------------------------------------------
@@ -184,6 +188,7 @@
                         (caddr pt1)))
      (setq cornerPt (list (car stubPt) (cadr pt2) (caddr stubPt)))
      (list pt1 stubPt cornerPt pt2))))
+
 ;; ----------------------------------------------------------------------------
 ;; 5. ACTIVE-X POLYLINE GENERATOR
 ;; Creates a native Lightweight Polyline directly in Model/Paper Space.
@@ -201,7 +206,7 @@
       pline)))
 
 ;; ----------------------------------------------------------------------------
-;; 5B. LINE TAGGING
+;; 5A. LINE TAGGING
 ;; Attaches xdata to a polyline so later runs can recognize it.
 ;; Tag layout under *AP:XDATA-APP*:
 ;;   1000 = rule name (e.g. "OUT>IN")
@@ -220,8 +225,9 @@
                                      (cons 1000 ruleName)
                                      (cons 1000 srcHandle)
                                      (cons 1000 dstHandle)))))))))
+
 ;; ----------------------------------------------------------------------------
-;; 5C. OLD LINE CLEANUP
+;; 5B. OLD LINE CLEANUP
 ;; Deletes every polyline tagged by AVCONNECT whose source or target block
 ;; handle is in the handles list. Untagged lines are never selected.
 ;; Lines on locked layers are skipped. Returns the number deleted.
@@ -247,6 +253,7 @@
           (setq removed (1+ removed)))
         (setq i (1+ i)))))
   removed)
+
 ;; ----------------------------------------------------------------------------
 ;; 6. MASTER COMMAND
 ;; ----------------------------------------------------------------------------
