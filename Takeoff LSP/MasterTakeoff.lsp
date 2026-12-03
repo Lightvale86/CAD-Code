@@ -228,7 +228,7 @@
                   ((wcmatch attTag "*SWITCH_COMBO*") (setq swVal attVal))
                   ((wcmatch attTag "*SL_ROOM*")    (setq slRoomVal attVal))
                   ((wcmatch attTag "*PLUG_TYPE*")  (setq plugVal attVal))
-                  ((wcmatch attTag "*HR*")         (setq hrVal attVal))
+                  ((= attTag "HR")                 (setq hrVal attVal))
 
                   ((wcmatch attTag "*LV_FIX_NAME*") (setq lvFixNameVal attVal))
                   ((wcmatch attTag "*LV_ROOM*")     (setq lvRoomVal attVal))
