@@ -23,6 +23,7 @@
    1.
    2.
    3. etc
+   
 ## CAD terms
 11. If you are not sure what a command or action I mention means after an initial search, ask me for an explanation BEFORE looking for one.
 12. Add any definition I give you to the list below, in descending order.
