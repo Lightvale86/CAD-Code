@@ -358,18 +358,25 @@
   )
 
   ;; Selection & Recursive Scan
-  (princ "\nSelect specific container blocks to look inside: ")
-  (setq ssContainers (ssget '((0 . "INSERT"))))
-
-  (if ssContainers
+  ;; Pick container blocks from the dialog, or on screen if "Pick on Screen" was pressed
+  (setq containerNames (pickContainers (getContainerNames)))
+  (if (= containerNames 'PICK)
     (progn
       (setq containerNames '())
-      (repeat (setq i (sslength ssContainers))
-        (setq cEnt (ssname ssContainers (setq i (1- i))))
-        (setq cObj (vlax-ename->vla-object cEnt))
-        (setq cName (strcase (vla-get-effectivename cObj)))
-        (if (not (member cName containerNames)) (setq containerNames (cons cName containerNames)))
+      (princ "\nSelect specific container blocks to look inside: ")
+      (if (setq ssContainers (ssget '((0 . "INSERT"))))
+        (repeat (setq i (sslength ssContainers))
+          (setq cEnt (ssname ssContainers (setq i (1- i))))
+          (setq cObj (vlax-ename->vla-object cEnt))
+          (setq cName (strcase (vla-get-effectivename cObj)))
+          (if (not (member cName containerNames)) (setq containerNames (cons cName containerNames)))
+        )
       )
+    )
+  )
+
+  (if containerNames
+    (progn
 
       (princ "\nScanning recursively inside selected container blocks...")
       (setq doc (vla-get-activedocument (vlax-get-acad-object)))
