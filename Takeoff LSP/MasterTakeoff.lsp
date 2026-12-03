@@ -216,7 +216,7 @@
                            xlApp wbs wb sheets ws wsList rows
                         *error*)
   (vl-load-com)
-    (defun *error* (msg)
+(defun *error* (msg)
     ;; If Excel was started, turn screen updates back on and show it
     (if (and (= (type xlApp) 'VLA-OBJECT) (not (vlax-object-released-p xlApp)))
       (progn
@@ -473,5 +473,5 @@
   (princ)
 )
 
-(princ "\nType MasterTakeoff to run the room-grouped XML export routine.")
+(princ "\nType MasterTakeoff to run the room-grouped Excel takeoff routine.")
 (princ)
