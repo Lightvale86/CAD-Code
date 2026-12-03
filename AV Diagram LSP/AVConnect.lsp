@@ -42,7 +42,7 @@
 ;; ----------------------------------------------------------------------------
 (defun AP:BuildBlockCache (ss / i ename obj d ip n a sx sy props rawProps 
                               pName pVal baseName coordAxis entry existing 
-                              wcsPt blockParams cache)
+                              wcsPt blockParams cache allowed)
   (setq i 0)
   (repeat (sslength ss)
     (setq ename (ssname ss i)
@@ -59,14 +59,10 @@
               rawProps nil)
         
         ;; Gather all X/Y dynamic property values into a temporary alist.
-        ;; Properties hidden in the block's current visibility state
-        ;; (Show = false) are skipped, so only visible points become ports.
         (foreach p (vlax-invoke obj 'GetDynamicBlockProperties)
           (setq pName (strcase (vla-get-PropertyName p))
                 pVal  (vlax-get p 'Value))
           (cond
-            ((= :vlax-false (vla-get-Show p))
-             nil) ; hidden point: ignore it
             ((wcmatch pName "* X")
              (setq baseName (substr pName 1 (- (strlen pName) 2)))
              (setq existing (assoc baseName rawProps))
@@ -80,6 +76,17 @@
                (setq rawProps (subst (cons baseName (list (cadr existing) pVal)) existing rawProps))
                (setq rawProps (cons (cons baseName (list nil pVal)) rawProps))))))
         
+                ;; Keep only the ports named by the block's IN and OUT attributes
+        ;; (set by the block property table for the current row).
+        ;; Blocks without IN/OUT attributes keep all of their ports.
+        (setq allowed nil)
+        (if (= :vlax-true (vla-get-HasAttributes obj))
+          (foreach att (vlax-invoke obj 'GetAttributes)
+            (if (member (strcase (vla-get-TagString att)) '("IN" "OUT"))
+              (setq allowed (cons (strcase (vla-get-TextString att)) allowed)))))
+        (if allowed
+          (setq rawProps (vl-remove-if-not '(lambda (r) (member (car r) allowed)) rawProps)))
+
         ;; Convert complete X/Y pairs into transformed WCS coordinates
         (setq blockParams nil)
         (foreach item rawProps
