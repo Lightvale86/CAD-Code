@@ -212,12 +212,25 @@
 ;; =========================================================
 (defun c:MasterTakeoff ( / fixList lcMainList lcRepList lcTapeList lcKeypadList swList plugStdList plugHrList lvList
                            process-block-obj ssContainers i cEnt cObj cName containerNames doc
-                           blocksDef scan-nested-def defaultPath filename file maxRows idx hrTokens
-                           lcMainRows lcRepRows lcTapeRows rowItem tokens colIdx
+                           blocksDef scan-nested-def maxRows idx hrTokens rowItem
+                           xlApp wbs wb sheets ws wsList rows
                         *error*)
   (vl-load-com)
-  (defun *error* (msg)
-    (if (= (type file) 'FILE) (close file))
+    (defun *error* (msg)
+    ;; If Excel was started, turn screen updates back on and show it
+    (if (and (= (type xlApp) 'VLA-OBJECT) (not (vlax-object-released-p xlApp)))
+      (progn
+        (vl-catch-all-apply 'vlax-put-property (list xlApp 'ScreenUpdating :vlax-true))
+        (vl-catch-all-apply 'vlax-put-property (list xlApp 'Visible :vlax-true))
+      )
+    )
+    ;; Release any Excel objects still held
+    (foreach o (append wsList (list sheets wb wbs xlApp))
+      (if (and (= (type o) 'VLA-OBJECT) (not (vlax-object-released-p o)))
+        (vl-catch-all-apply 'vlax-release-object (list o))
+      )
+    )
+    (gc)
     (if (and msg (not (wcmatch (strcase msg t) "*break*,*cancel*,*exit*")))
       (princ (strcat "\nError: " msg))
     )
@@ -382,7 +395,7 @@
             lcTapeList (reverse lcTapeList) lcKeypadList (reverse lcKeypadList) swList (reverse swList)
             plugStdList (reverse plugStdList) plugHrList (reverse plugHrList) lvList (reverse lvList))
 
-            ;; Excel Export (workbook is left open and unsaved)
+    ;; Excel Export (workbook is left open and unsaved)
       (setq xlApp (xlStart))
       (if (null xlApp)
         (princ "\nExcel could not be started. Export stopped.")
