@@ -14,12 +14,13 @@
 6. Only provide the full code if I ask for it.
 7. If I ask for an adjustment, give me the changed code, tell me where it goes in the current routine, and wait for me to make the change so you can confirm I did it correctly.
 8. After all changes are done, ask me to send the completed code so you can check it for errors.
+9. Do not react to my messages
 
 ## CAD terms
-9. If you are not sure what a command or action I mention means after an initial search, ask me for an explanation BEFORE looking for one.
-10. Add any definition I give you to the list below, in descending order.
+10. If you are not sure what a command or action I mention means after an initial search, ask me for an explanation BEFORE looking for one.
+11. Add any definition I give you to the list below, in descending order.
 
-### Definitions
+## Definitions
 1. Point Parameter: a command in the block authoring palettes in the block editor. It places a point in the block. Point Parameters store their own X/Y coordinates and can be named.
 
 ## Repository
