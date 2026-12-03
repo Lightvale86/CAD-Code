@@ -11,7 +11,9 @@
 ;; 1. UNIFIED CONFIGURATION
 ;; Format: ("Source Parameter" . ("Target Parameter" "Target Layer"))
 ;; ----------------------------------------------------------------------------
-;; Format: ("Source Parameter" . "Target Parameter")
+;; Format: ("Source word" . "Target word"). A port named "TYPE + source word"
+;; connects to the neighbor's port named "TYPE + target word",
+;; e.g. "CAT6 OUT" connects to "CAT6 IN".
 (setq *AP:RULES*
   '(
     ("OUT" . "IN")
@@ -153,23 +155,33 @@
 
 ;; ----------------------------------------------------------------------------
 ;; 3B. NEIGHBOR PAIRING
-;; Connects each block's source port to the target port of the next block
-;; to its right. A missing port skips only that connection.
+;; For each block, every port ending in the rule's source word (e.g. "CAT6 OUT")
+;; connects to the port of the same signal type ending in the target word
+;; (e.g. "CAT6 IN") on the next block to its right. No match means no line.
 ;; ----------------------------------------------------------------------------
-(defun AP:ConnectRow (space row srcParam dstParam / a b srcPt dstPt routePts pline ruleName count)
-  (setq count    0
-        ruleName (strcat (strcase srcParam) ">" (strcase dstParam)))
+(defun AP:ConnectRow (space row srcWord dstWord / a b pat srcName sigType dstName
+                                                  srcPt dstPt routePts pline ruleName count)
+  (setq count 0
+        pat   (strcat "* " (strcase srcWord)))
   (while (cdr row)
-    (setq a     (car row)
-          b     (cadr row)
-          srcPt (cdr (assoc (strcase srcParam) (caddr a)))
-          dstPt (cdr (assoc (strcase dstParam) (caddr b))))
-    (if (and srcPt dstPt)
-      (if (setq routePts (AP:ComputeOrthogonalRoute srcPt dstPt *AP:STUB-LEN*))
+    (setq a (car row)
+          b (cadr row))
+    (foreach port (caddr a)
+      (setq srcName (car port))
+      (if (wcmatch srcName pat)
         (progn
-          (setq pline (AP:CreateLWPolyline space routePts (getvar "CLAYER")))
-          (AP:TagLine pline (cadddr a) (cadddr b) ruleName)
-          (setq count (1+ count)))))
+          ;; "CAT6 OUT" -> type "CAT6" -> look for "CAT6 IN" on the neighbor
+          (setq sigType (substr srcName 1 (- (strlen srcName) (strlen srcWord) 1))
+                dstName (strcat sigType " " (strcase dstWord))
+                srcPt   (cdr port)
+                dstPt   (cdr (assoc dstName (caddr b))))
+          (if (and dstPt
+                   (setq routePts (AP:ComputeOrthogonalRoute srcPt dstPt *AP:STUB-LEN*)))
+            (progn
+              (setq pline    (AP:CreateLWPolyline space routePts (getvar "CLAYER"))
+                    ruleName (strcat srcName ">" dstName))
+              (AP:TagLine pline (cadddr a) (cadddr b) ruleName)
+              (setq count (1+ count)))))))
     (setq row (cdr row)))
   count)
 
