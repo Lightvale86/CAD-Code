@@ -9,7 +9,6 @@
 
 ;; ----------------------------------------------------------------------------
 ;; 1. UNIFIED CONFIGURATION
-;; Format: ("Source Parameter" . ("Target Parameter" "Target Layer"))
 ;; ----------------------------------------------------------------------------
 ;; Format: ("Source word" . "Target word"). A port named "TYPE + source word"
 ;; connects to the neighbor's port named "TYPE + target word",
@@ -39,84 +38,69 @@
 
 ;; ----------------------------------------------------------------------------
 ;; 3. SINGLE-PASS PROPERTY EXTRACTION & CACHING
-;; Scans each selected dynamic block once, transforming local X/Y parameter
+;; Scans one dynamic block, transforming local X/Y parameter
 ;; coordinates into WCS points (accounting for scale, mirroring, and rotation).
+;; Returns that block's (NAME . WCS point) list.
 ;; ----------------------------------------------------------------------------
-(defun AP:BuildBlockCache (ss / i ename obj d ip n a sx sy props rawProps 
-                              pName pVal baseName coordAxis entry existing 
-                              wcsPt blockParams cache allowed px py)
-  (setq i 0)
-  (repeat (sslength ss)
-    (setq ename (ssname ss i)
-          obj   (vlax-ename->vla-object ename))
-    
-    (if (= :vlax-true (vla-get-IsDynamicBlock obj))
-      (progn
-        (setq d  (entget ename)
-              ip (cdr (assoc 10 d))
-              n  (cdr (assoc 210 d))
-              a  (cdr (assoc 50 d))
-              sx (cdr (assoc 41 d))
-              sy (cdr (assoc 42 d))
-              rawProps nil)
-        
-        ;; Gather all X/Y dynamic property values into a temporary alist.
-        (foreach p (vlax-invoke obj 'GetDynamicBlockProperties)
-          (setq pName (strcase (vla-get-PropertyName p))
-                pVal  (vlax-get p 'Value))
-          (cond
-            ((wcmatch pName "* X")
-             (setq baseName (substr pName 1 (- (strlen pName) 2)))
-             (setq existing (assoc baseName rawProps))
-             (if existing
-               (setq rawProps (subst (cons baseName (list pVal (caddr existing))) existing rawProps))
-               (setq rawProps (cons (cons baseName (list pVal nil)) rawProps))))
-            ((wcmatch pName "* Y")
-             (setq baseName (substr pName 1 (- (strlen pName) 2)))
-             (setq existing (assoc baseName rawProps))
-             (if existing
-               (setq rawProps (subst (cons baseName (list (cadr existing) pVal)) existing rawProps))
-               (setq rawProps (cons (cons baseName (list nil pVal)) rawProps))))))
-        
-                ;; Keep only the ports named by the block's IN and OUT attributes
-        ;; (set by the block property table for the current row).
-        ;; Blocks without IN/OUT attributes keep all of their ports.
-        (setq allowed nil)
-        (if (= :vlax-true (vla-get-HasAttributes obj))
-          (foreach att (vlax-invoke obj 'GetAttributes)
-            (if (member (strcase (vla-get-TagString att)) '("IN" "OUT"))
-              (setq allowed (cons (strcase (vla-get-TextString att)) allowed)))))
-        (if allowed
-          (setq rawProps (vl-remove-if-not '(lambda (r) (member (car r) allowed)) rawProps)))
+(defun AP:BuildBlockCache (ename / obj d ip n a sx sy rawProps 
+                              pName pVal baseName existing 
+                              wcsPt blockParams allowed px py)
+  (setq obj      (vlax-ename->vla-object ename)
+        d        (entget ename)
+        ip       (cdr (assoc 10 d))
+        n        (cdr (assoc 210 d))
+        a        (cdr (assoc 50 d))
+        sx       (cdr (assoc 41 d))
+        sy       (cdr (assoc 42 d)))
+  
+  ;; Gather all X/Y dynamic property values into a temporary alist.
+  (foreach p (vlax-invoke obj 'GetDynamicBlockProperties)
+    (setq pName (strcase (vla-get-PropertyName p))
+          pVal  (vlax-get p 'Value))
+    (cond
+      ((wcmatch pName "* X")
+       (setq baseName (substr pName 1 (- (strlen pName) 2)))
+       (setq existing (assoc baseName rawProps))
+       (if existing
+         (setq rawProps (subst (cons baseName (list pVal (caddr existing))) existing rawProps))
+         (setq rawProps (cons (cons baseName (list pVal nil)) rawProps))))
+      ((wcmatch pName "* Y")
+       (setq baseName (substr pName 1 (- (strlen pName) 2)))
+       (setq existing (assoc baseName rawProps))
+       (if existing
+         (setq rawProps (subst (cons baseName (list (cadr existing) pVal)) existing rawProps))
+         (setq rawProps (cons (cons baseName (list nil pVal)) rawProps))))))
+  
+  ;; Keep only the ports named by the block's IN and OUT attributes
+  ;; (set by the block property table for the current row).
+  ;; Blocks without IN/OUT attributes keep all of their ports.
+  (if (= :vlax-true (vla-get-HasAttributes obj))
+    (foreach att (vlax-invoke obj 'GetAttributes)
+      (if (member (strcase (vla-get-TagString att)) '("IN" "OUT"))
+        (setq allowed (cons (strcase (vla-get-TextString att)) allowed)))))
+  (if allowed
+    (setq rawProps (vl-remove-if-not '(lambda (r) (member (car r) allowed)) rawProps)))
 
-        ;; Convert complete X/Y pairs into transformed WCS coordinates
-        (setq blockParams nil)
-        (foreach item rawProps
-          (if (and (cadr item) (caddr item))
-            (progn
-              (setq px (* (cadr item) sx)
-                    py (* (caddr item) sy)
-                    wcsPt (trans (list (+ (car ip) (- (* px (cos a)) (* py (sin a))))
-                                       (+ (cadr ip) (+ (* px (sin a)) (* py (cos a))))
-                                       (caddr ip))
-                                 n 0))
-              (setq blockParams (cons (cons (car item) wcsPt) blockParams)))))
-        
-        (if blockParams
-          (setq cache (cons (reverse blockParams) cache)))))
-    (setq i (1+ i)))
-  (reverse cache))
+  ;; Convert complete X/Y pairs into transformed WCS coordinates
+  (foreach item rawProps
+    (if (and (cadr item) (caddr item))
+      (progn
+        (setq px (* (cadr item) sx)
+              py (* (caddr item) sy)
+              wcsPt (trans (list (+ (car ip) (- (* px (cos a)) (* py (sin a))))
+                                 (+ (cadr ip) (+ (* px (sin a)) (* py (cos a))))
+                                 (caddr ip))
+                           n 0))
+        (setq blockParams (cons (cons (car item) wcsPt) blockParams)))))
+  (reverse blockParams))
 
 ;; ----------------------------------------------------------------------------
 ;; 3A. ROW GROUPING
 ;; ----------------------------------------------------------------------------
-
 ;; Sorts a list of items by the value at position idx, using pred ('< or '>).
 ;; Uses vl-sort-i so items with equal values are never dropped.
-(defun AP:SortItems (items idx pred / keys x)
-  (foreach x items
-    (setq keys (cons (nth idx x) keys)))
-  (setq keys (reverse keys))
+(defun AP:SortItems (items idx pred / keys)
+  (setq keys (mapcar '(lambda (x) (nth idx x)) items))
   (mapcar '(lambda (n) (nth n items)) (vl-sort-i keys pred)))
 
 ;; Builds one item per dynamic block: (insX insY ports handle)
@@ -125,7 +109,7 @@
 ;; still count as a neighbor.
 ;; handle = the block's entity handle (DXF 5). Handles stay the same between
 ;; sessions, so they are used to tag the lines that connect blocks.
-(defun AP:BuildRowItems (ss / i ename obj d ip ss1 ports items)
+(defun AP:BuildRowItems (ss / i ename obj d ip items)
   (setq i 0)
   (repeat (sslength ss)
     (setq ename (ssname ss i)
@@ -134,11 +118,10 @@
       (progn
         (setq d     (entget ename)
               ip    (trans (cdr (assoc 10 d)) (cdr (assoc 210 d)) 0)
-              ss1   (ssadd ename (ssadd))
-              ports (car (AP:BuildBlockCache ss1))
-              items (cons (list (car ip) (cadr ip) ports (cdr (assoc 5 d))) items))))
+              items (cons (list (car ip) (cadr ip) (AP:BuildBlockCache ename) (cdr (assoc 5 d))) items))))
     (setq i (1+ i)))
   (reverse items))
+
 ;; Groups items into rows by insertion Y (within tol of the row's top block),
 ;; then sorts each row left to right by insertion X. Rows run top to bottom.
 (defun AP:GroupRows (items tol / sorted rows row refY itm)
@@ -191,14 +174,14 @@
 ;; ----------------------------------------------------------------------------
 (defun AP:ComputeOrthogonalRoute (pt1 pt2 stubLen / stubPt cornerPt)
   (cond
-    ;; Same point: nothing to draw
+;; Same point: nothing to draw
     ((equal pt1 pt2 1e-6) nil)
 
-    ;; Level points: straight two-point line
+;; Level points: straight two-point line
     ((equal (cadr pt1) (cadr pt2) 1e-6)
      (list pt1 pt2))
 
-    ;; Different heights: horizontal stub, then 90-degree turn
+;; Different heights: horizontal stub, then 90-degree turn
     (T
      (setq stubPt (list (if (> (car pt2) (car pt1))
                           (+ (car pt1) stubLen)
@@ -214,7 +197,7 @@
 (defun AP:CreateLWPolyline (space pts layerName / flatPts sa pline)
   (if pts
     (progn
-      ;; Flatten 3D WCS points into 2D X/Y safearray required by AddLightWeightPolyline
+;; Flatten 3D WCS points into 2D X/Y safearray required by AddLightWeightPolyline
       (setq flatPts (apply 'append (mapcar '(lambda (p) (list (car p) (cadr p))) pts)))
       (setq sa (vlax-make-safearray vlax-vbDouble (cons 0 (1- (length flatPts)))))
       (vlax-safearray-fill sa flatPts)
@@ -227,7 +210,7 @@
 ;; 5A. LINE TAGGING
 ;; Attaches xdata to a polyline so later runs can recognize it.
 ;; Tag layout under *AP:XDATA-APP*:
-;;   1000 = rule name (e.g. "OUT>IN")
+;;   1000 = rule name (e.g. "CAT6 OUT>CAT6 IN")
 ;;   1000 = source block handle
 ;;   1000 = target block handle
 ;; ----------------------------------------------------------------------------
@@ -279,9 +262,7 @@
   (setq olderr      *error*
         doc         (vla-get-ActiveDocument (vlax-get-acad-object))
         space       (vla-get-ModelSpace doc)
-        markStarted nil
-        total       0
-        removed     0)
+        total       0)
 
   (setq *error*
          (lambda (msg)
@@ -291,7 +272,7 @@
              (princ (strcat "\nAVCONNECT Error: " msg)))
            (princ)))
 
-  ;; Prompt for selection (supports pre-selection); order does not matter
+;; Prompt for selection (supports pre-selection); order does not matter
   (if (setq ss (ssget "_I" '((0 . "INSERT"))))
     (princ "\nUsing pre-selected blocks.")
     (progn
@@ -306,7 +287,7 @@
 
       (setq items (AP:BuildRowItems ss))
 
-      ;; Remove old AVCONNECT lines that touch any selected block, then redraw
+;; Remove old AVCONNECT lines that touch any selected block, then redraw
       (setq removed (AP:DeleteTaggedLines (mapcar 'cadddr items)))
 
       (setq rows (AP:GroupRows items *AP:ROW-TOL*))
