@@ -63,7 +63,40 @@
   )
   (append res (list str))
 )
+;; ---------------------------------------------------------
+;; Helper 3A: Natural Sort Compare (ROOM 2 before ROOM 10)
+;; ---------------------------------------------------------
+(defun natChunks (str / res i ch cur)
+  (setq res '() cur "" i 1)
+  (while (<= i (strlen str))
+    (setq ch (substr str i 1))
+    (if (and (/= cur "") (/= (wcmatch ch "#") (wcmatch (substr cur 1 1) "#")))
+      (setq res (cons cur res) cur "")
+    )
+    (setq cur (strcat cur ch) i (1+ i))
+  )
+  (if (/= cur "") (setq res (cons cur res)))
+  (reverse res)
+)
 
+(defun natLess (a b / ca cb x y res done)
+  (setq ca (natChunks a) cb (natChunks b))
+  (while (and (not done) ca cb)
+    (setq x (car ca) y (car cb))
+    (cond
+      ((= x y) (setq ca (cdr ca) cb (cdr cb)))
+      ((and (wcmatch x "#*") (wcmatch y "#*") (/= (atoi x) (atoi y)))
+       (setq res (< (atoi x) (atoi y)) done t))
+      (t (setq res (< x y) done t))
+    )
+  )
+  (if done res (< (length ca) (length cb)))
+)
+
+(defun natSort (lst keyFn)
+  (mapcar '(lambda (n) (nth n lst))
+          (vl-sort-i lst '(lambda (a b) (natLess (apply keyFn (list a)) (apply keyFn (list b))))))
+)
 ;; ---------------------------------------------------------
 ;; Helper 4: Excel XML Cell Writer
 ;; ---------------------------------------------------------
@@ -90,11 +123,13 @@
       (setq sortedGroups (append sortedGroups (list (cons roomName (list pair)))))
     )
   )
-  (setq sortedGroups (vl-sort sortedGroups '(lambda (a b) (< (car a) (car b)))))
+  (setq sortedGroups (natSort sortedGroups '(lambda (g) (car g))))
   (setq rowsOut '())
   (foreach group sortedGroups
     (setq rowsOut (append rowsOut (list (list 'BANNER (car group)))))
-    (foreach pair (cdr group) (setq rowsOut (append rowsOut (list pair))))
+    (foreach pair (natSort (cdr group) '(lambda (p) (car (splitKey (car p)))))
+      (setq rowsOut (append rowsOut (list pair)))
+    )
     (setq rowsOut (append rowsOut (list '(SPACER))))
   )
   rowsOut
