@@ -137,19 +137,7 @@
 )
 
 ;; ---------------------------------------------------------
-;; Helper 4: Excel XML Cell Writer
-;; ---------------------------------------------------------
-(defun writeCell (f val isNum isHeader)
-  (cond
-    ((or (= val "") (= val nil)) (write-line "    <Cell/>" f))
-    (isHeader (write-line (strcat "    <Cell ss:StyleID=\"Header\"><Data ss:Type=\"String\">" (xmlEscape val) "</Data></Cell>") f))
-    (isNum    (write-line (strcat "    <Cell><Data ss:Type=\"Number\">" val "</Data></Cell>") f))
-    (t        (write-line (strcat "    <Cell><Data ss:Type=\"String\">" (xmlEscape val) "</Data></Cell>") f))
-  )
-)
-
-;; ---------------------------------------------------------
-;; Helper 5: Room Grouping & Table Row Builder
+;; Helper 4: Room Grouping (Sorted by Room Name, with Banners and Spacers)
 ;; ---------------------------------------------------------
 (defun getGroupedRows (dataList roomIdx / sortedGroups rowsOut roomName grp)
   (setq sortedGroups '())
@@ -174,36 +162,48 @@
   rowsOut
 )
 
-(defun writeSimpleSheet (f sheetName headers dataList roomIdx colCount / rowItem tokens i)
-  (write-line (strcat " <Worksheet ss:Name=\"" sheetName "\">") f)
-  (write-line "  <Table>" f)
-  (write-line "   <Row>" f)
-  (foreach h headers (writeCell f h nil t))
-  (write-line "   </Row>" f)
+;; ---------------------------------------------------------
+;; Helper 4A: Turn Grouped Rows into Plain Row Lists
+;;   Returns (rows bannerIndexes). The room column is left out,
+;;   the quantity goes last as a number, and a spacer is an
+;;   empty row.
+;; ---------------------------------------------------------
+(defun buildTableRows (dataList roomIdx / rows banners tokens vals i)
+  (setq rows '() banners '())
   (foreach rowItem (getGroupedRows dataList roomIdx)
-    (write-line "   <Row>" f)
     (cond
       ((eq (car rowItem) 'BANNER)
-       (write-line (strcat "    <Cell ss:StyleID=\"RoomBanner\"><Data ss:Type=\"String\">--- " (xmlEscape (cadr rowItem)) " ---</Data></Cell>") f)
-       (repeat (1- colCount) (write-line "    <Cell/>" f))
+       (setq banners (cons (length rows) banners)
+             rows    (cons (list (strcat "--- " (cadr rowItem) " ---")) rows))
       )
-      ((eq (car rowItem) 'SPACER) (repeat colCount (write-line "    <Cell/>" f)))
+      ((eq (car rowItem) 'SPACER) (setq rows (cons '() rows)))
       (t
-       (setq tokens (splitKey (car rowItem)))
-       (setq i 0)
-       (while (< i (length tokens))
-         (if (/= i roomIdx)
-           (writeCell f (nth i tokens) nil nil)
-         )
+       (setq tokens (splitKey (car rowItem)) vals '() i 0)
+       (foreach tk tokens
+         (if (/= i roomIdx) (setq vals (cons tk vals)))
          (setq i (1+ i))
        )
-       (writeCell f (itoa (cdr rowItem)) t nil)
+       (setq rows (cons (reverse (cons (cdr rowItem) vals)) rows))
       )
     )
-    (write-line "   </Row>" f)
   )
-  (write-line "  </Table>" f)
-  (write-line " </Worksheet>" f)
+  (list (reverse rows) (reverse banners))
+)
+
+;; ---------------------------------------------------------
+;; Helper 4B: Write One Room-Grouped Table to a Sheet
+;;   col = first column of the table (1 = A). The header goes
+;;   in row 1 and data starts in row 2. Last column = Quantity.
+;; ---------------------------------------------------------
+(defun xlWriteTable (ws col headers dataList roomIdx / nCols built)
+  (setq nCols (length headers)
+        built (buildTableRows dataList roomIdx))
+  (xlWriteBlock ws 1 col (list headers) nil)
+  (xlStyleRow ws 1 col (+ col nCols -1) nil)
+  (xlWriteBlock ws 2 col (car built) (list nCols))
+  (foreach b (cadr built)
+    (xlStyleRow ws (+ 2 b) col (+ col nCols -1) t)
+  )
 )
 
 
