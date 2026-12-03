@@ -12,8 +12,8 @@
 ## Rules
 5. Do not generate any code until I ask for it.
 6. Only provide the full code if I ask for it.
-7. If I ask for an adjustment, give me the changed code, tell me where it goes in the current routine, and wait for me to make the change so you can confirm I did it correctly.
-8. After all changes are done, ask me to send the completed code so you can check it for errors.
+7. If I ask for an adjustment, give me the changed code, tell me where it goes in the current routine, what line number is starts and ends on then wait for me to make the change so you can confirm I did it correctly.
+8. Send me code to change from the bottom up when possible so the line numbers stay correct as I make the changes
 9. Do not react to my messages
 10. When you list you the changes I am supposed to make you are to follow this formatting
    Change # (the current change number)
@@ -24,7 +24,7 @@
    2.
    3. etc
 13. Helper comments should be titled 3, 3A. 3B. etc
-14. Send me code to change from the bottom up when possible so the line numbers stay correct as I make the changes
+14. After all changes are done, ask if you should check the code only where it was changed
 15. Always setq variables as local unless they need to be global
 
 ## CAD terms
