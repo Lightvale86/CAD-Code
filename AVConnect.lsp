@@ -21,6 +21,7 @@
 (setq *AP:ROW-TOL* 6.0) ; Max Y difference (inches) for blocks to count as one row
 
 (setq *AP:STUB-LEN* 12.0) ; Horizontal departure distance before 90-degree bend
+(setq *AP:XDATA-APP* "AVCONNECT") ; Xdata application name used to tag AVCONNECT lines
 
 ;; ----------------------------------------------------------------------------
 ;; 2. ACTIVE-X LAYER UTILITY
@@ -155,6 +156,7 @@
       (if (setq routePts (AP:ComputeOrthogonalRoute srcPt dstPt *AP:STUB-LEN*))
         (progn
           (AP:CreateLWPolyline space routePts (getvar "CLAYER"))
+          (AP:TagLine pline srcHandle dstHandle ruleName)
           (setq count (1+ count)))))
     (setq row (cdr row)))
   count)
@@ -197,6 +199,26 @@
       (vla-put-Layer pline layerName)
       pline)))
 
+;; ----------------------------------------------------------------------------
+;; 5B. LINE TAGGING
+;; Attaches xdata to a polyline so later runs can recognize it.
+;; Tag layout under *AP:XDATA-APP*:
+;;   1000 = rule name (e.g. "OUT>IN")
+;;   1000 = source block handle
+;;   1000 = target block handle
+;; ----------------------------------------------------------------------------
+(defun AP:TagLine (pline srcHandle dstHandle ruleName / ename d)
+  (if (and pline srcHandle dstHandle)
+    (progn
+      (regapp *AP:XDATA-APP*) ; returns nil if already registered, which is fine
+      (setq ename (handent (vla-get-Handle pline))
+            d     (entget ename))
+      (entmod
+        (append d
+                (list (list -3 (list *AP:XDATA-APP*
+                                     (cons 1000 ruleName)
+                                     (cons 1000 srcHandle)
+                                     (cons 1000 dstHandle)))))))))
 ;; ----------------------------------------------------------------------------
 ;; 6. MASTER COMMAND
 ;; ----------------------------------------------------------------------------
