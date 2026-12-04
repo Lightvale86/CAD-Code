@@ -6,7 +6,7 @@
   (setq doc (vla-get-activedocument (vlax-get-acad-object)))
   (setq blocksDef (vla-get-blocks doc))
   
-   ;;Error handler: if Excel was started, turn screen updates back on, show it, and release its objects
+  ;; Error handler: if Excel was started, turn screen updates back on, show it, and release its objects
   (defun *error* (msg)
     (if (and (= (type xlApp) 'VLA-OBJECT) (not (vlax-object-released-p xlApp)))
       (progn
@@ -45,12 +45,12 @@
     (append res (list str))
   )
 
-  ;; Helper 3C: True if a block name is an L-series lighting container (L1.0, L10.0, L1.0E etc.)
+  ;; Helper 3B: True if a block name is an L-series lighting container (L1.0, L10.0, L1.0E etc.)
   (defun isLightContainer (name)
     (wcmatch (strcase name) "L#`.#,L##`.#,L#`.#[NESW],L##`.#[NESW]")
   )
 
-  ;; Helper 3D: Collect lighting container block names from the drawing, skip xrefs, sort L2.0 before L10.0
+  ;; Helper 3C: Collect lighting container block names from the drawing, skip xrefs, sort L2.0 before L10.0
   (defun getContainerNames ( / blk name names)
     (vlax-for blk blocksDef
       (setq name (strcase (vla-get-name blk)))
@@ -68,7 +68,7 @@
     )
   )
 
-  ;; Helper 3E: Container block pick-list dialog. The DCL is written to a temp file, loaded, then deleted.
+  ;; Helper 3D: Container block pick-list dialog. The DCL is written to a temp file, loaded, then deleted.
   ;; Returns the picked names, 'PICK if "Pick on Screen" was pressed, or nil if cancelled
   (defun pickContainers (names / dclFile f dcl res sel allStr i)
     (setq dclFile (vl-filename-mktemp "fspick" nil ".dcl")
@@ -114,7 +114,7 @@
     )
   )
 
-  ;; Helper 3F: Scan a container block definition and process every block inside it
+  ;; Helper 3E: Scan a container block definition and process every block inside it
   (defun scan-nested-def (bDefName / bDef obj)
     (setq bDef (vl-catch-all-apply 'vla-item (list blocksDef bDefName)))
     (if (and (not (vl-catch-all-error-p bDef))
@@ -127,13 +127,13 @@
     )
   )
 
-    ;; Helper 3G: Start Excel (returns the Application or nil)
+  ;; Helper 3F: Start Excel (returns the Application or nil)
   (defun xlStart ( / app)
     (setq app (vl-catch-all-apply 'vlax-get-or-create-object (list "Excel.Application")))
     (if (or (null app) (vl-catch-all-error-p app)) nil app)
   )
 
-  ;; Helper 3H: Get a cell range (row1,col1 to row2,col2)
+  ;; Helper 3G: Get a cell range (row1,col1 to row2,col2)
   (defun xlRange (ws r1 c1 r2 c2 / cells a b rng)
     (setq cells (vlax-get-property ws 'Cells)
           a     (vlax-variant-value (vlax-get-property cells 'Item r1 c1))
@@ -143,7 +143,7 @@
     rng
   )
 
-  ;; Helper 3I: Write a block of rows in one call. Every column is set to Text so Excel keeps values
+  ;; Helper 3H: Write a block of rows in one call. Every column is set to Text so Excel keeps values
   ;;   like 1/2 or 02 exactly as typed. numCols = 1-based columns that stay General (numbers).
   (defun xlWriteBlock (ws row col rows numCols / nR nC sa r c rng colRng)
     (setq nR (length rows)
@@ -172,7 +172,7 @@
     )
   )
 
-  ;; Helper 3J: Make a table's header row bold
+  ;; Helper 3I: Make a table's header row bold
   (defun xlStyleHeader (ws row c1 c2 / rng font)
     (setq rng  (xlRange ws row c1 row c2)
           font (vlax-get-property rng 'Font))
@@ -181,7 +181,7 @@
     (vlax-release-object rng)
   )
 
-  ;; Helper 3K: Write one table starting at column col (bold header in row 1, data rows in found order from row 2)
+  ;; Helper 3J: Write one table starting at column col (bold header in row 1, data rows in found order from row 2)
   ;;   The lists are built newest first, so consing them back puts the rows in found order.
   ;;   Returns the column the next table starts on (one blank column after this table).
   (defun xlWriteTable (ws col headers lst / rows)
@@ -298,9 +298,9 @@
   
   (if containerNames
     (progn
-      (princ "\nScanning recursively inside selected container blocks...")
+      (princ "\nScanning selected blocks")
 
-      ;; Trigger the recursive scan for each selected container block name
+      ;; Triggers the scan for each selected container block
       (foreach cName containerNames
         (scan-nested-def cName)
       )
@@ -341,5 +341,5 @@
   (princ)
 )
 
-(princ "\nType FixtureSchedule to run the container-only network-enabled takeoff routine.")
+(princ "\nType FixtureSchedule to export the fixture schedule to Excel.")
 (princ)
