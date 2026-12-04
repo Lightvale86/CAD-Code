@@ -1,6 +1,5 @@
 (defun c:FixtureSchedule ( / ssContainers i cEnt cObj cName containerNames doc blocksDef fixList lcMainList lcRepList
-                          lcTapeList process-block-obj scan-nested-def addQuantity splitKey isLightContainer
-                          getContainerNames pickContainers xlStart xlRange xlWriteBlock xlStyleHeader xlWriteTable
+                          lcTapeList lcTapeLenList process-block-obj scan-nested-def isLightContainer xlWriteFlatTable
                           xlApp wbs wb sheets ws xlCol *error*)
   (vl-load-com)
   (setq doc (vla-get-activedocument (vlax-get-acad-object)))
@@ -26,94 +25,18 @@
     (princ)
   )
 
-  ;; Helper 3: Add a quantity to a row's total ("1" for each fixture, or the HUB_COUNT / PI_COUNT value)
-  (defun addQuantity (key qtyStr lst / qty)
-    (setq qty (if (and qtyStr (/= qtyStr "")) (read qtyStr) 1))
-    (if (assoc key lst)
-      (subst (cons key (+ qty (cdr (assoc key lst)))) (assoc key lst) lst)
-      (cons (cons key qty) lst)
+  ;; Stop if TakeoffCommon.lsp has not been loaded (it holds the shared tc: helpers)
+  (if (not tc:xlStart)
+    (progn
+      (princ "\nLoad TakeoffCommon.lsp first.")
+      (exit)
     )
   )
-
-  ;; Helper 3A: Split a "||" key back into its list of values
-  (defun splitKey (str / idx res)
-    (setq res '())
-    (while (setq idx (vl-string-search "||" str))
-      (setq res (append res (list (substr str 1 idx))))
-      (setq str (substr str (+ idx 3)))
-    )
-    (append res (list str))
-  )
-
   ;; Helper 3B: True if a block name is an L-series lighting container (L1.0, L10.0, L1.0E etc.)
   (defun isLightContainer (name)
     (wcmatch (strcase name) "L#`.#,L##`.#,L#`.#[NESW],L##`.#[NESW]")
   )
-
-  ;; Helper 3C: Collect lighting container block names from the drawing, skip xrefs, sort L2.0 before L10.0
-  (defun getContainerNames ( / blk name names)
-    (vlax-for blk blocksDef
-      (setq name (strcase (vla-get-name blk)))
-      (if (and (= (vla-get-IsXref blk) :vlax-false) (isLightContainer name))
-        (setq names (cons name names))
-      )
-    )
-    (vl-sort names
-      '(lambda (a b)
-         (if (= (atoi (substr a 2)) (atoi (substr b 2)))
-           (< a b)
-           (< (atoi (substr a 2)) (atoi (substr b 2)))
-         )
-       )
-    )
-  )
-
-  ;; Helper 3D: Container block pick-list dialog. The DCL is written to a temp file, loaded, then deleted.
-  ;; Returns the picked names, 'PICK if "Pick on Screen" was pressed, or nil if cancelled
-  (defun pickContainers (names / dclFile f dcl res sel allStr i)
-    (setq dclFile (vl-filename-mktemp "fspick" nil ".dcl")
-          f       (open dclFile "w"))
-    (foreach ln
-      '("FSPick : dialog {"
-        "  label = \"Fixture Schedule - Container Blocks\";"
-        "  : list_box { key = \"blocks\"; multiple_select = true; width = 30; height = 15; }"
-        "  : row {"
-        "    : button { key = \"all\"; label = \"Select All\"; }"
-        "    : button { key = \"pick\"; label = \"Pick on Screen\"; }"
-        "  }"
-        "  ok_cancel;"
-        "}")
-      (write-line ln f)
-    )
-    (close f)
-    ;; Build "0 1 2 ..." so Select All can highlight every row
-    (setq allStr "" i 0)
-    (repeat (length names)
-      (setq allStr (strcat allStr (itoa i) " ") i (1+ i))
-    )
-    (setq allStr (vl-string-right-trim " " allStr))
-    (setq dcl (load_dialog dclFile))
-    (if (and (> dcl 0) (new_dialog "FSPick" dcl))
-      (progn
-        (start_list "blocks")
-        (foreach n names (add_list n))
-        (end_list)
-        (action_tile "all" "(set_tile \"blocks\" allStr)")
-        (action_tile "pick" "(done_dialog 2)")
-        (action_tile "accept" "(setq sel (get_tile \"blocks\")) (done_dialog 1)")
-        (action_tile "cancel" "(done_dialog 0)")
-        (setq res (start_dialog))
-      )
-      (princ "\nCould not load the container block dialog.")
-    )
-    (if (> dcl 0) (unload_dialog dcl))
-    (vl-file-delete dclFile)
-    (cond
-      ((= res 2) 'PICK)
-      ((and (= res 1) sel (/= sel "")) (mapcar '(lambda (x) (nth x names)) (read (strcat "(" sel ")"))))
-    )
-  )
-
+  
   ;; Helper 3E: Scan a container block definition and process every block inside it
   (defun scan-nested-def (bDefName / bDef obj)
     (setq bDef (vl-catch-all-apply 'vla-item (list blocksDef bDefName)))
@@ -127,74 +50,28 @@
     )
   )
 
-  ;; Helper 3F: Start Excel (returns the Application or nil)
-  (defun xlStart ( / app)
-    (setq app (vl-catch-all-apply 'vlax-get-or-create-object (list "Excel.Application")))
-    (if (or (null app) (vl-catch-all-error-p app)) nil app)
-  )
-
-  ;; Helper 3G: Get a cell range (row1,col1 to row2,col2)
-  (defun xlRange (ws r1 c1 r2 c2 / cells a b rng)
-    (setq cells (vlax-get-property ws 'Cells)
-          a     (vlax-variant-value (vlax-get-property cells 'Item r1 c1))
-          b     (vlax-variant-value (vlax-get-property cells 'Item r2 c2))
-          rng   (vlax-get-property ws 'Range a b))
-    (vlax-release-object a) (vlax-release-object b) (vlax-release-object cells)
-    rng
-  )
-
-  ;; Helper 3H: Write a block of rows in one call. Every column is set to Text so Excel keeps values
-  ;;   like 1/2 or 02 exactly as typed. numCols = 1-based columns that stay General (numbers).
-  (defun xlWriteBlock (ws row col rows numCols / nR nC sa r c rng colRng)
-    (setq nR (length rows)
-          nC (if rows (apply 'max (mapcar 'length rows)) 0))
-    (if (and (> nR 0) (> nC 0))
-      (progn
-        (setq sa (vlax-make-safearray vlax-vbVariant (cons 0 (1- nR)) (cons 0 (1- nC))) r 0)
-        (foreach rw rows
-          (setq c 0)
-          (foreach v rw
-            (if (and v (/= v "")) (vlax-safearray-put-element sa r c v))
-            (setq c (1+ c))
-          )
-          (setq r (1+ r))
-        )
-        (setq rng (xlRange ws row col (+ row nR -1) (+ col nC -1)))
-        (vlax-put-property rng 'NumberFormat "@")
-        (foreach n numCols
-          (setq colRng (xlRange ws row (+ col n -1) (+ row nR -1) (+ col n -1)))
-          (vlax-put-property colRng 'NumberFormat "General")
-          (vlax-release-object colRng)
-        )
-        (vlax-put-property rng 'Value2 (vlax-make-variant sa))
-        (vlax-release-object rng)
-      )
-    )
-  )
-
-  ;; Helper 3I: Make a table's header row bold
-  (defun xlStyleHeader (ws row c1 c2 / rng font)
-    (setq rng  (xlRange ws row c1 row c2)
-          font (vlax-get-property rng 'Font))
-    (vlax-put-property font 'Bold :vlax-true)
-    (vlax-release-object font)
-    (vlax-release-object rng)
-  )
-
-  ;; Helper 3J: Write one table starting at column col (bold header in row 1, data rows in found order from row 2)
+   ;; Helper 3B: Write one table starting at column col (bold header in row 1, data rows in found order from row 2)
   ;;   The lists are built newest first, so consing them back puts the rows in found order.
+  ;;   lenLst = nil for most tables. For tape light it holds each row's total length in feet,
+  ;;   which fills the empty Length slot (second to last column) as a number.
   ;;   Returns the column the next table starts on (one blank column after this table).
-  (defun xlWriteTable (ws col headers lst / rows)
+  (defun xlWriteFlatTable (ws col headers lst lenLst / rows vals numCols)
     (setq rows '())
     (foreach pair lst
-      (setq rows (cons (append (splitKey (car pair)) (list (cdr pair))) rows))
+      (setq vals (tc:splitKey (car pair)))
+      (if lenLst
+        (setq vals (append (reverse (cdr (reverse vals)))
+                           (list (tc:round2 (cdr (assoc (car pair) lenLst))))))
+      )
+      (setq rows (cons (append vals (list (cdr pair))) rows))
     )
-    (xlWriteBlock ws 1 col (list headers) nil)
-    (xlStyleHeader ws 1 col (+ col (length headers) -1))
-    (xlWriteBlock ws 2 col rows (list (length headers)))
+    (setq numCols (if lenLst (list (1- (length headers)) (length headers)) (list (length headers))))
+    (tc:xlWriteBlock ws 1 col (list headers) nil)
+    (tc:xlStyleRow ws 1 col (+ col (length headers) -1) nil)
+    (tc:xlWriteBlock ws 2 col rows numCols)
     (+ col (length headers) 1)
   )
-  (setq fixList '() lcMainList '() lcRepList '() lcTapeList '())
+  (setq fixList '() lcMainList '() lcRepList '() lcTapeList '() lcTapeLenList '())
   
   ;; Function to process any individual block reference object
   (defun process-block-obj (blkObj / attTag attVal
@@ -204,7 +81,7 @@
                                      lcTempVal lcWattsVal lcLumenVal lcBeamAngleVal lcOpticStyleVal
                                      lcOpticAcessVal lcFinishVal
                                      lcRepHubVal lcRepHubNumVal hubCountVal
-                                     lcTapeLightVal lcTlCtrlVal lcTlPwrIntVal piCountVal)
+                                     lcTapeLightVal lcTlCtrlVal lcTlPwrIntVal piCountVal tKey tLen)
     ;; Initialize attributes
     (setq desVal "" fixNameVal "" fixPkgVal "" housingVal "" ledVal "" driverVal ""
           tempVal "" wattVal "" lumenVal "" beamVal "" finishVal ""
@@ -262,22 +139,31 @@
 
     ;; Routing: each table only takes blocks that have its key tag filled in
     (if (/= fixNameVal "")
-      (setq fixList (addQuantity (strcat desVal "||" fixNameVal "||" fixPkgVal "||" housingVal "||" ledVal "||" driverVal "||" tempVal "||" wattVal "||" lumenVal "||" beamVal "||" finishVal) "1" fixList))
+      (setq fixList (tc:addQuantity (strcat desVal "||" fixNameVal "||" fixPkgVal "||" housingVal "||" ledVal "||" driverVal "||" tempVal "||" wattVal "||" lumenVal "||" beamVal "||" finishVal) "1" fixList))
     )
     (if (/= lcFixNameVal "")
-      (setq lcMainList (addQuantity (strcat lcDesVal "||" lcFixNameVal "||" lcFixPkgVal "||" lcHousingVal "||" lcLedVal "||" lcShapeVal "||" lcTempVal "||" lcWattsVal "||" lcLumenVal "||" lcBeamAngleVal "||" lcOpticStyleVal "||" lcOpticAcessVal "||" lcFinishVal) "1" lcMainList))
+      (setq lcMainList (tc:addQuantity (strcat lcDesVal "||" lcFixNameVal "||" lcFixPkgVal "||" lcHousingVal "||" lcLedVal "||" lcShapeVal "||" lcTempVal "||" lcWattsVal "||" lcLumenVal "||" lcBeamAngleVal "||" lcOpticStyleVal "||" lcOpticAcessVal "||" lcFinishVal) "1" lcMainList))
     )
     (if (/= lcRepHubVal "")
-      (setq lcRepList (addQuantity (strcat lcRepHubVal "||" lcRepHubNumVal) hubCountVal lcRepList))
+      (setq lcRepList (tc:addQuantity (strcat lcRepHubVal "||" lcRepHubNumVal) hubCountVal lcRepList))
     )
-    ;; The empty slot after the power interface is the blank Length column
+    ;; Tape light: the empty slot after the power interface is the Length column.
+    ;;   Each block's stretch length (feet) is added to its row's total in lcTapeLenList.
     (if (/= lcTapeLightVal "")
-      (setq lcTapeList (addQuantity (strcat lcTapeLightVal "||" lcTlCtrlVal "||" lcTlPwrIntVal "||") piCountVal lcTapeList))
+      (progn
+        (setq tKey (strcat lcTapeLightVal "||" lcTlCtrlVal "||" lcTlPwrIntVal "||")
+              tLen (tc:getDynLength blkObj))
+        (setq lcTapeList (tc:addQuantity tKey piCountVal lcTapeList))
+        (if (assoc tKey lcTapeLenList)
+          (setq lcTapeLenList (subst (cons tKey (+ tLen (cdr (assoc tKey lcTapeLenList)))) (assoc tKey lcTapeLenList) lcTapeLenList))
+          (setq lcTapeLenList (cons (cons tKey tLen) lcTapeLenList))
+        )
+      )
     )
   )
 
   ;; Pick container blocks from the dialog, or on screen if "Pick on Screen" was pressed
-  (setq containerNames (pickContainers (getContainerNames)))
+  (setq containerNames (tc:pickContainers (tc:getContainerNames '("L")) "Fixture Schedule - Container Blocks"))
   (if (= containerNames 'PICK)
     (progn
       (setq containerNames '())
@@ -306,7 +192,7 @@
       )
       
       ;; Export to Excel (workbook is left open and unsaved)
-      (setq xlApp (xlStart))
+      (setq xlApp (tc:xlStart))
       (if (null xlApp)
         (princ "\nExcel could not be started. Export stopped.")
         (progn
@@ -319,10 +205,10 @@
 
           ;; Write the 4 tables on one sheet, side by side with a blank column between them
           (setq xlCol 1)
-          (setq xlCol (xlWriteTable ws xlCol '("Designation" "Fixture Name" "Fixture Package" "Housing #" "LED #" "Driver Type" "Color Temp" "Watts" "Lumen" "Beam Angle" "Finish" "Quantity") fixList))
-          (setq xlCol (xlWriteTable ws xlCol '("Designation" "Fixture Name" "Fixture Package" "Housing #" "LED #" "Shape" "Temp" "Watts" "Lumen" "Beam Angle" "Optic Style" "Optic Accessory" "Finish" "Quantity") lcMainList))
-          (setq xlCol (xlWriteTable ws xlCol '("Fixture Name" "Model #" "Hub Total Quantity") lcRepList))
-          (setq xlCol (xlWriteTable ws xlCol '("Tape Light" "Tape Light Controller" "Tape Light Power Interface" "Length" "Power Interface Quantity") lcTapeList))
+          (setq xlCol (xlWriteFlatTable ws xlCol '("Designation" "Fixture Name" "Fixture Package" "Housing #" "LED #" "Driver Type" "Color Temp" "Watts" "Lumen" "Beam Angle" "Finish" "Quantity") fixList nil))
+          (setq xlCol (xlWriteFlatTable ws xlCol '("Designation" "Fixture Name" "Fixture Package" "Housing #" "LED #" "Shape" "Temp" "Watts" "Lumen" "Beam Angle" "Optic Style" "Optic Accessory" "Finish" "Quantity") lcMainList nil))
+          (setq xlCol (xlWriteFlatTable ws xlCol '("Fixture Name" "Model #" "Hub Total Quantity") lcRepList nil))
+          (setq xlCol (xlWriteFlatTable ws xlCol '("Tape Light" "Tape Light Controller" "Tape Light Power Interface" "Length" "Power Interface Quantity") lcTapeList lcTapeLenList))
           
           ;; Autofit columns, show Excel, release everything
           (vlax-invoke-method (vlax-get-property (vlax-get-property ws 'UsedRange) 'Columns) 'AutoFit)
