@@ -355,7 +355,6 @@
                   ((= attTag "LC_OPTIC_STYLE")    (setq lcOpticStyleVal attVal))
                   ((= attTag "LC_OPTIC_ACESS")    (setq lcOpticAcessVal attVal))
                   ((= attTag "LC_FINISH")         (setq lcFinishVal attVal))
-                  ((= attTag "LC_LENGTH")         (setq lcLengthVal attVal))
                   ((= attTag "LC_ROOM")           (setq lcRoomVal attVal))
 
                   ;; Lighting Control - Hubs and Tape Light
