@@ -269,7 +269,8 @@
 ;; ----------------------------------------------------------------------------
 ;; 6. MASTER COMMAND
 ;; ----------------------------------------------------------------------------
-(defun C:AVCONNECT ( / olderr doc space ss items rows rule row total removed markStarted)
+(defun C:AVCONNECT ( / olderr doc space ss items rows rule row total removed markStarted
+                       hubs hubResult)
   (setq olderr      *error*
         doc         (vla-get-ActiveDocument (vlax-get-acad-object))
         space       (vla-get-ModelSpace doc)
@@ -301,18 +302,33 @@
 ;; Remove old AVCONNECT lines that touch any selected block, then redraw
       (setq removed (AP:DeleteTaggedLines (mapcar 'cadddr items)))
 
+;; Split hubs out so they are never grouped into a row
+      (setq hubs  (vl-remove-if-not '(lambda (x) (nth 4 x)) items)
+            items (vl-remove-if '(lambda (x) (nth 4 x)) items))
+
       (setq rows (AP:GroupRows items *AP:ROW-TOL*))
 
       (foreach rule *AP:RULES*
         (foreach row rows
           (setq total (+ total (AP:ConnectRow space row (car rule) (cdr rule))))))
 
+;; Connect the last block of each row to the nearest selected hub
+      (if hubs
+        (setq hubResult (AP:ConnectHubs space rows hubs)))
+
       (vla-EndUndoMark doc)
       (setq markStarted nil)
       (if (> removed 0)
         (princ (strcat "\nRemoved " (itoa removed) " old connection(s).")))
       (princ (strcat "\nRouted " (itoa total) " connection(s) across "
-                     (itoa (length rows)) " row(s).")))
+                     (itoa (length rows)) " row(s)."))
+      (if hubResult
+        (progn
+          (princ (strcat "\nConnected " (itoa (car hubResult)) " row(s) to "
+                         (itoa (length hubs)) " hub(s)."))
+          (if (> (cadr hubResult) 0)
+            (princ (strcat "\nSkipped " (itoa (cadr hubResult))
+                           " row output(s): no free matching hub input."))))))
     (princ "\nNo blocks selected."))
 
   (setq *error* olderr)
