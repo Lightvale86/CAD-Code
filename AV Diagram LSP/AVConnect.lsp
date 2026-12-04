@@ -24,6 +24,10 @@
 (setq *AP:STUB-LEN* 12.0) ; Horizontal departure distance before 90-degree bend
 (setq *AP:XDATA-APP* "AVCONNECT") ; Xdata application name used to tag AVCONNECT lines
 
+;; Block names (effective name, ALL CAPS) that count as multi-input hubs.
+;; Hubs are kept out of rows; each row's last block connects to the nearest one.
+(setq *AP:HUB-NAMES* '("CONNECTION HUB"))
+
 ;; Signal type -> layer. The type is the start of the port name
 ;; ("CAT6 OUT" -> "CAT6"). Types not listed here, or layers missing from
 ;; the drawing, use the current layer.
