@@ -24,7 +24,7 @@
    2.
    3. etc
 13. Helper comments should be titled 3, 3A. 3B. etc
-14. After all changes are done, ask if you should check the code only where it was changed
+14. After all changes are done check the code only where it was changed
 15. Always setq variables as local unless they need to be global
 
 ## CAD terms
