@@ -173,7 +173,7 @@
           (if (and dstPt
                    (setq routePts (AP:ComputeOrthogonalRoute srcPt dstPt *AP:STUB-LEN*)))
             (progn
-              (setq pline    (AP:CreateLWPolyline space routePts (getvar "CLAYER"))
+              (setq pline    (AP:CreateLWPolyline space routePts (AP:LayerForType sigType))
                     ruleName (strcat srcName ">" dstName))
               (AP:TagLine pline (cadddr a) (cadddr b) ruleName)
               (setq count (1+ count)))))))
