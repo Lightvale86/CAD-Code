@@ -1,45 +1,12 @@
 (defun c:FixtureSchedule ( / ssContainers i cEnt cObj cName containerNames doc blocksDef fixList lcMainList lcRepList 
-                          lcTapeList process-block-obj scan-nested-def defaultPath filename file cleanMText csvEscape 
-                          addCount addQuantity splitKey writeTable isLightContainer getContainerNames pickContainers)
+                          lcTapeList process-block-obj scan-nested-def defaultPath filename file csvEscape 
+                          addQuantity splitKey writeTable isLightContainer getContainerNames pickContainers)
+    (setq doc (vla-get-activedocument (vlax-get-acad-object)))
+  (setq blocksDef (vla-get-blocks doc))
   (vl-load-com)
   
-  ;; Helper 1: Pure AutoLISP MText cleaner (Strips CAD formatting like \f...;, \P, {}, etc.)
-  (defun cleanMText (str / i len ch inBrace inSlash res)
-    (if (and str (/= str ""))
-      (progn
-        (setq i 1 len (strlen str) res "" inBrace nil inSlash nil)
-        (while (<= i len)
-          (setq ch (substr str i 1))
-          (cond
-            ;; Handle backslash formatting codes (\P, \L, \f...;)
-            ((= ch "\\")
-             (if (and (< i len) (= (strcase (substr str (1+ i) 1)) "P"))
-               (progn (setq res (strcat res " ")) (setq i (1+ i))) ; Replace \P linebreaks with a space
-               (if (and (< i len) (member (strcase (substr str (1+ i) 1)) '("f" "H" "W" "C" "T" "Q" "A")))
-                 ;; Skip formatting tags until semi-colon ';'
-                 (while (and (<= i len) (/= (substr str i 1) ";"))
-                   (setq i (1+ i))
-                 )
-                 (setq i (1+ i)) ; Skip escaped backslash or single char code
-               )
-             )
-            )
-            ;; Skip grouping braces { }
-            ((or (= ch "{") (= ch "}")) nil)
-            ;; Keep standard characters
-            (t (setq res (strcat res ch)))
-          )
-          (setq i (1+ i))
-        )
-        res
-      )
-      ""
-    )
-  )
-
-  ;; Helper 2: Clean MText and properly escape double quotes for CSV (turns " into "")
+  ;; Helper 1: Escape double quotes for CSV (turns " into "")
   (defun csvEscape (str / i len ch res)
-    (setq str (cleanMText str))
     (setq i 1 len (strlen str) res "")
     (while (<= i len)
       (setq ch (substr str i 1))
@@ -52,15 +19,7 @@
     res
   )
 
-  ;; Helper 3: Add 1 to a row's count, or start the row at 1
-  (defun addCount (key lst)
-    (if (assoc key lst)
-      (subst (cons key (1+ (cdr (assoc key lst)))) (assoc key lst) lst)
-      (cons (cons key 1) lst)
-    )
-  )
-
-  ;; Helper 3A: Add a quantity attribute (HUB_COUNT, PI_COUNT) to a row's total. Blank or non-numbers count as 1
+   ;; Helper 3: Add a quantity to a row's total ("1" for each fixture, or the HUB_COUNT / PI_COUNT value)
   (defun addQuantity (key qtyStr lst / qty)
     (setq qty (if (and qtyStr (/= qtyStr "")) (read qtyStr) 1))
     (if (not (numberp qty)) (setq qty 1))
@@ -70,7 +29,7 @@
     )
   )
 
-  ;; Helper 3B: Split a "||" key back into its list of values
+  ;; Helper 3A: Split a "||" key back into its list of values
   (defun splitKey (str / idx res)
     (setq res '())
     (while (setq idx (vl-string-search "||" str))
@@ -80,7 +39,7 @@
     (append res (list str))
   )
 
-  ;; Helper 3C: Write one table to the CSV (header row, data rows in found order, blank spacer row)
+  ;; Helper 3B: Write one table to the CSV (header row, data rows in found order, blank spacer row)
   (defun writeTable (file headers lst / row)
     (write-line headers file)
     (foreach pair (reverse lst)
@@ -93,14 +52,14 @@
     (write-line "" file)
   )
   
-  ;; Helper 3D: True if a block name is an L-series lighting container (L1.0, L10.0, L1.0E etc.)
+  ;; Helper 3C: True if a block name is an L-series lighting container (L1.0, L10.0, L1.0E etc.)
   (defun isLightContainer (name)
     (wcmatch (strcase name) "L#`.#,L##`.#,L#`.#[NESW],L##`.#[NESW]")
   )
 
-  ;; Helper 3E: Collect lighting container block names from the drawing, skip xrefs, sort L2.0 before L10.0
+  ;; Helper 3D: Collect lighting container block names from the drawing, skip xrefs, sort L2.0 before L10.0
   (defun getContainerNames ( / blk name names)
-    (vlax-for blk (vla-get-blocks (vla-get-activedocument (vlax-get-acad-object)))
+       (vlax-for blk blocksDef
       (setq name (strcase (vla-get-name blk)))
       (if (and (= (vla-get-IsXref blk) :vlax-false) (isLightContainer name))
         (setq names (cons name names))
@@ -116,7 +75,7 @@
     )
   )
 
-  ;; Helper 3F: Container block pick-list dialog. The DCL is written to a temp file, loaded, then deleted.
+  ;; Helper 3E: Container block pick-list dialog. The DCL is written to a temp file, loaded, then deleted.
   ;;   Returns the picked names, 'PICK if "Pick on Screen" was pressed, or nil if cancelled
   (defun pickContainers (names / dclFile f dcl res sel allStr i)
     (setq dclFile (vl-filename-mktemp "fspick" nil ".dcl")
@@ -161,6 +120,20 @@
       ((and (= res 1) sel (/= sel "")) (mapcar '(lambda (x) (nth x names)) (read (strcat "(" sel ")"))))
     )
   )
+
+  ;; Helper 3F: Scan a container block definition and process every block inside it
+  (defun scan-nested-def (bDefName / bDef obj)
+    (setq bDef (vl-catch-all-apply 'vla-item (list blocksDef bDefName)))
+    (if (and (not (vl-catch-all-error-p bDef))
+             (= (vla-get-IsXref bDef) :vlax-false))
+      (vlax-for obj bDef
+        (if (= (vla-get-ObjectName obj) "AcDbBlockReference")
+          (process-block-obj obj)
+        )
+      )
+    )
+  )
+
   (setq fixList '() lcMainList '() lcRepList '() lcTapeList '())
 
   ;; Function to process any individual block reference object
@@ -229,11 +202,10 @@
 
     ;; Routing: each table only takes blocks that have its key tag filled in
     (if (/= fixNameVal "")
-      (setq fixList (addCount (strcat desVal "||" fixNameVal "||" fixPkgVal "||" housingVal "||" ledVal "||" driverVal "||" tempVal "||" wattVal "||" lumenVal "||" beamVal "||" finishVal) fixList))
+      (setq fixList (addQuantity (strcat desVal "||" fixNameVal "||" fixPkgVal "||" housingVal "||" ledVal "||" driverVal "||" tempVal "||" wattVal "||" lumenVal "||" beamVal "||" finishVal) "1" fixList))
     )
     (if (/= lcFixNameVal "")
-      (setq lcMainList (addCount (strcat lcDesVal "||" lcFixNameVal "||" lcFixPkgVal "||" lcHousingVal "||" lcLedVal "||" lcShapeVal "||" lcTempVal "||" lcWattsVal "||" lcLumenVal "||" lcBeamAngleVal "||" lcOpticStyleVal "||" lcOpticAcessVal "||" lcFinishVal) lcMainList))
-    )
+         (setq lcMainList (addQuantity (strcat lcDesVal "||" lcFixNameVal "||" lcFixPkgVal "||" lcHousingVal "||" lcLedVal "||" lcShapeVal "||" lcTempVal "||" lcWattsVal "||" lcLumenVal "||" lcBeamAngleVal "||" lcOpticStyleVal "||" lcOpticAcessVal "||" lcFinishVal) "1" lcMainList))
     (if (/= lcRepHubVal "")
       (setq lcRepList (addQuantity (strcat lcRepHubVal "||" lcRepHubNumVal) hubCountVal lcRepList))
     )
@@ -263,30 +235,7 @@
     )
   )
 
-  (if containerNames
-    (progn
-          (princ "\nScanning recursively inside selected container blocks...")
-      (setq doc (vla-get-activedocument (vlax-get-acad-object)))
-      (setq blocksDef (vla-get-blocks doc))
-
-      ;; Recursive function to scan block definitions
-      (defun scan-nested-def (bDefName / bDef obj subName)
-        (setq bDef (vl-catch-all-apply 'vla-item (list blocksDef bDefName)))
-        (if (and (not (vl-catch-all-error-p bDef))
-                 (= (vla-get-IsXref bDef) :vlax-false))
-          (vlax-for obj bDef
-            (if (= (vla-get-ObjectName obj) "AcDbBlockReference")
-              (progn
-                (setq subName (strcase (vla-get-effectivename obj)))
-                (if (member subName containerNames)
-                  (scan-nested-def subName)
-                  (process-block-obj obj)
-                )
-              )
-            )
-          )
-        )
-      )
+      (princ "\nScanning recursively inside selected container blocks...")
 
       ;; Trigger the recursive scan for each selected container block name
       (foreach cName containerNames
