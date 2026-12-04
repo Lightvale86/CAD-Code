@@ -1,4 +1,4 @@
-(defun c:FixtureSchedule ( / ssContainers i cEnt cObj cName containerNames doc blocksDef dataList process-block-obj scan-nested-def defaultPath filename file count pair strRem idx parseToken token cleanMText csvEscape)
+(defun c:FixtureSchedule ( / ssContainers i cEnt cObj cName containerNames doc blocksDef fixList lcMainList lcRepList lcTapeList process-block-obj scan-nested-def defaultPath filename file cleanMText csvEscape addCount addQuantity splitKey writeTable)
   (vl-load-com)
   
   ;; Helper 1: Pure AutoLISP MText cleaner (Strips CAD formatting like \f...;, \P, {}, etc.)
@@ -50,70 +50,126 @@
     res
   )
 
-  (setq dataList '())
+    ;; Helper 3: Add 1 to a row's count, or start the row at 1
+  (defun addCount (key lst)
+    (if (assoc key lst)
+      (subst (cons key (1+ (cdr (assoc key lst)))) (assoc key lst) lst)
+      (cons (cons key 1) lst)
+    )
+  )
+
+  ;; Helper 3A: Add a quantity attribute (HUB_COUNT, PI_COUNT) to a row's total. Blank or non-numbers count as 1
+  (defun addQuantity (key qtyStr lst / qty)
+    (setq qty (if (and qtyStr (/= qtyStr "")) (read qtyStr) 1))
+    (if (not (numberp qty)) (setq qty 1))
+    (if (assoc key lst)
+      (subst (cons key (+ qty (cdr (assoc key lst)))) (assoc key lst) lst)
+      (cons (cons key qty) lst)
+    )
+  )
+
+  ;; Helper 3B: Split a "||" key back into its list of values
+  (defun splitKey (str / idx res)
+    (setq res '())
+    (while (setq idx (vl-string-search "||" str))
+      (setq res (append res (list (substr str 1 idx))))
+      (setq str (substr str (+ idx 3)))
+    )
+    (append res (list str))
+  )
+
+  ;; Helper 3C: Write one table to the CSV (header row, data rows in found order, blank spacer row)
+  (defun writeTable (file headers lst / row)
+    (write-line headers file)
+    (foreach pair (reverse lst)
+      (setq row "")
+      (foreach v (splitKey (car pair))
+        (setq row (strcat row "\"" (csvEscape v) "\","))
+      )
+      (write-line (strcat row (vl-princ-to-string (cdr pair))) file)
+    )
+    (write-line "" file)
+  )
+
+  (setq fixList '() lcMainList '() lcRepList '() lcTapeList '())
 
   ;; Function to process any individual block reference object
-  (defun process-block-obj (blkObj / subName desVal descVal pkgVal housingVal ledVal driverVal tempVal wattVal lumenVal beamVal finishVal attTag attVal key prop propName propVal assign-val)
-    (setq subName (vlax-get-property blkObj 'EffectiveName))
-    
+  (defun process-block-obj (blkObj / attTag attVal
+                                     desVal fixNameVal fixPkgVal housingVal ledVal driverVal
+                                     tempVal wattVal lumenVal beamVal finishVal
+                                     lcDesVal lcFixNameVal lcFixPkgVal lcHousingVal lcLedVal lcShapeVal
+                                     lcTempVal lcWattsVal lcLumenVal lcBeamAngleVal lcOpticStyleVal
+                                     lcOpticAcessVal lcFinishVal
+                                     lcRepHubVal lcRepHubNumVal hubCountVal
+                                     lcTapeLightVal lcTlCtrlVal lcTlPwrIntVal piCountVal)
     ;; Initialize attributes
-    (setq desVal "" descVal "" pkgVal "" housingVal "" ledVal "" driverVal "" tempVal "" wattVal "" lumenVal "" beamVal "" finishVal "")
-    
-    ;; Helper to assign values based on tag/property name
-    (defun assign-val (tag val)
-      (if (and tag val (/= val ""))
-        (progn
-          (setq tag (strcase tag))
-          (cond
-            ((wcmatch tag "*DESIG*")    (setq desVal val))
-            ((wcmatch tag "*FIX_NAME*") (setq descVal val))
-            ((wcmatch tag "*FIX_PKG*")  (setq pkgVal val))
-            ((wcmatch tag "*HOUSING*")  (setq housingVal val))
-            ((wcmatch tag "*LED*")      (setq ledVal val))
-            ((wcmatch tag "*DRIVER*")   (setq driverVal val))
-            ((wcmatch tag "*TEMP*")     (setq tempVal val))
-            ((wcmatch tag "*WATT*")     (setq wattVal val))
-            ((wcmatch tag "*LUMEN*")    (setq lumenVal val))
-            ((wcmatch tag "*BEAM*")     (setq beamVal val))
-            ((wcmatch tag "*FINISH*")   (setq finishVal val))
-          )
+    (setq desVal "" fixNameVal "" fixPkgVal "" housingVal "" ledVal "" driverVal ""
+          tempVal "" wattVal "" lumenVal "" beamVal "" finishVal ""
+          lcDesVal "" lcFixNameVal "" lcFixPkgVal "" lcHousingVal "" lcLedVal "" lcShapeVal ""
+          lcTempVal "" lcWattsVal "" lcLumenVal "" lcBeamAngleVal "" lcOpticStyleVal ""
+          lcOpticAcessVal "" lcFinishVal ""
+          lcRepHubVal "" lcRepHubNumVal "" hubCountVal ""
+          lcTapeLightVal "" lcTlCtrlVal "" lcTlPwrIntVal "" piCountVal "")
+
+    ;; Read each attribute tag (exact match) and store its value
+    (if (= (vla-get-hasattributes blkObj) :vlax-true)
+      (foreach att (vlax-invoke blkObj 'GetAttributes)
+        (setq attTag (strcase (vla-get-tagstring att)))
+        (setq attVal (vla-get-textstring att))
+        (cond
+          ;; Fixtures
+          ((= attTag "DESIG")         (setq desVal attVal))
+          ((= attTag "FIX_NAME")      (setq fixNameVal attVal))
+          ((= attTag "FIX_PKG")       (setq fixPkgVal attVal))
+          ((= attTag "HOUSING_DESIG") (setq housingVal attVal))
+          ((= attTag "LED_DESIG")     (setq ledVal attVal))
+          ((= attTag "DRIVER")        (setq driverVal attVal))
+          ((= attTag "TEMP")          (setq tempVal attVal))
+          ((= attTag "WATTS")         (setq wattVal attVal))
+          ((= attTag "LUMEN")         (setq lumenVal attVal))
+          ((= attTag "BEAM_ANGLE")    (setq beamVal attVal))
+          ((= attTag "FINISH")        (setq finishVal attVal))
+
+          ;; Lighting Control - Fixtures
+          ((= attTag "LC_DESIG")         (setq lcDesVal attVal))
+          ((= attTag "LC_FIX_NAME")      (setq lcFixNameVal attVal))
+          ((= attTag "LC_FIX_PKG")       (setq lcFixPkgVal attVal))
+          ((= attTag "LC_HOUSING_DESIG") (setq lcHousingVal attVal))
+          ((= attTag "LC_LED_DESIG")     (setq lcLedVal attVal))
+          ((= attTag "LC_SHAPE")         (setq lcShapeVal attVal))
+          ((= attTag "LC_TEMP")          (setq lcTempVal attVal))
+          ((= attTag "LC_WATTS")         (setq lcWattsVal attVal))
+          ((= attTag "LC_LUMEN")         (setq lcLumenVal attVal))
+          ((= attTag "LC_BEAM_ANGLE")    (setq lcBeamAngleVal attVal))
+          ((= attTag "LC_OPTIC_STYLE")   (setq lcOpticStyleVal attVal))
+          ((= attTag "LC_OPTIC_ACESS")   (setq lcOpticAcessVal attVal))
+          ((= attTag "LC_FINISH")        (setq lcFinishVal attVal))
+
+          ;; Lighting Control - Hubs and Tape Light
+          ((= attTag "LC_REP/HUB")            (setq lcRepHubVal attVal))
+          ((= attTag "LC_REP/HUB_DESIG")      (setq lcRepHubNumVal attVal))
+          ((= attTag "HUB_COUNT")             (setq hubCountVal attVal))
+          ((= attTag "LC_TAPE_LIGHT")         (setq lcTapeLightVal attVal))
+          ((= attTag "LC_TL_CONTROLLER")      (setq lcTlCtrlVal attVal))
+          ((= attTag "LC_TL_POWER_INTERFACE") (setq lcTlPwrIntVal attVal))
+          ((= attTag "PI_COUNT")              (setq piCountVal attVal))
         )
       )
     )
 
-    ;; 1. Check Standard Attributes
-    (if (and (vlax-property-available-p blkObj 'HasAttributes)
-             (= (vla-get-hasattributes blkObj) :vlax-true))
-      (foreach att (vlax-safearray->list (vlax-variant-value (vla-getattributes blkObj)))
-        (assign-val (vla-get-tagstring att) (vla-get-textstring att))
-      )
+    ;; Routing: each table only takes blocks that have its key tag filled in
+    (if (/= fixNameVal "")
+      (setq fixList (addCount (strcat desVal "||" fixNameVal "||" fixPkgVal "||" housingVal "||" ledVal "||" driverVal "||" tempVal "||" wattVal "||" lumenVal "||" beamVal "||" finishVal) fixList))
     )
-
-    ;; 2. Check Dynamic Block Properties (Extracts Visibility States & Block Property Tables)
-    (if (vlax-method-applicable-p blkObj 'GetDynamicBlockProperties)
-      (foreach prop (vlax-safearray->list (vlax-variant-value (vla-GetDynamicBlockProperties blkObj)))
-        (setq propName (vlax-get-property prop 'PropertyName))
-        (setq propVal (vlax-get-property prop 'Value))
-        (if propVal
-          (assign-val propName
-            (cond
-              ((= (type propVal) 'STR) propVal)
-              ((= (type propVal) 'INT) (itoa propVal))
-              ((= (type propVal) 'REAL) (rtos propVal 2 2))
-              (t (vl-prin1-to-string propVal))
-            )
-          )
-        )
-      )
+    (if (/= lcFixNameVal "")
+      (setq lcMainList (addCount (strcat lcDesVal "||" lcFixNameVal "||" lcFixPkgVal "||" lcHousingVal "||" lcLedVal "||" lcShapeVal "||" lcTempVal "||" lcWattsVal "||" lcLumenVal "||" lcBeamAngleVal "||" lcOpticStyleVal "||" lcOpticAcessVal "||" lcFinishVal) lcMainList))
     )
-    
-    ;; Build unique aggregation key (Name + Attributes, no layer)
-    (setq key (strcat subName "||" desVal "||" descVal "||" pkgVal "||" housingVal "||" ledVal "||" driverVal "||" tempVal "||" wattVal "||" lumenVal "||" beamVal "||" finishVal))
-    (if (assoc key dataList)
-      (setq dataList (subst (cons key (1+ (cdr (assoc key dataList))))
-                            (assoc key dataList)
-                            dataList))
-      (setq dataList (cons (cons key 1) dataList))
+    (if (/= lcRepHubVal "")
+      (setq lcRepList (addQuantity (strcat lcRepHubVal "||" lcRepHubNumVal) hubCountVal lcRepList))
+    )
+    ;; The empty slot after the power interface is the blank Length column
+    (if (/= lcTapeLightVal "")
+      (setq lcTapeList (addQuantity (strcat lcTapeLightVal "||" lcTlCtrlVal "||" lcTlPwrIntVal "||") piCountVal lcTapeList))
     )
   )
 
@@ -174,65 +230,11 @@
         (progn
           (setq file (open filename "w"))
           
-          ;; CSV Header
-          (write-line "Designation,Fixture Name,Fixture Package,Housing #,LED #,Driver Type,Color Temp,Watts,Lumen,Beam Angle,Finish,Quantity" file)
-          
-          (foreach pair dataList
-            (if (> (cdr pair) 0)
-              (progn
-                (setq key (car pair))
-                (setq count (itoa (cdr pair)))
-                
-                (setq strRem key)
-                (setq parseToken
-                  '(lambda ()
-                     (if (setq idx (vl-string-search "||" strRem))
-                       (progn
-                         (setq token (substr strRem 1 idx))
-                         (setq strRem (substr strRem (+ idx 3)))
-                         token
-                       )
-                       (progn
-                         (setq token strRem)
-                         (setq strRem "")
-                         token
-                       )
-                     )
-                   )
-                )
-                
-                (setq blkName    (apply parseToken '()))
-                (setq desVal     (apply parseToken '()))
-                (setq descVal    (apply parseToken '()))
-                (setq pkgVal     (apply parseToken '()))
-                (setq housingVal (apply parseToken '()))
-                (setq ledVal     (apply parseToken '()))
-                (setq driverVal  (apply parseToken '()))
-                (setq tempVal    (apply parseToken '()))
-                (setq wattVal    (apply parseToken '()))
-                (setq lumenVal   (apply parseToken '()))
-                (setq beamVal    (apply parseToken '()))
-                (setq finishVal  (apply parseToken '()))
-                
-                ;; Write CSV Row
-                (write-line 
-                  (strcat "\"" (csvEscape desVal) 
-                          "\",\"" (csvEscape descVal) 
-                          "\",\"" (csvEscape pkgVal) 
-                          "\",\"" (csvEscape housingVal) 
-                          "\",\"" (csvEscape ledVal) 
-                          "\",\"" (csvEscape driverVal) 
-                          "\",\"" (csvEscape tempVal) 
-                          "\",\"" (csvEscape wattVal) 
-                          "\",\"" (csvEscape lumenVal) 
-                          "\",\"" (csvEscape beamVal) 
-                          "\",\"" (csvEscape finishVal) 
-                          "\"," count) 
-                  file
-                )
-              )
-            )
-          )
+          ;; Write the 4 tables, one under the other
+          (writeTable file "Designation,Fixture Name,Fixture Package,Housing #,LED #,Driver Type,Color Temp,Watts,Lumen,Beam Angle,Finish,Quantity" fixList)
+          (writeTable file "Designation,Fixture Name,Fixture Package,Housing #,LED #,Shape,Temp,Watts,Lumen,Beam Angle,Optic Style,Optic Accessory,Finish,Quantity" lcMainList)
+          (writeTable file "Fixture Name,Model #,Hub Total Quantity" lcRepList)
+          (writeTable file "Tape Light,Tape Light Controller,Tape Light Power Interface,Length,Power Interface Quantity" lcTapeList)
           
           (close file)
           (princ (strcat "\nSuccess! Exported matching blocks to: " filename))
