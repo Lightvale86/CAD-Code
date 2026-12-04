@@ -22,7 +22,6 @@
   ;; Helper 3: Add a quantity to a row's total ("1" for each fixture, or the HUB_COUNT / PI_COUNT value)
   (defun addQuantity (key qtyStr lst / qty)
     (setq qty (if (and qtyStr (/= qtyStr "")) (read qtyStr) 1))
-    (if (not (numberp qty)) (setq qty 1))
     (if (assoc key lst)
       (subst (cons key (+ qty (cdr (assoc key lst)))) (assoc key lst) lst)
       (cons (cons key qty) lst)
