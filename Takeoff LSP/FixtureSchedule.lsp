@@ -1,9 +1,9 @@
 (defun c:FixtureSchedule ( / ssContainers i cEnt cObj cName containerNames doc blocksDef fixList lcMainList lcRepList 
                           lcTapeList process-block-obj scan-nested-def defaultPath filename file csvEscape 
                           addQuantity splitKey writeTable isLightContainer getContainerNames pickContainers)
-    (setq doc (vla-get-activedocument (vlax-get-acad-object)))
-  (setq blocksDef (vla-get-blocks doc))
   (vl-load-com)
+  (setq doc (vla-get-activedocument (vlax-get-acad-object)))
+  (setq blocksDef (vla-get-blocks doc))
   
   ;; Helper 1: Escape double quotes for CSV (turns " into "")
   (defun csvEscape (str / i len ch res)
@@ -19,7 +19,7 @@
     res
   )
 
-   ;; Helper 3: Add a quantity to a row's total ("1" for each fixture, or the HUB_COUNT / PI_COUNT value)
+  ;; Helper 3: Add a quantity to a row's total ("1" for each fixture, or the HUB_COUNT / PI_COUNT value)
   (defun addQuantity (key qtyStr lst / qty)
     (setq qty (if (and qtyStr (/= qtyStr "")) (read qtyStr) 1))
     (if (not (numberp qty)) (setq qty 1))
@@ -59,7 +59,7 @@
 
   ;; Helper 3D: Collect lighting container block names from the drawing, skip xrefs, sort L2.0 before L10.0
   (defun getContainerNames ( / blk name names)
-       (vlax-for blk blocksDef
+    (vlax-for blk blocksDef
       (setq name (strcase (vla-get-name blk)))
       (if (and (= (vla-get-IsXref blk) :vlax-false) (isLightContainer name))
         (setq names (cons name names))
@@ -205,7 +205,8 @@
       (setq fixList (addQuantity (strcat desVal "||" fixNameVal "||" fixPkgVal "||" housingVal "||" ledVal "||" driverVal "||" tempVal "||" wattVal "||" lumenVal "||" beamVal "||" finishVal) "1" fixList))
     )
     (if (/= lcFixNameVal "")
-         (setq lcMainList (addQuantity (strcat lcDesVal "||" lcFixNameVal "||" lcFixPkgVal "||" lcHousingVal "||" lcLedVal "||" lcShapeVal "||" lcTempVal "||" lcWattsVal "||" lcLumenVal "||" lcBeamAngleVal "||" lcOpticStyleVal "||" lcOpticAcessVal "||" lcFinishVal) "1" lcMainList))
+       (setq lcMainList (addQuantity (strcat lcDesVal "||" lcFixNameVal "||" lcFixPkgVal "||" lcHousingVal "||" lcLedVal "||" lcShapeVal "||" lcTempVal "||" lcWattsVal "||" lcLumenVal "||" lcBeamAngleVal "||" lcOpticStyleVal "||" lcOpticAcessVal "||" lcFinishVal) "1" lcMainList))
+    )
     (if (/= lcRepHubVal "")
       (setq lcRepList (addQuantity (strcat lcRepHubVal "||" lcRepHubNumVal) hubCountVal lcRepList))
     )
@@ -234,7 +235,8 @@
       )
     )
   )
-
+  (if containerNames
+    (progn
       (princ "\nScanning recursively inside selected container blocks...")
 
       ;; Trigger the recursive scan for each selected container block name
