@@ -1,4 +1,6 @@
-(defun c:FixtureSchedule ( / ssContainers i cEnt cObj cName containerNames doc blocksDef fixList lcMainList lcRepList lcTapeList process-block-obj scan-nested-def defaultPath filename file cleanMText csvEscape addCount addQuantity splitKey writeTable)
+(defun c:FixtureSchedule ( / ssContainers i cEnt cObj cName containerNames doc blocksDef fixList lcMainList lcRepList 
+                          lcTapeList process-block-obj scan-nested-def defaultPath filename file cleanMText csvEscape 
+                          addCount addQuantity splitKey writeTable writeTable isLightContainer getContainerNames pickContainers))
   (vl-load-com)
   
   ;; Helper 1: Pure AutoLISP MText cleaner (Strips CAD formatting like \f...;, \P, {}, etc.)
@@ -50,7 +52,7 @@
     res
   )
 
-    ;; Helper 3: Add 1 to a row's count, or start the row at 1
+  ;; Helper 3: Add 1 to a row's count, or start the row at 1
   (defun addCount (key lst)
     (if (assoc key lst)
       (subst (cons key (1+ (cdr (assoc key lst)))) (assoc key lst) lst)
@@ -90,7 +92,75 @@
     )
     (write-line "" file)
   )
+  
+  ;; Helper 3D: True if a block name is an L-series lighting container (L1.0, L10.0, L1.0E etc.)
+  (defun isLightContainer (name)
+    (wcmatch (strcase name) "L#`.#,L##`.#,L#`.#[NESW],L##`.#[NESW]")
+  )
 
+  ;; Helper 3E: Collect lighting container block names from the drawing, skip xrefs, sort L2.0 before L10.0
+  (defun getContainerNames ( / blk name names)
+    (vlax-for blk (vla-get-blocks (vla-get-activedocument (vlax-get-acad-object)))
+      (setq name (strcase (vla-get-name blk)))
+      (if (and (= (vla-get-IsXref blk) :vlax-false) (isLightContainer name))
+        (setq names (cons name names))
+      )
+    )
+    (vl-sort names
+      '(lambda (a b)
+         (if (= (atoi (substr a 2)) (atoi (substr b 2)))
+           (< a b)
+           (< (atoi (substr a 2)) (atoi (substr b 2)))
+         )
+       )
+    )
+  )
+
+  ;; Helper 3F: Container block pick-list dialog. The DCL is written to a temp file, loaded, then deleted.
+  ;;   Returns the picked names, 'PICK if "Pick on Screen" was pressed, or nil if cancelled
+  (defun pickContainers (names / dclFile f dcl res sel allStr i)
+    (setq dclFile (vl-filename-mktemp "fspick" nil ".dcl")
+          f       (open dclFile "w"))
+    (foreach ln
+      '("FSPick : dialog {"
+        "  label = \"Fixture Schedule - Container Blocks\";"
+        "  : list_box { key = \"blocks\"; multiple_select = true; width = 30; height = 15; }"
+        "  : row {"
+        "    : button { key = \"all\"; label = \"Select All\"; }"
+        "    : button { key = \"pick\"; label = \"Pick on Screen\"; }"
+        "  }"
+        "  ok_cancel;"
+        "}")
+      (write-line ln f)
+    )
+    (close f)
+    ;; Build "0 1 2 ..." so Select All can highlight every row
+    (setq allStr "" i 0)
+    (repeat (length names)
+      (setq allStr (strcat allStr (itoa i) " ") i (1+ i))
+    )
+    (setq allStr (vl-string-right-trim " " allStr))
+    (setq dcl (load_dialog dclFile))
+    (if (and (> dcl 0) (new_dialog "FSPick" dcl))
+      (progn
+        (start_list "blocks")
+        (foreach n names (add_list n))
+        (end_list)
+        (action_tile "all" "(set_tile \"blocks\" allStr)")
+        (action_tile "pick" "(done_dialog 2)")
+        (action_tile "accept" "(setq sel (get_tile \"blocks\")) (done_dialog 1)")
+        (action_tile "cancel" "(done_dialog 0)")
+        (setq res (start_dialog))
+      )
+      (princ "\nCould not load the container block dialog.")
+    )
+    (if (> dcl 0) (unload_dialog dcl))
+    (vl-file-delete dclFile)
+    (cond
+      ((= res 2) 'PICK)
+      ((and (= res 1) sel (/= sel "")) (mapcar '(lambda (x) (nth x names)) (read (strcat "(" sel ")"))))
+    )
+  )
   (setq fixList '() lcMainList '() lcRepList '() lcTapeList '())
 
   ;; Function to process any individual block reference object
@@ -173,43 +243,41 @@
     )
   )
 
-  ;; Select specific container blocks to look inside
-  (princ "\nSelect specific container blocks to look inside: ")
-  (setq ssContainers (ssget '((0 . "INSERT"))))
-  
-  (if ssContainers
+    ;; Pick container blocks from the dialog, or on screen if "Pick on Screen" was pressed
+  (setq containerNames (pickContainers (getContainerNames)))
+  (if (= containerNames 'PICK)
     (progn
       (setq containerNames '())
-      (repeat (setq i (sslength ssContainers))
-        (setq cEnt (ssname ssContainers (setq i (1- i))))
-        (setq cObj (vlax-ename->vla-object cEnt))
-        (setq cName (strcase (vlax-get-property cObj 'EffectiveName)))
-        (if (not (member cName containerNames))
-          (setq containerNames (cons cName containerNames))
+      (princ "\nSelect specific container blocks to look inside: ")
+      (if (setq ssContainers (ssget '((0 . "INSERT"))))
+        (repeat (setq i (sslength ssContainers))
+          (setq cEnt (ssname ssContainers (setq i (1- i))))
+          (setq cObj (vlax-ename->vla-object cEnt))
+          (setq cName (strcase (vla-get-effectivename cObj)))
+          ;; Only keep L-series lighting containers, anything else picked is dropped
+          (if (and (isLightContainer cName) (not (member cName containerNames)))
+            (setq containerNames (cons cName containerNames))
+          )
         )
       )
+    )
+  )
 
-      (princ "\nScanning recursively inside selected container blocks...")
-      
-      (setq doc (vla-get-activedocument (vlax-get-acad-object)))
-      (setq blocksDef (vla-get-blocks doc))
-
+  (if containerNames
+    (progn
+    
       ;; Recursive function to scan block definitions
       (defun scan-nested-def (bDefName / bDef obj subName)
-        (vlax-for bDef blocksDef
-          (if (or (= (strcase (vla-get-name bDef)) bDefName)
-                  (wcmatch (strcase (vla-get-name bDef)) (strcat "`*U*" bDefName)))
-            (if (= (vla-get-IsXref bDef) :vlax-false)
-              (vlax-for obj bDef
-                (if (= (vla-get-ObjectName obj) "AcDbBlockReference")
-                  (progn
-                    (setq subName (strcase (vlax-get-property obj 'EffectiveName)))
-                    
-                    (if (member subName containerNames)
-                      (scan-nested-def subName)
-                      (process-block-obj obj)
-                    )
-                  )
+        (setq bDef (vl-catch-all-apply 'vla-item (list blocksDef bDefName)))
+        (if (and (not (vl-catch-all-error-p bDef))
+                 (= (vla-get-IsXref bDef) :vlax-false))
+          (vlax-for obj bDef
+            (if (= (vla-get-ObjectName obj) "AcDbBlockReference")
+              (progn
+                (setq subName (strcase (vla-get-effectivename obj)))
+                (if (member subName containerNames)
+                  (scan-nested-def subName)
+                  (process-block-obj obj)
                 )
               )
             )
