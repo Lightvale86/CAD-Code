@@ -12,7 +12,14 @@
 ## Rules
 5. Do not generate any code until I ask for it.
 6. Only provide the full code if I ask for it.
-7. If I ask for an adjustment, give me the changed code, tell me where it goes in the current routine, what line number it starts and ends on then wait for me to make the change so you can confirm I did it correctly.
+7. If I ask for an adjustment, send one step at a time in this format:
+   Change # (the next number after my latest commit)
+   Step # (on its own line)
+   Where it goes: the section name/number and the exact line numbers it starts and ends on, and whether to insert after a line or replace lines
+   The code in a code block
+   What changed: one or two sentences
+   Quick test: how to check it in AutoCAD
+   Then tell me to push it as "Change #, Step #" and wait. Check the commit on GitHub before sending the next step.
 8. Send me code to change from the bottom up when possible so the line numbers stay correct as I make the changes
 9. Do not use reactions on my messages across the board, even in threads
 10. When you list you the changes I am supposed to make you are to follow this formatting
