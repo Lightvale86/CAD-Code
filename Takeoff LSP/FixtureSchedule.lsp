@@ -1,12 +1,12 @@
 (defun c:FixtureSchedule ( / ssContainers i cEnt cObj cName containerNames doc blocksDef fixList lcMainList lcRepList
                           lcTapeList process-block-obj scan-nested-def addQuantity splitKey isLightContainer
                           getContainerNames pickContainers xlStart xlRange xlWriteBlock xlStyleHeader xlWriteTable
-                          xlApp wbs wb sheets ws xlRow *error*)
+                          xlApp wbs wb sheets ws xlCol *error*)
   (vl-load-com)
   (setq doc (vla-get-activedocument (vlax-get-acad-object)))
   (setq blocksDef (vla-get-blocks doc))
   
-   ;; Error handler: if Excel was started, turn screen updates back on, show it, and release its objects
+   ;;Error handler: if Excel was started, turn screen updates back on, show it, and release its objects
   (defun *error* (msg)
     (if (and (= (type xlApp) 'VLA-OBJECT) (not (vlax-object-released-p xlApp)))
       (progn
@@ -69,7 +69,7 @@
   )
 
   ;; Helper 3E: Container block pick-list dialog. The DCL is written to a temp file, loaded, then deleted.
-  ;;   Returns the picked names, 'PICK if "Pick on Screen" was pressed, or nil if cancelled
+  ;; Returns the picked names, 'PICK if "Pick on Screen" was pressed, or nil if cancelled
   (defun pickContainers (names / dclFile f dcl res sel allStr i)
     (setq dclFile (vl-filename-mktemp "fspick" nil ".dcl")
           f       (open dclFile "w"))
@@ -127,9 +127,7 @@
     )
   )
 
-  (setq fixList '() lcMainList '() lcRepList '() lcTapeList '())
-  
-  ;; Helper 3G: Start Excel (returns the Application or nil)
+    ;; Helper 3G: Start Excel (returns the Application or nil)
   (defun xlStart ( / app)
     (setq app (vl-catch-all-apply 'vlax-get-or-create-object (list "Excel.Application")))
     (if (or (null app) (vl-catch-all-error-p app)) nil app)
@@ -183,20 +181,21 @@
     (vlax-release-object rng)
   )
 
-  ;; Helper 3K: Write one table starting at row (bold header, data rows in found order, blank spacer row)
+  ;; Helper 3K: Write one table starting at column col (bold header in row 1, data rows in found order from row 2)
   ;;   The lists are built newest first, so consing them back puts the rows in found order.
-  ;;   Returns the row the next table starts on.
-  (defun xlWriteTable (ws row headers lst / rows)
+  ;;   Returns the column the next table starts on (one blank column after this table).
+  (defun xlWriteTable (ws col headers lst / rows)
     (setq rows '())
     (foreach pair lst
       (setq rows (cons (append (splitKey (car pair)) (list (cdr pair))) rows))
     )
-    (xlWriteBlock ws row 1 (list headers) nil)
-    (xlStyleHeader ws row 1 (length headers))
-    (xlWriteBlock ws (1+ row) 1 rows (list (length headers)))
-    (+ row (length rows) 2)
+    (xlWriteBlock ws 1 col (list headers) nil)
+    (xlStyleHeader ws 1 col (+ col (length headers) -1))
+    (xlWriteBlock ws 2 col rows (list (length headers)))
+    (+ col (length headers) 1)
   )
-
+  (setq fixList '() lcMainList '() lcRepList '() lcTapeList '())
+  
   ;; Function to process any individual block reference object
   (defun process-block-obj (blkObj / attTag attVal
                                      desVal fixNameVal fixPkgVal housingVal ledVal driverVal
@@ -318,13 +317,13 @@
                 ws     (vlax-get-property sheets 'Item 1))
           (vlax-put-property ws 'Name "Fixture Schedule")
 
-          ;; Write the 4 tables on one sheet, one under the other
-          (setq xlRow 1)
-          (setq xlRow (xlWriteTable ws xlRow '("Designation" "Fixture Name" "Fixture Package" "Housing #" "LED #" "Driver Type" "Color Temp" "Watts" "Lumen" "Beam Angle" "Finish" "Quantity") fixList))
-          (setq xlRow (xlWriteTable ws xlRow '("Designation" "Fixture Name" "Fixture Package" "Housing #" "LED #" "Shape" "Temp" "Watts" "Lumen" "Beam Angle" "Optic Style" "Optic Accessory" "Finish" "Quantity") lcMainList))
-          (setq xlRow (xlWriteTable ws xlRow '("Fixture Name" "Model #" "Hub Total Quantity") lcRepList))
-          (setq xlRow (xlWriteTable ws xlRow '("Tape Light" "Tape Light Controller" "Tape Light Power Interface" "Length" "Power Interface Quantity") lcTapeList))
-
+          ;; Write the 4 tables on one sheet, side by side with a blank column between them
+          (setq xlCol 1)
+          (setq xlCol (xlWriteTable ws xlCol '("Designation" "Fixture Name" "Fixture Package" "Housing #" "LED #" "Driver Type" "Color Temp" "Watts" "Lumen" "Beam Angle" "Finish" "Quantity") fixList))
+          (setq xlCol (xlWriteTable ws xlCol '("Designation" "Fixture Name" "Fixture Package" "Housing #" "LED #" "Shape" "Temp" "Watts" "Lumen" "Beam Angle" "Optic Style" "Optic Accessory" "Finish" "Quantity") lcMainList))
+          (setq xlCol (xlWriteTable ws xlCol '("Fixture Name" "Model #" "Hub Total Quantity") lcRepList))
+          (setq xlCol (xlWriteTable ws xlCol '("Tape Light" "Tape Light Controller" "Tape Light Power Interface" "Length" "Power Interface Quantity") lcTapeList))
+          
           ;; Autofit columns, show Excel, release everything
           (vlax-invoke-method (vlax-get-property (vlax-get-property ws 'UsedRange) 'Columns) 'AutoFit)
           (vlax-invoke-method ws 'Activate)
