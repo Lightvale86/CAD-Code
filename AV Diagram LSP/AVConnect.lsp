@@ -36,7 +36,6 @@
    )
 )
 
-
 ;; ----------------------------------------------------------------------------
 ;; 2A. SIGNAL TYPE LAYER LOOKUP
 ;; Returns the layer for a signal type from *AP:TYPE-LAYERS*. Falls back to
