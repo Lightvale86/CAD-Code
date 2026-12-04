@@ -32,12 +32,13 @@
       (exit)
     )
   )
-  ;; Helper 3B: True if a block name is an L-series lighting container (L1.0, L10.0, L1.0E etc.)
+  
+  ;; Helper 3: True if a block name is an L-series lighting container (L1.0, L10.0, L1.0E etc.)
   (defun isLightContainer (name)
     (wcmatch (strcase name) "L#`.#,L##`.#,L#`.#[NESW],L##`.#[NESW]")
   )
   
-  ;; Helper 3E: Scan a container block definition and process every block inside it
+  ;; Helper 3A: Scan a container block definition and process every block inside it
   (defun scan-nested-def (bDefName / bDef obj)
     (setq bDef (vl-catch-all-apply 'vla-item (list blocksDef bDefName)))
     (if (and (not (vl-catch-all-error-p bDef))
@@ -50,7 +51,7 @@
     )
   )
 
-   ;; Helper 3B: Write one table starting at column col (bold header in row 1, data rows in found order from row 2)
+  ;; Helper 3B: Write one table starting at column col (bold header in row 1, data rows in found order from row 2)
   ;;   The lists are built newest first, so consing them back puts the rows in found order.
   ;;   lenLst = nil for most tables. For tape light it holds each row's total length in feet,
   ;;   which fills the empty Length slot (second to last column) as a number.
