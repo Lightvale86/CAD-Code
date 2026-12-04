@@ -180,6 +180,64 @@
   count)
 
 ;; ----------------------------------------------------------------------------
+;; 3C. HUB PAIRING
+;; The last (rightmost) block in each row connects each "TYPE OUT" port to the
+;; nearest free "TYPE IN#" input on any selected hub (e.g. "ANALOG OUT" to
+;; "ANALOG IN2"). Rows run top to bottom. Each hub fills its inputs in number
+;; order. Returns (connected skipped).
+;; ----------------------------------------------------------------------------
+;; Returns the lowest-numbered free "TYPE IN#" port on a hub, or nil.
+;; used = list of (hub handle . port name) already connected this run.
+(defun AP:HubFirstFree (hub sigType used / pre free)
+  (setq pre (strcat sigType " IN"))
+  (foreach port (caddr hub)
+    (if (and (wcmatch (car port) (strcat pre "#*"))
+             (not (member (cons (cadddr hub) (car port)) used)))
+      (setq free (cons port free))))
+  (car (vl-sort free
+                '(lambda (p q)
+                   (< (atoi (substr (car p) (1+ (strlen pre))))
+                      (atoi (substr (car q) (1+ (strlen pre)))))))))
+
+(defun AP:ConnectHubs (space rows hubs / endBlk srcName sigType srcPt port dist
+                                         bestHub bestPort bestDist used routePts
+                                         pline ruleName count skipped)
+  (setq count   0
+        skipped 0)
+  (foreach row rows
+    (setq endBlk (car (reverse row)))
+    (foreach src (caddr endBlk)
+      (setq srcName (car src))
+      (if (wcmatch srcName "* OUT")
+        (progn
+          ;; "ANALOG OUT" -> type "ANALOG"
+          (setq sigType  (substr srcName 1 (- (strlen srcName) 4))
+                srcPt    (cdr src)
+                bestHub  nil
+                bestPort nil
+                bestDist nil)
+          ;; Pick the hub whose first free matching input is closest
+          (foreach hub hubs
+            (if (setq port (AP:HubFirstFree hub sigType used))
+              (progn
+                (setq dist (distance (list (car srcPt) (cadr srcPt))
+                                     (list (cadr port) (caddr port))))
+                (if (or (not bestDist) (< dist bestDist))
+                  (setq bestHub  hub
+                        bestPort port
+                        bestDist dist)))))
+          (if (and bestPort
+                   (setq routePts (AP:ComputeOrthogonalRoute srcPt (cdr bestPort) *AP:STUB-LEN*)))
+            (progn
+              (setq pline    (AP:CreateLWPolyline space routePts (AP:LayerForType sigType))
+                    ruleName (strcat srcName ">" (car bestPort))
+                    used     (cons (cons (cadddr bestHub) (car bestPort)) used)
+                    count    (1+ count))
+              (AP:TagLine pline (cadddr endBlk) (cadddr bestHub) ruleName))
+            (setq skipped (1+ skipped)))))))
+  (list count skipped))
+
+;; ----------------------------------------------------------------------------
 ;; 4. GEOMETRY ROUTING ENGINE
 ;; Calculates horizontal exit stub and 90-degree orthogonal turn coordinates.
 ;; ----------------------------------------------------------------------------
