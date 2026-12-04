@@ -281,6 +281,7 @@
       
       (setq pline (vla-AddLightWeightPolyline space sa))
       (vla-put-Layer pline layerName)
+      (vla-put-Color pline acByLayer)
       pline)))
 
 ;; ----------------------------------------------------------------------------
