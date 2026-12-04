@@ -34,7 +34,7 @@
 (setq *AP:TYPE-LAYERS*
   '(
     ("HDMI"    . "HDMI")
-    ("OPTICAL" . "OPTICAL")
+    ("OPTICAL" . "HDMI")
     ("CAT6"    . "NETWORK")
     ("ANALOG"  . "ANALOG AUDIO")
    )
