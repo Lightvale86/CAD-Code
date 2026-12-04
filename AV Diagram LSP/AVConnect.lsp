@@ -36,17 +36,17 @@
    )
 )
 
+
 ;; ----------------------------------------------------------------------------
-;; 2. ACTIVE-X LAYER UTILITY
-;; Ensures target layer exists in the drawing database without command prompts.
+;; 2A. SIGNAL TYPE LAYER LOOKUP
+;; Returns the layer for a signal type from *AP:TYPE-LAYERS*. Falls back to
+;; the current layer if the type is not listed or the layer is not in the drawing.
 ;; ----------------------------------------------------------------------------
-#|(defun AP:EnsureLayer (doc layerName / layers)
-  (setq layers (vla-get-Layers doc))
-  (if (vl-catch-all-error-p
-        (vl-catch-all-apply 'vla-Item (list layers layerName)))
-    (vla-Add layers layerName))
-  layerName)
-|#
+(defun AP:LayerForType (sigType / layerName)
+  (setq layerName (cdr (assoc (strcase sigType) *AP:TYPE-LAYERS*)))
+  (if (and layerName (tblsearch "LAYER" layerName))
+    layerName
+    (getvar "CLAYER")))
 
 ;; ----------------------------------------------------------------------------
 ;; 3. SINGLE-PASS PROPERTY EXTRACTION & CACHING
