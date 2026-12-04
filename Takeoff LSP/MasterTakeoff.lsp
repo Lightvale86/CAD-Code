@@ -339,7 +339,6 @@
                   ((= attTag "LUMEN")         (setq lumenVal attVal))
                   ((= attTag "BEAM_ANGLE")    (setq beamVal attVal))
                   ((= attTag "FINISH")        (setq finishVal attVal))
-                  ((= attTag "LENGTH")        (setq lengthVal attVal))
                   ((= attTag "ROOM")          (setq roomVal attVal))
 
                   ;; Lighting Control - Fixtures
