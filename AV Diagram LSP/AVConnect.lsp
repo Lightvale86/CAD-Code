@@ -114,13 +114,14 @@
   (setq keys (mapcar '(lambda (x) (nth idx x)) items))
   (mapcar '(lambda (n) (nth n items)) (vl-sort-i keys pred)))
 
-;; Builds one item per dynamic block: (insX insY ports handle)
+;; Builds one item per dynamic block: (insX insY ports handle isHub)
 ;; ports = that block's (NAME . WCS point) list, built with the existing cache
 ;; function one block at a time. Blocks without ports stay in the list so they
 ;; still count as a neighbor.
 ;; handle = the block's entity handle (DXF 5). Handles stay the same between
 ;; sessions, so they are used to tag the lines that connect blocks.
-(defun AP:BuildRowItems (ss / i ename obj d ip items)
+;; isHub = T when the block's effective name is in *AP:HUB-NAMES*, else nil.
+(defun AP:BuildRowItems (ss / i ename obj d ip isHub items)
   (setq i 0)
   (repeat (sslength ss)
     (setq ename (ssname ss i)
@@ -129,7 +130,10 @@
       (progn
         (setq d     (entget ename)
               ip    (trans (cdr (assoc 10 d)) (cdr (assoc 210 d)) 0)
-              items (cons (list (car ip) (cadr ip) (AP:BuildBlockCache ename) (cdr (assoc 5 d))) items))))
+              isHub (if (member (strcase (vla-get-EffectiveName obj)) *AP:HUB-NAMES*) T)
+              items (cons (list (car ip) (cadr ip) (AP:BuildBlockCache ename)
+                                (cdr (assoc 5 d)) isHub)
+                          items))))
     (setq i (1+ i)))
   (reverse items))
 
