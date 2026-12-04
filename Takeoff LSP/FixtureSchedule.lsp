@@ -1,6 +1,6 @@
 (defun c:FixtureSchedule ( / ssContainers i cEnt cObj cName containerNames doc blocksDef fixList lcMainList lcRepList 
                           lcTapeList process-block-obj scan-nested-def defaultPath filename file cleanMText csvEscape 
-                          addCount addQuantity splitKey writeTable writeTable isLightContainer getContainerNames pickContainers))
+                          addCount addQuantity splitKey writeTable isLightContainer getContainerNames pickContainers)
   (vl-load-com)
   
   ;; Helper 1: Pure AutoLISP MText cleaner (Strips CAD formatting like \f...;, \P, {}, etc.)
@@ -243,7 +243,7 @@
     )
   )
 
-    ;; Pick container blocks from the dialog, or on screen if "Pick on Screen" was pressed
+  ;; Pick container blocks from the dialog, or on screen if "Pick on Screen" was pressed
   (setq containerNames (pickContainers (getContainerNames)))
   (if (= containerNames 'PICK)
     (progn
@@ -265,7 +265,10 @@
 
   (if containerNames
     (progn
-    
+          (princ "\nScanning recursively inside selected container blocks...")
+      (setq doc (vla-get-activedocument (vlax-get-acad-object)))
+      (setq blocksDef (vla-get-blocks doc))
+
       ;; Recursive function to scan block definitions
       (defun scan-nested-def (bDefName / bDef obj subName)
         (setq bDef (vl-catch-all-apply 'vla-item (list blocksDef bDefName)))
