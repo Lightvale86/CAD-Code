@@ -24,6 +24,18 @@
 (setq *AP:STUB-LEN* 12.0) ; Horizontal departure distance before 90-degree bend
 (setq *AP:XDATA-APP* "AVCONNECT") ; Xdata application name used to tag AVCONNECT lines
 
+;; Signal type -> layer. The type is the start of the port name
+;; ("CAT6 OUT" -> "CAT6"). Types not listed here, or layers missing from
+;; the drawing, use the current layer.
+(setq *AP:TYPE-LAYERS*
+  '(
+    ("HDMI"    . "HDMI")
+    ("OPTICAL" . "OPTICAL")
+    ("CAT6"    . "NETWORK")
+    ("ANALOG"  . "ANALOG AUDIO")
+   )
+)
+
 ;; ----------------------------------------------------------------------------
 ;; 2. ACTIVE-X LAYER UTILITY
 ;; Ensures target layer exists in the drawing database without command prompts.
