@@ -314,8 +314,7 @@
               (princ "\nError loading DCL dialog.")
               (setq ok nil))
             (progn
-              ;; Every spot starts on Empty; spots on a row with no hub are greyed out
-              (setq i 0)
+              ;; Every spot starts on Empty; a pair of rows with no hub at all is greyed out              (setq i 0)
               (while (< i rows)
                 (setq r 0)
                 (repeat 2
@@ -324,8 +323,9 @@
                     (setq k (+ (* 2 i) (* 2 r) c))
                     (BG:Fill (strcat "s_" (itoa k)) (cons "Empty" spknames) 0)
                     (if (= (nth (min (+ i r) (1- rows)) hubs) 0)
+                    (if (and (= (nth i hubs) 0)
+                             (or (>= (1+ i) rows) (= (nth (1+ i) hubs) 0)))
                       (mode_tile (strcat "s_" (itoa k)) 1))
-                    (setq c (1+ c)))
                   (setq r (1+ r)))
                 (setq i (+ i 2)))
 
@@ -406,24 +406,22 @@
           (if spkok
             (progn
               ;; 2F. Top row level with the pair's first row, bottom row 4'-6" lower.
-              ;;     Speakers at 10'-0" and 19'-0" right of the hub; a row with no hub stays empty
+              ;;     Speakers at 10'-0" and 19'-0" right of the farthest-right hub in the pair
               (setq r 0)
               (repeat 2
-                (if (or (>= (+ i r) rows) (nth (+ i r) hubx))
-                  (progn
-                    (setq c 0)
-                    (foreach dx '(120.0 228.0)
-                      ;; 2G. Spot choice from Dialog 3: 0 = Empty (skip), 1-4 = SPEAKER COMBOS state
-                      (setq sv (nth (+ (* 2 i) (* 2 r) c) spk))
-                      (if (and sv (> sv 0))
-                        (progn
-                          (setq newent (BG:InsertBlk "SPEAKERS"
-                                                     (list (+ sx dx)
-                                                           (- (cadr inspt) (* (+ i r) ysp))
-                                                           (caddr inspt))))
-                          (if newent
-                            (BG:SetVis newent (nth (1- sv) spknames)))))
-                      (setq c (1+ c)))))
+                (setq c 0)
+                (foreach dx '(120.0 228.0)
+                  ;; 2G. Spot choice from Dialog 3: 0 = Empty (skip), 1-4 = SPEAKER COMBOS state
+                  (setq sv (nth (+ (* 2 i) (* 2 r) c) spk))
+                  (if (and sv (> sv 0))
+                    (progn
+                      (setq newent (BG:InsertBlk "SPEAKERS"
+                                                 (list (+ sx dx)
+                                                       (- (cadr inspt) (* (+ i r) ysp))
+                                                       (caddr inspt))))
+                      (if newent
+                        (BG:SetVis newent (nth (1- sv) spknames)))))
+                  (setq c (1+ c)))
                 (setq r (1+ r))))
             (setq spkmiss T)))
         (setq i (+ i 2)))
