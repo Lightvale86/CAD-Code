@@ -248,6 +248,90 @@
                   (princ "\nCommand cancelled.")
                   (setq ok nil)))))))))
 
+  ;; ---- Dialog 3: SPEAKERS spots, one 2x2 per pair of rows ----
+  ;;      Skipped when SPEAKERS is not defined or no row has a hub
+  (if (and ok
+           (tblsearch "BLOCK" "SPEAKERS")
+           (vl-some '(lambda (h) (/= h 0)) hubs))
+    (progn
+      (setq dclFile (strcat (getenv "TEMP") "\\avgrid_speakers.dcl")
+            fileId  (open dclFile "w"))
+      (if (null fileId)
+        (progn
+          (princ "\nCould not create temporary DCL file.")
+          (setq ok nil))
+        (progn
+          (write-line "bg_speakers : dialog {" fileId)
+          (write-line "  label = \"SPEAKERS for Each Grid\";" fileId)
+          (write-line "  : column {" fileId)
+          ;; One boxed 2x2 per pair of rows; key s_N matches the order read in 2G
+          (setq i 0)
+          (while (< i rows)
+            (write-line
+              (strcat "    : boxed_column { label = \""
+                      (if (< (1+ i) rows)
+                        (strcat "Rows " (itoa (1+ i)) "-" (itoa (+ i 2)))
+                        (strcat "Row " (itoa (1+ i))))
+                      "\";")
+              fileId)
+            (setq r 0)
+            (repeat 2
+              (write-line "      : row {" fileId)
+              (setq c 0)
+              (repeat 2
+                (write-line
+                  (strcat "        : popup_list { key = \"s_"
+                          (itoa (+ (* 2 i) (* 2 r) c))
+                          "\"; edit_width = 20; }")
+                  fileId)
+                (setq c (1+ c)))
+              (write-line "      }" fileId)
+              (setq r (1+ r)))
+            (write-line "    }" fileId)
+            (setq i (+ i 2)))
+          (write-line "  }" fileId)
+          (write-line "  ok_cancel;" fileId)
+          (write-line "}" fileId)
+          (close fileId)
+
+          (setq dclId (load_dialog dclFile))
+          (if (not (new_dialog "bg_speakers" dclId))
+            (progn
+              (unload_dialog dclId)
+              (princ "\nError loading DCL dialog.")
+              (setq ok nil))
+            (progn
+              ;; Every spot starts on Empty; spots on a row with no hub are greyed out
+              (setq i 0)
+              (while (< i rows)
+                (setq r 0)
+                (repeat 2
+                  (setq c 0)
+                  (repeat 2
+                    (setq k (+ (* 2 i) (* 2 r) c))
+                    (BG:Fill (strcat "s_" (itoa k)) (cons "Empty" spknames) 0)
+                    (if (= (nth (min (+ i r) (1- rows)) hubs) 0)
+                      (mode_tile (strcat "s_" (itoa k)) 1))
+                    (setq c (1+ c)))
+                  (setq r (1+ r)))
+                (setq i (+ i 2)))
+
+              ;; Accept action reads every spot in order
+              (setq acc "(progn (setq spk (list ")
+              (setq k 0)
+              (repeat (* 2 (+ rows (rem rows 2)))
+                (setq acc (strcat acc "(atoi (get_tile \"s_" (itoa k) "\")) ")
+                      k   (1+ k)))
+              (setq acc (strcat acc ")) (done_dialog 1))"))
+              (action_tile "accept" acc)
+              (action_tile "cancel" "(done_dialog 0)")
+              (setq dclResult (start_dialog))
+              (unload_dialog dclId)
+              (if (/= dclResult 1)
+                (progn
+                  (princ "\nCommand cancelled.")
+                  (setq ok nil)))))))))
+  
    ;; ---- 2. Place the blocks, set IN/OUT, and add hubs ----
   (if ok
     (progn
