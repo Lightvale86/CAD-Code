@@ -258,7 +258,7 @@
             spkmiss nil
             i 0
             k 0)
-            (vla-startundomark doc)
+  (vla-startundomark doc)
 
       (repeat rows
         ;; 2A. Hub column for this row: -1 = none, cols = right of the last block
@@ -324,7 +324,7 @@
       (vla-endundomark doc)
       (if hubmiss
         (princ "\nCONNECTION HUB is not defined in this drawing. Hubs were skipped."))
-        (if spkmiss
+      (if spkmiss
         (princ "\nSPEAKERS is not defined in this drawing. Speakers were skipped."))
       (princ (strcat "\nBlock grid created: " (itoa cols) " column(s) x "
                      (itoa rows) " row(s)."))))
