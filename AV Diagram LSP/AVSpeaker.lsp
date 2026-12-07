@@ -1,11 +1,12 @@
 ;;; ============================================================================
 ;;; AVSpeaker.lsp
 ;;; Command: AVSPEAKER
-;;; Connects CONNECTION HUB outputs to SPEAKER blocks. Pick a hub, choose one
-;;; of its outputs from the dialog, then click speakers and choose which input
-;;; on each speaker the output connects to.
-;;; Needs AVCoommon.lsp loaded: it reuses that file's block reading, line
-;;; drawing and line tagging helpers.
+;;; Connects CONNECTION HUB outputs to SPEAKER blocks.
+;;; Connect: pick a hub, choose an output from the dialog, then click speakers
+;;;   and choose which speaker input each one uses.
+;;; Redraw: rebuilds saved connections on selected speakers after moves.
+;;; Needs AVCommon.lsp loaded: it reuses that file's settings, block reading,
+;;; routing and line drawing helpers.
 ;;; ============================================================================
 (vl-load-com)
 
