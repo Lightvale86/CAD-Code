@@ -33,7 +33,6 @@
 13. Helper comments should be titled 3, 3A. 3B. etc
 14. After all changes are done check the code only where it was changed
 15. Always setq variables as local unless they need to be global
-16. I will check all code in VS Studio using the Claude Code extension. If I say "done" it means the code is correct and to send the next step
 
 ## CAD terms
 If you are not sure what a command or action I mention means after an initial search, ask me for an explanation BEFORE looking for one.
