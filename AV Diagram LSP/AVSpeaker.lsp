@@ -118,3 +118,24 @@
   (vl-sort (vl-remove-if-not '(lambda (p) (wcmatch (car p) *SP:OUT-PATTERN*))
                              (AP:BuildBlockCache ename))
            '(lambda (a b) (< (car a) (car b)))))
+
+;; ----------------------------------------------------------------------------
+;; 4B. SPEAKER INPUTS
+;; Returns the speaker's visible inputs as (NAME . WCS point), in the order
+;; listed in *SP:STATE-INPUTS*. The visibility state is found by matching the
+;; speaker's dynamic property values against that table, so the visibility
+;; parameter's own name doesn't matter. Returns nil if no state matches.
+;; ----------------------------------------------------------------------------
+(defun SP:SpeakerInputs (ename / obj val state names ports)
+  (setq obj (vlax-ename->vla-object ename))
+  (foreach p (vlax-invoke obj 'GetDynamicBlockProperties)
+    (setq val (vlax-get p 'Value))
+    (if (and (not state)
+             (= (type val) 'STR)
+             (assoc (strcase val) *SP:STATE-INPUTS*))
+      (setq state (strcase val))))
+  (if state
+    (progn
+      (setq names (cdr (assoc state *SP:STATE-INPUTS*))
+            ports (AP:BuildBlockCache ename))
+      (vl-remove nil (mapcar '(lambda (n) (assoc n ports)) names)))))
