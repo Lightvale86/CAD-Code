@@ -18,15 +18,3 @@
 ;; Hub ports whose names match this pattern count as outputs
 ;; (e.g. "SPEAKER OUT1", "ANALOG OUT1"). Names are read from the hub itself.
 (setq *SP:OUT-PATTERN* "* OUT#*")
-
-;; Layer for hub-to-speaker lines. Falls back to the current layer if missing.
-(setq *SP:LAYER* "IR - Speaker")
-
-;; ----------------------------------------------------------------------------
-;; 2. SPEAKER LAYER LOOKUP
-;; Returns *SP:LAYER* if it is in the drawing, otherwise the current layer.
-;; ----------------------------------------------------------------------------
-(defun SP:SpeakerLayer ()
-  (if (tblsearch "LAYER" *SP:LAYER*)
-    *SP:LAYER*
-    (getvar "CLAYER")))
