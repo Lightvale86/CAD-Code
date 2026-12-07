@@ -148,6 +148,11 @@
                         "\"; edit_width = 14; }")
                 fileId)
               (setq j (1+ j)))
+                        ;; 3F. Hub dropdown at the end of each row
+            (write-line
+              (strcat "      : popup_list { label = \"Hub:\"; key = \"h_" (itoa i)
+                      "\"; edit_width = 16; }")
+              fileId)
             (write-line "    }" fileId)
             (setq i (1+ i)))
           (write-line "  }" fileId)
