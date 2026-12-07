@@ -14,7 +14,7 @@
 ;; 1. CONFIGURATION
 ;; ----------------------------------------------------------------------------
 ;; Block names (effective name, ALL CAPS) that count as speakers.
-(setq *SP:SPEAKER-NAMES* '("SPEAKER"))
+(setq *SP:SPEAKER-NAMES* '("SPEAKERS"))
 
 ;; Hub ports whose names match this pattern count as outputs
 ;; (e.g. "SPEAKER OUT1", "ANALOG OUT1"). Names are read from the hub itself.
