@@ -51,6 +51,17 @@
       (vlax-vla-object->ename obj)))
 )
 
+;; Set the SPEAKER COMBOS visibility state of a block reference by state name
+(defun BG:SetVis (ent state / obj prop)
+  (vl-load-com)
+  (setq obj (vlax-ename->vla-object ent))
+  (foreach prop (vlax-safearray->list
+                  (vlax-variant-value (vla-getdynamicblockproperties obj)))
+    (if (= (strcase (vla-get-propertyname prop)) "SPEAKER COMBOS")
+      (vla-put-value prop (vlax-make-variant state vlax-vbstring))))
+  (princ)
+)
+
 (defun c:AVGRID (/ inspt cols rows i j k xsp ysp names order vals acc
                       dclFile fileId dclId dclResult newent pt ok
                       doc hubok hubmiss hc hubs hnames lowy
