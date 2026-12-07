@@ -20,7 +20,7 @@
   (set_tile key (itoa sel))
 )
 
-;; 3H. Lowest Y of any ROOM CONNECTIONS or CONNECTION HUB in the current space (nil if none)
+;; Lowest Y of any ROOM CONNECTIONS or CONNECTION HUB in the current space (nil if none)
 (defun BG:LowestY (/ ss n obj nm y low)
   (setq ss (ssget "_X" (list '(0 . "INSERT")
                              '(2 . "ROOM CONNECTIONS,CONNECTION HUB,`*U*")
@@ -39,7 +39,7 @@
   low
 )
 
-;; 3I. Insert a block by name in the current space on the current layer (nil if not defined)
+;; Insert a block by name in the current space on the current layer (nil if not defined)
 (defun BG:InsertBlk (name pt / doc spc obj)
   (if (tblsearch "BLOCK" name)
     (progn
@@ -69,7 +69,7 @@
       (princ "\nINSUNITS must be set to 1 (inches) to use this command.")
       (setq ok nil)))
 
-   ;; ---- 3G. Check for ROOM CONNECTIONS and find the start point ----
+   ;; ---- 1. Check for ROOM CONNECTIONS and find the start point ----
   (if ok
     (if (not (tblsearch "BLOCK" "ROOM CONNECTIONS"))
       (progn
@@ -181,7 +181,7 @@
                         "\"; edit_width = 14; }")
                 fileId)
               (setq j (1+ j)))
-                        ;; 3F. Hub dropdown at the end of each row
+                        ;; Hub dropdown at the end of each row
             (write-line
               (strcat "      : popup_list { label = \"Hub:\"; key = \"h_" (itoa i)
                       "\"; edit_width = 16; }")
@@ -211,7 +211,7 @@
                   (setq j (1+ j)))
                 (setq i (1+ i)))
 
-              ;; 3E. Fill each row's Hub dropdown (row 1 can't replace Block 1)
+              ;; Fill each row's Hub dropdown (row 1 can't replace Block 1)
               (setq i 0)
               (repeat rows
                 (setq hnames (list "None" "End of row")
@@ -231,7 +231,7 @@
                   (setq acc (strcat acc "(atoi (get_tile \"b_" (itoa i) "_" (itoa j) "\")) "))
                   (setq j (1+ j)))
                 (setq i (1+ i)))
-              ;; 3D. Accept action also reads each row's Hub dropdown
+              ;; Accept action also reads each row's Hub dropdown
               (setq acc (strcat acc ")) (setq hubs (list ")
                     i   0)
               (repeat rows
@@ -247,7 +247,7 @@
                   (princ "\nCommand cancelled.")
                   (setq ok nil)))))))))
 
-   ;; ---- 3. Place the blocks, set IN/OUT, and add hubs ----
+   ;; ---- 2. Place the blocks, set IN/OUT, and add hubs ----
   (if ok
     (progn
       (setq doc     (vla-get-activedocument (vlax-get-acad-object))
@@ -258,7 +258,7 @@
       (vla-startundomark doc)
 
       (repeat rows
-        ;; 3A. Hub column for this row: -1 = none, cols = right of the last block
+        ;; 2A. Hub column for this row: -1 = none, cols = right of the last block
         (setq hc (nth i hubs)
               hc (cond ((= hc 0) -1)
                        ((= hc 1) cols)
@@ -266,7 +266,7 @@
                        (T (- hc 2))))         ; other rows start at Replace Block 1
         (setq j 0)
         (repeat cols
-          ;; 3B. ROOM CONNECTIONS only before the hub column (later spots stay blank)
+          ;; 2B. ROOM CONNECTIONS only before the hub column (later spots stay blank)
           (if (or (= hc -1) (< j hc))
             (progn
               (setq pt (list (+ (car inspt) (* j xsp))
@@ -278,11 +278,12 @@
           (setq k (1+ k)
                 j (1+ j)))
 
-        ;; 3C. CONNECTION HUB at its column, or skipped if not in the drawing
+        ;; 2C. CONNECTION HUB at its column, shifted 12" right so the gap
+        ;;     to the last ROOM CONNECTIONS block is 4'-0" (hub is wider)
         (if (/= hc -1)
           (if hubok
             (BG:InsertBlk "CONNECTION HUB"
-                          (list (+ (car inspt) (* hc xsp))
+                          (list (+ (car inspt) (* hc xsp) 12.0)
                                 (- (cadr inspt) (* i ysp))
                                 (caddr inspt)))
             (setq hubmiss T)))
