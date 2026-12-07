@@ -29,7 +29,6 @@
                          '("CMDECHO" "CLAYER")))
       (setvar "CMDECHO" 0)
       (command "_.UNDO" "_Begin")
-      (setvar "CLAYER" "0")
       (while (cdr pts)
         ;; two blocks stacked on one point have no arc between them
         (if (not (equal (car pts) (cadr pts) 1e-6))
