@@ -257,6 +257,7 @@
             spkmiss nil
             i 0
             k 0)
+            (vla-startundomark doc)
 
       (repeat rows
         ;; 2A. Hub column for this row: -1 = none, cols = right of the last block
