@@ -19,6 +19,17 @@
 ;; (e.g. "SPEAKER OUT1", "ANALOG OUT1"). Names are read from the hub itself.
 (setq *SP:OUT-PATTERN* "* OUT#*")
 
+;; Speaker visibility state -> input Point Parameters shown in that state.
+;; The first item is the state name, the rest are that state's inputs.
+(setq *SP:STATE-INPUTS*
+  '(
+    ("SPEAKER IN"        "SPEAKER IN")
+    ("SUB IN"            "SPEAKER IN" "SUB IN")
+    ("LEFT/RIGHT IN"     "LEFT SPEAKER IN" "RIGHT SPEAKER IN")
+    ("LEFT/RIGHT/SUB IN" "LEFT SPEAKER IN" "RIGHT SPEAKER IN" "SUB IN")
+   )
+)
+
 ;; ----------------------------------------------------------------------------
 ;; 2. AVCOMMON CHECK
 ;; This file uses settings and helpers from AVCommon.lsp. If they are not
