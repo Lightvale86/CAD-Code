@@ -177,3 +177,51 @@
   (setq lst (vl-remove-if '(lambda (a) (= (caddr a) inName))
                           (SP:GetAssignments ename)))
   (SP:SetAssignments ename (append lst (list (list hubHandle outName inName)))))
+
+;; ----------------------------------------------------------------------------
+;; 6. HUB-TO-SPEAKER LINES
+;; Speaker lines are tagged under *SP:XDATA-APP*, not *AP:XDATA-APP*, so an
+;; AVCONNECT run that includes the hub never deletes them. Same tag layout:
+;;   1000 = rule name (e.g. "SPEAKER OUT1>LEFT SPEAKER IN")
+;;   1000 = hub handle
+;;   1000 = speaker handle
+;; ----------------------------------------------------------------------------
+;; Deletes the line already feeding one input on a speaker.
+;; Lines on locked layers are skipped.
+(defun SP:DeleteInputLine (spkHandle inName / tagged i ename xd vals rule pos)
+  (if (setq tagged (ssget "_X" (list '(0 . "LWPOLYLINE")
+                                     (list -3 (list *SP:XDATA-APP*)))))
+    (progn
+      (setq i 0)
+      (repeat (sslength tagged)
+        (setq ename (ssname tagged i)
+              xd    (cdr (assoc *SP:XDATA-APP*
+                                (cdr (assoc -3 (entget ename (list *SP:XDATA-APP*))))))
+              vals  (mapcar 'cdr (vl-remove-if-not '(lambda (g) (= (car g) 1000)) xd))
+              rule  (car vals))
+        (if (and rule
+                 (= (caddr vals) spkHandle)
+                 (setq pos (vl-string-position (ascii ">") rule))
+                 (= (substr rule (+ pos 2)) inName))
+          (vl-catch-all-apply 'vla-Delete (list (vlax-ename->vla-object ename))))
+        (setq i (1+ i))))))
+
+;; 6A. Draws one line from a hub output to a speaker input on the speaker
+;; layer and tags it. Any line already on that speaker input is replaced.
+;; outPort and inPort are (NAME . WCS point). Returns the polyline or nil.
+(defun SP:DrawConnection (space hubEname outPort spkEname inPort
+                          / hubH spkH routePts pline)
+  (setq hubH (cdr (assoc 5 (entget hubEname)))
+        spkH (cdr (assoc 5 (entget spkEname))))
+  (SP:DeleteInputLine spkH (car inPort))
+  (if (setq routePts (AP:ComputeOrthogonalRoute (cdr outPort) (cdr inPort) *AP:STUB-LEN*))
+    (progn
+      (setq pline (AP:CreateLWPolyline space routePts (SP:SpeakerLayer)))
+      (regapp *SP:XDATA-APP*)
+      (entmod
+        (append (entget (vlax-vla-object->ename pline))
+                (list (list -3 (list *SP:XDATA-APP*
+                                     (cons 1000 (strcat (car outPort) ">" (car inPort)))
+                                     (cons 1000 hubH)
+                                     (cons 1000 spkH))))))
+      pline)))
