@@ -173,6 +173,17 @@
                   (setq j (1+ j)))
                 (setq i (1+ i)))
 
+              ;; 3E. Fill each row's Hub dropdown (row 1 can't replace Block 1)
+              (setq i 0)
+              (repeat rows
+                (setq hnames (list "None" "End of row")
+                      j      (if (= i 0) 2 1))
+                (while (<= j cols)
+                  (setq hnames (append hnames (list (strcat "Replace Block " (itoa j))))
+                        j      (1+ j)))
+                (BG:Fill (strcat "h_" (itoa i)) hnames 0)
+                (setq i (1+ i)))
+              
               ;; Accept action reads every dropdown, row by row
               (setq acc "(progn (setq vals (list ")
               (setq i 0)
