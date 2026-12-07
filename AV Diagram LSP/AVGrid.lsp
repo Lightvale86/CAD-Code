@@ -192,56 +192,50 @@
                   (princ "\nCommand cancelled.")
                   (setq ok nil)))))))))
 
-  ;; ---- Place the blocks and set IN/OUT ----
+   ;; ---- 3. Place the blocks, set IN/OUT, and add hubs ----
   (if ok
     (progn
-      (setq oldosm  (getvar "OSMODE")
-            oldecho (getvar "CMDECHO")
-            oldcm   (getvar "COPYMODE")
-            olderr  *error*)
+      (setq doc     (vla-get-activedocument (vlax-get-acad-object))
+            hubok   (tblsearch "BLOCK" "CONNECTION HUB")
+            hubmiss nil
+            i 0
+            k 0)
+      (vla-startundomark doc)
 
-      ;; Restore settings if anything goes wrong or the user cancels
-      (setq *error*
-             (lambda (msg)
-               (setvar "OSMODE" oldosm)
-               (setvar "CMDECHO" oldecho)
-               (setvar "COPYMODE" oldcm)
-               (setq *error* olderr)
-               (if (not (member msg '("Function cancelled" "quit / exit abort")))
-                 (princ (strcat "\nError: " msg)))
-               (princ)))
-
-      (setvar "OSMODE" 0)
-      (setvar "CMDECHO" 0)
-      (setvar "COPYMODE" 1)   ; single copy per command, no trailing Enter needed
-
-      (setq i 0 k 0)
       (repeat rows
+        ;; 3A. Hub column for this row: -1 = none, cols = right of the last block
+        (setq hc (nth i hubs)
+              hc (cond ((= hc 0) -1)
+                       ((= hc 1) cols)
+                       ((= i 0) (1- hc))      ; row 1 list starts at Replace Block 2
+                       (T (- hc 2))))         ; other rows start at Replace Block 1
         (setq j 0)
         (repeat cols
-          (if (and (= i 0) (= j 0))
-            ;; Original block stays in place (top-left of the grid)
-            (setq newent ent)
-            ;; Copy to the grid position: columns go right, rows go down
+          ;; 3B. ROOM CONNECTIONS only before the hub column (later spots stay blank)
+          (if (or (= hc -1) (< j hc))
             (progn
               (setq pt (list (+ (car inspt) (* j xsp))
                              (- (cadr inspt) (* i ysp))
-                             (caddr inspt)))
-              (command "_.copy" ent "" inspt pt)
-              (setq newent (entlast))))
-          (if (and newent
-                   (= (cdr (assoc 0 (entget newent))) "INSERT"))
-            (BG:SetState newent (nth k vals)))
+                             (caddr inspt))
+                    newent (BG:InsertBlk "ROOM CONNECTIONS" pt))
+              (if newent
+                (BG:SetState newent (nth k vals)))))
           (setq k (1+ k)
                 j (1+ j)))
+
+        ;; 3C. CONNECTION HUB at its column, or skipped if not in the drawing
+        (if (/= hc -1)
+          (if hubok
+            (BG:InsertBlk "CONNECTION HUB"
+                          (list (+ (car inspt) (* hc xsp))
+                                (- (cadr inspt) (* i ysp))
+                                (caddr inspt)))
+            (setq hubmiss T)))
         (setq i (1+ i)))
 
-      ;; Restore settings
-      (setvar "OSMODE" oldosm)
-      (setvar "CMDECHO" oldecho)
-      (setvar "COPYMODE" oldcm)
-      (setq *error* olderr)
-
+      (vla-endundomark doc)
+      (if hubmiss
+        (princ "\nCONNECTION HUB is not defined in this drawing. Hubs were skipped."))
       (princ (strcat "\nBlock grid created: " (itoa cols) " column(s) x "
                      (itoa rows) " row(s)."))))
 
