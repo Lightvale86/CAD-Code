@@ -71,3 +71,39 @@
       (vl-file-delete dclFile)
       (if (and (= res 1) sel (/= sel ""))
         (nth (atoi sel) items)))))
+
+;; ----------------------------------------------------------------------------
+;; 4. BLOCK PICKING
+;; Asks the user to click a block whose effective name is in names. Repeats
+;; after a missed pick or the wrong block. Returns the block's ename, or nil
+;; if the user presses Enter or Esc.
+;; ----------------------------------------------------------------------------
+(defun SP:PickBlock (msg names / sel ename obj done)
+  (while (not done)
+    (setvar "ERRNO" 0)
+    (setq sel   (entsel msg)
+          ename nil)
+    (cond
+      ((null sel)
+       (if (= (getvar "ERRNO") 7)
+         (princ "\nNothing picked, try again.")
+         (setq done T)))
+      ((and (setq ename (car sel)
+                  obj   (vlax-ename->vla-object ename))
+            (= (vla-get-ObjectName obj) "AcDbBlockReference")
+            (member (strcase (vla-get-EffectiveName obj)) names))
+       (setq done T))
+      (T
+       (setq ename nil)
+       (princ "\nThat is not the right block, try again."))))
+  ename)
+
+;; ----------------------------------------------------------------------------
+;; 4A. HUB OUTPUTS
+;; Returns the hub's output ports as (NAME . WCS point), sorted by name.
+;; Outputs are any ports matching *SP:OUT-PATTERN*, read from the hub itself.
+;; ----------------------------------------------------------------------------
+(defun SP:HubOutputs (ename)
+  (vl-sort (vl-remove-if-not '(lambda (p) (wcmatch (car p) *SP:OUT-PATTERN*))
+                             (AP:BuildBlockCache ename))
+           '(lambda (a b) (< (car a) (car b)))))
