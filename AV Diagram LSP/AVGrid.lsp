@@ -279,14 +279,18 @@
                 j (1+ j)))
 
         ;; 2C. CONNECTION HUB at its column, shifted 12" right so the gap
-        ;;     to the last ROOM CONNECTIONS block is 4'-0" (hub is wider)
+        ;;     to the last ROOM CONNECTIONS block is 4'-0" (hub is wider).
+        ;;     Each row's hub X is saved in hubx for the speakers (nil = no hub)
         (if (/= hc -1)
-          (if hubok
-            (BG:InsertBlk "CONNECTION HUB"
-                          (list (+ (car inspt) (* hc xsp) 12.0)
-                                (- (cadr inspt) (* i ysp))
-                                (caddr inspt)))
-            (setq hubmiss T)))
+          (progn
+            (setq hubx (append hubx (list (+ (car inspt) (* hc xsp) 12.0))))
+            (if hubok
+              (BG:InsertBlk "CONNECTION HUB"
+                            (list (last hubx)
+                                  (- (cadr inspt) (* i ysp))
+                                  (caddr inspt)))
+              (setq hubmiss T)))
+          (setq hubx (append hubx (list nil))))
         (setq i (1+ i)))
 
       ;; 2D. SPEAKERS: one 2x2 grid per pair of rows (an odd last row gets its own)
