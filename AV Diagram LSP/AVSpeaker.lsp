@@ -246,3 +246,83 @@
       (SP:DeleteInputLine spkH (caddr a))))
   (SP:SetAssignments spkEname (reverse keep))
   count)
+
+;; ----------------------------------------------------------------------------
+;; 7. MASTER COMMAND
+;; Connect: pick a hub, choose an output from the dialog, then click speakers.
+;;   Each speaker asks for its input when it shows more than one. Press Enter
+;;   to go back to the dialog for the next output; Cancel there ends the command.
+;; Redraw: select speakers to redraw their saved connections after moves.
+;; ----------------------------------------------------------------------------
+(defun C:AVSPEAKER ( / olderr doc space markStarted mode hub outs outName outPort
+                       spk ins inPort ss i ename obj made redrawn)
+  (setq olderr *error*
+        doc    (vla-get-ActiveDocument (vlax-get-acad-object))
+        space  (vla-get-ModelSpace doc))
+
+  (setq *error*
+         (lambda (msg)
+           (if markStarted (vla-EndUndoMark doc))
+           (setq *error* olderr)
+           (if (not (member msg '("Function cancelled" "quit / exit abort")))
+             (princ (strcat "\nAVSPEAKER Error: " msg)))
+           (princ)))
+
+  (if (SP:CheckCommon)
+    (progn
+      (initget "Connect Redraw")
+      (setq mode (cond ((getkword "\nAVSPEAKER [Connect/Redraw] <Connect>: ")) ("Connect")))
+      (vla-StartUndoMark doc)
+      (setq markStarted T)
+
+      (if (= mode "Redraw")
+;; Redraw saved connections on the selected speakers
+        (progn
+          (setq redrawn 0)
+          (princ "\nSelect speakers to redraw: ")
+          (if (setq ss (ssget '((0 . "INSERT"))))
+            (progn
+              (setq i 0)
+              (repeat (sslength ss)
+                (setq ename (ssname ss i)
+                      obj   (vlax-ename->vla-object ename))
+                (if (member (strcase (vla-get-EffectiveName obj)) *SP:SPEAKER-NAMES*)
+                  (setq redrawn (+ redrawn (SP:RedrawSpeaker space ename))))
+                (setq i (1+ i)))))
+          (princ (strcat "\nRedrew " (itoa redrawn) " speaker connection(s).")))
+
+;; Connect hub outputs to speakers
+        (if (setq hub (SP:PickBlock "\nSelect connection hub: " *AP:HUB-NAMES*))
+          (progn
+            (setq outs (SP:HubOutputs hub)
+                  made 0)
+            (if (not outs) (princ "\nThat hub has no outputs."))
+            (while (and outs
+                        (setq outName (SP:PickFromList "Hub output" (mapcar 'car outs))))
+              (setq outPort (assoc outName outs))
+              (while (setq spk (SP:PickBlock (strcat "\nSelect speaker for " outName
+                                                     " <Enter for next output>: ")
+                                             *SP:SPEAKER-NAMES*))
+                (setq ins    (SP:SpeakerInputs spk)
+                      inPort (cond ((null ins) nil)
+                                   ((null (cdr ins)) (car ins))
+                                   (T (assoc (SP:PickFromList (strcat "Speaker input for " outName)
+                                                              (mapcar 'car ins))
+                                             ins))))
+                (cond
+                  ((null ins)
+                   (princ "\nNo inputs found for that speaker's visibility state."))
+                  ((null inPort)
+                   (princ "\nNo input chosen, speaker skipped."))
+                  ((SP:DrawConnection space hub outPort spk inPort)
+                   (SP:AddAssignment spk (cdr (assoc 5 (entget hub))) outName (car inPort))
+                   (setq made (1+ made)))
+                  (T
+                   (princ "\nCould not route a line to that input.")))))
+            (princ (strcat "\nConnected " (itoa made) " speaker input(s).")))))
+
+      (vla-EndUndoMark doc)
+      (setq markStarted nil)))
+
+  (setq *error* olderr)
+  (princ))
