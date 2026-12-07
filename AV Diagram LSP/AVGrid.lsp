@@ -62,6 +62,7 @@
   (setq xsp 96.0
         ysp 54.0
         names '("ORIGIN" "HDMI IN" "OPTICAL IN" "CAT6 IN")
+        spknames '("SPEAKER IN" "SUB IN" "LEFT/RIGHT IN" "LEFT/RIGHT/SUB IN")
         ok T)
 
   ;; ---- Units check ----
