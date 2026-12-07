@@ -225,3 +225,24 @@
                                      (cons 1000 hubH)
                                      (cons 1000 spkH))))))
       pline)))
+
+;; 6B. Redraws every stored assignment on one speaker, e.g. after blocks move.
+;; An assignment is dropped, and its old line deleted, when its hub is gone or
+;; its hub output or speaker input no longer exists (such as after a
+;; visibility state change). Returns the number of lines drawn.
+(defun SP:RedrawSpeaker (space spkEname / spkH ins hubE outPort inPort keep count)
+  (setq spkH  (cdr (assoc 5 (entget spkEname)))
+        ins   (SP:SpeakerInputs spkEname)
+        count 0)
+  (foreach a (SP:GetAssignments spkEname)
+    (if (and (setq hubE (handent (car a)))
+             (entget hubE)
+             (setq outPort (assoc (cadr a) (SP:HubOutputs hubE)))
+             (setq inPort  (assoc (caddr a) ins)))
+      (progn
+        (if (SP:DrawConnection space hubE outPort spkEname inPort)
+          (setq count (1+ count)))
+        (setq keep (cons a keep)))
+      (SP:DeleteInputLine spkH (caddr a))))
+  (SP:SetAssignments spkEname (reverse keep))
+  count)
