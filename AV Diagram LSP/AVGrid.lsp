@@ -292,6 +292,8 @@
       (vla-endundomark doc)
       (if hubmiss
         (princ "\nCONNECTION HUB is not defined in this drawing. Hubs were skipped."))
+            (if spkmiss
+        (princ "\nSPEAKERS is not defined in this drawing. Speakers were skipped."))
       (princ (strcat "\nBlock grid created: " (itoa cols) " column(s) x "
                      (itoa rows) " row(s)."))))
 
