@@ -4,7 +4,7 @@
 ;;; Connects CONNECTION HUB outputs to SPEAKER blocks. Pick a hub, choose one
 ;;; of its outputs from the dialog, then click speakers and choose which input
 ;;; on each speaker the output connects to.
-;;; Needs AVConnect.lsp loaded: it reuses that file's block reading, line
+;;; Needs AVCoommon.lsp loaded: it reuses that file's block reading, line
 ;;; drawing and line tagging helpers.
 ;;; ============================================================================
 (vl-load-com)

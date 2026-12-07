@@ -158,66 +158,6 @@
   (list count skipped))
 
 ;; ----------------------------------------------------------------------------
-;; 4. GEOMETRY ROUTING ENGINE
-;; Calculates horizontal exit stub and 90-degree orthogonal turn coordinates.
-;; ----------------------------------------------------------------------------
-(defun AP:ComputeOrthogonalRoute (pt1 pt2 stubLen / stubPt cornerPt)
-  (cond
-;; Same point: nothing to draw
-    ((equal pt1 pt2 1e-6) nil)
-
-;; Level points: straight two-point line
-    ((equal (cadr pt1) (cadr pt2) 1e-6)
-     (list pt1 pt2))
-
-;; Different heights: horizontal stub, then 90-degree turn
-    (T
-     (setq stubPt (list (if (> (car pt2) (car pt1))
-                          (+ (car pt1) stubLen)
-                          (- (car pt1) stubLen))
-                        (cadr pt1)
-                        (caddr pt1)))
-     (setq cornerPt (list (car stubPt) (cadr pt2) (caddr stubPt)))
-     (list pt1 stubPt cornerPt pt2))))
-
-;; ----------------------------------------------------------------------------
-;; 5. ACTIVE-X POLYLINE GENERATOR
-;; ----------------------------------------------------------------------------
-(defun AP:CreateLWPolyline (space pts layerName / flatPts sa pline)
-  (if pts
-    (progn
-;; Flatten 3D WCS points into 2D X/Y safearray required by AddLightWeightPolyline
-      (setq flatPts (apply 'append (mapcar '(lambda (p) (list (car p) (cadr p))) pts)))
-      (setq sa (vlax-make-safearray vlax-vbDouble (cons 0 (1- (length flatPts)))))
-      (vlax-safearray-fill sa flatPts)
-      
-      (setq pline (vla-AddLightWeightPolyline space sa))
-      (vla-put-Layer pline layerName)
-      (vla-put-Color pline acByLayer)
-      pline)))
-
-;; ----------------------------------------------------------------------------
-;; 5A. LINE TAGGING
-;; Attaches xdata to a polyline so later runs can recognize it.
-;; Tag layout under *AP:XDATA-APP*:
-;;   1000 = rule name (e.g. "CAT6 OUT>CAT6 IN")
-;;   1000 = source block handle
-;;   1000 = target block handle
-;; ----------------------------------------------------------------------------
-(defun AP:TagLine (pline srcHandle dstHandle ruleName / ename d)
-  (if (and pline srcHandle dstHandle)
-    (progn
-      (regapp *AP:XDATA-APP*) ; returns nil if already registered, which is fine
-      (setq ename (handent (vla-get-Handle pline))
-            d     (entget ename))
-      (entmod
-        (append d
-                (list (list -3 (list *AP:XDATA-APP*
-                                     (cons 1000 ruleName)
-                                     (cons 1000 srcHandle)
-                                     (cons 1000 dstHandle)))))))))
-
-;; ----------------------------------------------------------------------------
 ;; 6. MASTER COMMAND
 ;; ----------------------------------------------------------------------------
 (defun C:AVCONNECT ( / olderr doc space ss items rows rule row total removed markStarted

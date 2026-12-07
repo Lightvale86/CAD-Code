@@ -1,3 +1,5 @@
+;; Holds AV common functions and constants used by the AVConnect/AVSpeaker LISP routines.
+
 (vl-load-com)
 (setq *AP:STUB-LEN* 12.0) ; Horizontal departure distance before 90-degree bend
 (setq *AP:XDATA-APP* "AVCONNECT") ; Xdata application name used to tag AVCONNECT lines
@@ -179,7 +181,7 @@
 (setq *SP:LAYER* "IR - Speaker")
 
 ;; ----------------------------------------------------------------------------
-;; 6. SPEAKER LAYER LOOKUP
+;; 5. SPEAKER LAYER LOOKUP
 ;; Returns *SP:LAYER* if it is in the drawing, otherwise the current layer.
 ;; ----------------------------------------------------------------------------
 (defun SP:SpeakerLayer ()
