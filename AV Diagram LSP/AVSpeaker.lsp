@@ -139,3 +139,41 @@
       (setq names (cdr (assoc state *SP:STATE-INPUTS*))
             ports (AP:BuildBlockCache ename))
       (vl-remove nil (mapcar '(lambda (n) (assoc n ports)) names)))))
+
+;; ----------------------------------------------------------------------------
+;; 5. SPEAKER ASSIGNMENT STORAGE
+;; Each speaker remembers which hub outputs feed it, as xdata under
+;; *SP:XDATA-APP*. Each assignment is three 1000 strings:
+;;   hub handle, hub output name, speaker input name
+;; e.g. "2A4F" "SPEAKER OUT1" "LEFT SPEAKER IN"
+;; ----------------------------------------------------------------------------
+(setq *SP:XDATA-APP* "AVSPEAKER") ; Xdata application name for speaker assignments
+
+;; Returns the speaker's assignments as a list of (hubHandle output input).
+(defun SP:GetAssignments (ename / xd vals res)
+  (setq xd   (cdr (assoc *SP:XDATA-APP*
+                         (cdr (assoc -3 (entget ename (list *SP:XDATA-APP*))))))
+        vals (mapcar 'cdr (vl-remove-if-not '(lambda (g) (= (car g) 1000)) xd)))
+  (while (>= (length vals) 3)
+    (setq res  (cons (list (car vals) (cadr vals) (caddr vals)) res)
+          vals (cdddr vals)))
+  (reverse res))
+
+;; 5A. Replaces the speaker's stored assignments with lst.
+;; An empty lst clears them.
+(defun SP:SetAssignments (ename lst / d)
+  (regapp *SP:XDATA-APP*) ; returns nil if already registered, which is fine
+  (setq d (entget ename))
+  (entmod
+    (append d
+            (list (list -3 (cons *SP:XDATA-APP*
+                                 (apply 'append
+                                        (mapcar '(lambda (a) (mapcar '(lambda (s) (cons 1000 s)) a))
+                                                lst))))))))
+
+;; 5B. Stores one assignment on the speaker. Any older assignment to the same
+;; speaker input is replaced, so each input has at most one hub output.
+(defun SP:AddAssignment (ename hubHandle outName inName / lst)
+  (setq lst (vl-remove-if '(lambda (a) (= (caddr a) inName))
+                          (SP:GetAssignments ename)))
+  (SP:SetAssignments ename (append lst (list (list hubHandle outName inName)))))
