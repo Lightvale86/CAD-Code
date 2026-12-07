@@ -313,11 +313,20 @@
               (setq r 0)
               (repeat 2
                 (if (or (>= (+ i r) rows) (nth (+ i r) hubx))
-                  (foreach dx '(120.0 228.0)
-                    (BG:InsertBlk "SPEAKERS"
-                                  (list (+ sx dx)
-                                        (- (cadr inspt) (* (+ i r) ysp))
-                                        (caddr inspt)))))
+                  (progn
+                    (setq c 0)
+                    (foreach dx '(120.0 228.0)
+                      ;; 2G. Spot choice from Dialog 3: 0 = Empty (skip), 1-4 = SPEAKER COMBOS state
+                      (setq sv (nth (+ (* 2 i) (* 2 r) c) spk))
+                      (if (and sv (> sv 0))
+                        (progn
+                          (setq newent (BG:InsertBlk "SPEAKERS"
+                                                     (list (+ sx dx)
+                                                           (- (cadr inspt) (* (+ i r) ysp))
+                                                           (caddr inspt))))
+                          (if newent
+                            (BG:SetVis newent (nth (1- sv) spknames)))))
+                      (setq c (1+ c)))))
                 (setq r (1+ r))))
             (setq spkmiss T)))
         (setq i (+ i 2)))
