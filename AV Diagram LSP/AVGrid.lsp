@@ -289,10 +289,35 @@
             (setq hubmiss T)))
         (setq i (1+ i)))
 
+      ;; 2D. SPEAKERS: one 2x2 grid per pair of rows (an odd last row gets its own)
+      (setq spkok (tblsearch "BLOCK" "SPEAKERS")
+            i     0)
+      (while (< i rows)
+        ;; 2E. Grid X follows the farthest-right hub in the pair
+        (setq sx nil)
+        (foreach hx (list (nth i hubx) (nth (1+ i) hubx))
+          (if (and hx (or (null sx) (> hx sx)))
+            (setq sx hx)))
+        (if sx
+          (if spkok
+            (progn
+              ;; 2F. Top row level with the pair's first row, bottom row 4'-6" lower.
+              ;;     Speakers at 10'-0" and 19'-0" right of the hub; a row with no hub stays empty
+              (setq r 0)
+              (repeat 2
+                (if (or (>= (+ i r) rows) (nth (+ i r) hubx))
+                  (foreach dx '(120.0 228.0)
+                    (BG:InsertBlk "SPEAKERS"
+                                  (list (+ sx dx)
+                                        (- (cadr inspt) (* (+ i r) ysp))
+                                        (caddr inspt)))))
+                (setq r (1+ r))))
+            (setq spkmiss T)))
+        (setq i (+ i 2)))
       (vla-endundomark doc)
       (if hubmiss
         (princ "\nCONNECTION HUB is not defined in this drawing. Hubs were skipped."))
-            (if spkmiss
+        (if spkmiss
         (princ "\nSPEAKERS is not defined in this drawing. Speakers were skipped."))
       (princ (strcat "\nBlock grid created: " (itoa cols) " column(s) x "
                      (itoa rows) " row(s)."))))
