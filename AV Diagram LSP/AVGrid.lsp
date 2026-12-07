@@ -20,9 +20,40 @@
   (set_tile key (itoa sel))
 )
 
-(defun c:AVGRID (/ ent inspt cols rows i j k xsp ysp names order vals acc
-                      dclFile fileId dclId dclResult oldosm oldecho oldcm
-                      olderr newent pt ok)
+;; 3H. Lowest Y of any ROOM CONNECTIONS or CONNECTION HUB in the current space (nil if none)
+(defun BG:LowestY (/ ss n obj nm y low)
+  (setq ss (ssget "_X" (list '(0 . "INSERT")
+                             '(2 . "ROOM CONNECTIONS,CONNECTION HUB,`*U*")
+                             (cons 410 (getvar "CTAB"))))
+        n  0)
+  (if ss
+    (repeat (sslength ss)
+      (setq obj (vlax-ename->vla-object (ssname ss n))
+            nm  (strcase (vla-get-effectivename obj))
+            n   (1+ n))
+      (if (member nm '("ROOM CONNECTIONS" "CONNECTION HUB"))
+        (progn
+          (setq y (cadr (vlax-get obj 'InsertionPoint)))
+          (if (or (null low) (< y low))
+            (setq low y))))))
+  low
+)
+
+;; 3I. Insert a block by name in the current space on the current layer (nil if not defined)
+(defun BG:InsertBlk (name pt / doc spc obj)
+  (if (tblsearch "BLOCK" name)
+    (progn
+      (setq doc (vla-get-activedocument (vlax-get-acad-object))
+            spc (if (= (getvar "CVPORT") 1)
+                  (vla-get-paperspace doc)
+                  (vla-get-modelspace doc))
+            obj (vla-insertblock spc (vlax-3d-point pt) name 1.0 1.0 1.0 0.0))
+      (vlax-vla-object->ename obj)))
+)
+
+(defun c:AVGRID (/ inspt cols rows i j k xsp ysp names order vals acc
+                      dclFile fileId dclId dclResult newent pt ok
+                      doc hubok hubmiss hc hubs hnames lowy)
 
   (vl-load-com)
 
