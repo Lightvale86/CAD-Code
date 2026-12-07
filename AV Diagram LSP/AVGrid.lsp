@@ -182,6 +182,12 @@
                   (setq acc (strcat acc "(atoi (get_tile \"b_" (itoa i) "_" (itoa j) "\")) "))
                   (setq j (1+ j)))
                 (setq i (1+ i)))
+              ;; 3D. Accept action also reads each row's Hub dropdown
+              (setq acc (strcat acc ")) (setq hubs (list ")
+                    i   0)
+              (repeat rows
+                (setq acc (strcat acc "(atoi (get_tile \"h_" (itoa i) "\")) ")
+                      i   (1+ i)))
               (setq acc (strcat acc ")) (done_dialog 1))"))
               (action_tile "accept" acc)
               (action_tile "cancel" "(done_dialog 0)")
