@@ -38,16 +38,18 @@
       (princ "\nINSUNITS must be set to 1 (inches) to use this command.")
       (setq ok nil)))
 
-  ;; ---- Select block ----
+   ;; ---- 3G. Check for ROOM CONNECTIONS and find the start point ----
   (if ok
-    (progn
-      (setq ent (car (entsel "\nSelect block to array: ")))
-      (if (or (null ent)
-              (/= (cdr (assoc 0 (entget ent))) "INSERT"))
-        (progn
-          (princ "\nPlease select a valid block reference.")
-          (setq ok nil))
-        (setq inspt (cdr (assoc 10 (entget ent)))))))
+    (if (not (tblsearch "BLOCK" "ROOM CONNECTIONS"))
+      (progn
+        (princ "\nROOM CONNECTIONS is not defined in this drawing.")
+        (setq ok nil))
+      (progn
+        ;; Start at 0,0, or one row below the lowest existing grid block
+        (setq lowy (BG:LowestY))
+        (setq inspt (if lowy
+                      (list 0.0 (- lowy ysp) 0.0)
+                      (list 0.0 0.0 0.0))))))
 
   ;; ---- Dialog 1: grid size and starting order ----
   (if ok
