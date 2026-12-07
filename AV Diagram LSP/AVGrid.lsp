@@ -314,7 +314,8 @@
               (princ "\nError loading DCL dialog.")
               (setq ok nil))
             (progn
-              ;; Every spot starts on Empty; a pair of rows with no hub at all is greyed out              (setq i 0)
+              ;; Every spot starts on Empty; a pair of rows with no hub at all is greyed out
+              (setq i 0)
               (while (< i rows)
                 (setq r 0)
                 (repeat 2
@@ -322,10 +323,10 @@
                   (repeat 2
                     (setq k (+ (* 2 i) (* 2 r) c))
                     (BG:Fill (strcat "s_" (itoa k)) (cons "Empty" spknames) 0)
-                    (if (= (nth (min (+ i r) (1- rows)) hubs) 0)
                     (if (and (= (nth i hubs) 0)
                              (or (>= (1+ i) rows) (= (nth (1+ i) hubs) 0)))
                       (mode_tile (strcat "s_" (itoa k)) 1))
+                    (setq c (1+ c)))
                   (setq r (1+ r)))
                 (setq i (+ i 2)))
 
