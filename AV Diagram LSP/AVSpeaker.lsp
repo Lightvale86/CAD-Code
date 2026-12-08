@@ -43,7 +43,8 @@
 ;; ----------------------------------------------------------------------------
 (defun SP:CommonLoaded ()
   (and AP:BuildBlockCache AP:CreateLWPolyline AP:TagLine AP:DeleteTaggedLines
-       AP:ComputeOrthogonalRoute SP:SpeakerLayer *AP:HUB-NAMES* *AP:XDATA-APP*))
+       AP:ComputeOrthogonalRoute AP:ComputeClearRoute AP:BlockBoxes
+       SP:SpeakerLayer *AP:HUB-NAMES* *AP:XDATA-APP* *AP:CLEARANCE*))
 
 (defun SP:CheckCommon (/ path)
   (if (and (not (SP:CommonLoaded))
