@@ -263,9 +263,15 @@
      (setq srcBox (AP:BoxAt pt1 boxes)
            dstBox (AP:BoxAt pt2 boxes)
            sSide  (AP:PortSide pt1 srcBox (car pt2))
-           dSide  (AP:PortSide pt2 dstBox (car pt1)))
+           dSide  (AP:PortSide pt2 dstBox (car pt1))
+           ;; Target port on its block's edge: -1 bottom, 1 top, nil for a side port
+           dEdge  (cond
+                    ((not dstBox) nil)
+                    ((equal y2 (cadar dstBox) 0.01) -1)
+                    ((equal y2 (cadadr dstBox) 0.01) 1)))
      ;; Level ports facing each other: try a straight line first
-     (if (and (equal y1 y2 1e-6)
+     (if (and (not dEdge)
+              (equal y1 y2 1e-6)
               (> (* sSide (- (car pt2) (car pt1))) 0)
               (> (* dSide (- (car pt1) (car pt2))) 0)
               (AP:RouteClear (list pt1 pt2) boxes srcBox dstBox))
