@@ -215,7 +215,11 @@
   (setq hubH (cdr (assoc 5 (entget hubEname)))
         spkH (cdr (assoc 5 (entget spkEname))))
   (SP:DeleteInputLine spkH (car inPort))
-  (if (setq routePts (AP:ComputeOrthogonalRoute (cdr outPort) (cdr inPort) *AP:STUB-LEN*))
+  ;; 6C. Lane spacing: each hub output gets its own stub length so the
+  ;; vertical legs sit side by side instead of stacking on one X.
+  (setq lane (vl-position (car outPort) (mapcar 'car (SP:HubOutputs hubEname)))
+        stub (+ *AP:STUB-LEN* (* (if lane lane 0) *SP:LANE-STEP*)))
+  (if (setq routePts (AP:ComputeOrthogonalRoute (cdr outPort) (cdr inPort) stub))
     (progn
       (setq pline (AP:CreateLWPolyline space routePts (SP:SpeakerLayer)))
       (regapp *SP:XDATA-APP*)
