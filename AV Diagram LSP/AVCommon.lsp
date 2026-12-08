@@ -3,6 +3,7 @@
 (vl-load-com)
 (setq *AP:STUB-LEN* 12.0) ; Horizontal departure distance before 90-degree bend
 (setq *AP:CLEARANCE* 6.0) ; Gap (inches) kept between a rerouted line and any block it goes around
+(setq *AP:LANE-CLR* 3.0) ; Gap (inches) kept between a line and the top or bottom of a block it runs above or below
 (setq *AP:XDATA-APP* "AVCONNECT") ; Xdata application name used to tag AVCONNECT lines
 
 ;; Block names (effective name, ALL CAPS) that count as multi-input hubs.
