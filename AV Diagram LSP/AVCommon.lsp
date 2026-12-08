@@ -141,7 +141,7 @@
 ;; 3B. BOX LOOKUP AND HIT TEST
 ;; AP:BoxAt returns the box that holds pt (the port's own block), or nil.
 ;; AP:SegHitsBox is T when a horizontal or vertical segment passes through
-;; the inside of a box. Running along an edge does not count.
+;; a box or touches its edge. Running along an edge counts as a hit.
 ;; ----------------------------------------------------------------------------
 (defun AP:BoxAt (pt boxes / hit)
   (foreach b boxes
