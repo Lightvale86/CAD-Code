@@ -152,10 +152,10 @@
   hit)
 
 (defun AP:SegHitsBox (p q b)
-  (and (< (min (car p) (car q))   (- (caadr b) 1e-6))
-       (> (max (car p) (car q))   (+ (caar b) 1e-6))
-       (< (min (cadr p) (cadr q)) (- (cadadr b) 1e-6))
-       (> (max (cadr p) (cadr q)) (+ (cadar b) 1e-6))))
+  (and (<= (min (car p) (car q))   (+ (caadr b) 1e-6))
+       (>= (max (car p) (car q))   (- (caar b) 1e-6))
+       (<= (min (cadr p) (cadr q)) (+ (cadadr b) 1e-6))
+       (>= (max (cadr p) (cadr q)) (- (cadar b) 1e-6))))
 
 ;; ----------------------------------------------------------------------------
 ;; 3C. ROUTE CLEARANCE CHECK
