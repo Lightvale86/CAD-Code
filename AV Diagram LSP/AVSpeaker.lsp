@@ -302,35 +302,31 @@
                 (setq i (1+ i)))))
           (princ (strcat "\nRedrew " (itoa redrawn) " speaker connection(s).")))
 
-;; Connect hub outputs to speakers
-        (if (setq hub (SP:PickBlock "\nSelect connection hub: " *AP:HUB-NAMES*))
-          (progn
-            (setq outs (SP:HubOutputs hub)
-                  made 0)
-            (if (not outs) (princ "\nThat hub has no outputs."))
-            (while (and outs
-                        (setq outName (SP:PickFromList "Hub output" (mapcar 'car outs))))
-              (setq outPort (assoc outName outs))
-              (while (setq spk (SP:PickBlock (strcat "\nSelect speaker for " outName
-                                                     " <Enter for next output>: ")
-                                             *SP:SPEAKER-NAMES*))
-                (setq ins    (SP:SpeakerInputs spk)
-                      inPort (cond ((null ins) nil)
-                                   ((null (cdr ins)) (car ins))
-                                   (T (assoc (SP:PickFromList (strcat "Speaker input for " outName)
-                                                              (mapcar 'car ins))
-                                             ins))))
+;; Connect hub outputs to speakers chosen in the dialog
+        (progn
+          (setq made 0)
+          (princ "\nSelect the hub and speakers to connect: ")
+          (if (setq ss (ssget '((0 . "INSERT"))))
+            (progn
+              (setq i 0)
+              (repeat (sslength ss)
+                (setq ename (ssname ss i)
+                      name  (strcase (vla-get-EffectiveName (vlax-ename->vla-object ename))))
                 (cond
-                  ((null ins)
-                   (princ "\nNo inputs found for that speaker's visibility state."))
-                  ((null inPort)
-                   (princ "\nNo input chosen, speaker skipped."))
-                  ((SP:DrawConnection space hub outPort spk inPort)
-                   (SP:AddAssignment spk (cdr (assoc 5 (entget hub))) outName (car inPort))
-                   (setq made (1+ made)))
-                  (T
-                   (princ "\nCould not route a line to that input.")))))
-            (princ (strcat "\nConnected " (itoa made) " speaker input(s).")))))
+                  ((member name *AP:HUB-NAMES*)     (setq hubs (cons ename hubs)))
+                  ((member name *SP:SPEAKER-NAMES*) (setq spks (cons ename spks))))
+                (setq i (1+ i)))
+              (setq hub (cond ((null hubs) nil)
+                              ((null (cdr hubs)) (car hubs))
+                              (T (SP:PickHub hubs))))
+              (cond
+                ((null hubs) (princ "\nNo connection hub in the selection."))
+                ((null spks) (princ "\nNo speakers in the selection."))
+                ((null hub)  (princ "\nNo hub chosen."))
+                ((null (setq outs (SP:HubOutputs hub)))
+                 (princ "\nThat hub has no outputs."))
+                (T (setq made (SP:ConnectDialog space hub outs spks))))))
+          (princ (strcat "\nConnected " (itoa made) " speaker input(s)."))))
 
       (vla-EndUndoMark doc)
       (setq markStarted nil)))
