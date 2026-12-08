@@ -62,9 +62,7 @@
 
 ;; ----------------------------------------------------------------------------
 ;; 3. LIST PICKER DIALOG
-;; Writes a one-list DCL to a temp file and shows it. Returns the chosen
-;; string, or nil if the list is empty or the user cancels. OK or a
-;; double-click accepts. Used for both hub outputs and speaker inputs.
+;; Writes a one-list DCL to a temp file and shows it. Returns the selected item or nil.
 ;; ----------------------------------------------------------------------------
 (defun SP:PickFromList (title items / dclFile f dcl res sel)
   (if items
@@ -84,7 +82,6 @@
           (end_list)
           (setq sel "0")
           (set_tile "lst" sel)
-          (action_tile "lst" "(setq sel $value)")
           (action_tile "accept" "(setq sel (get_tile \"lst\")) (done_dialog 1)")
           (action_tile "cancel" "(done_dialog 0)")
           (setq res (start_dialog))))
@@ -200,32 +197,6 @@
       (if (> dcl 0) (unload_dialog dcl))
       (vl-file-delete dclFile)))
   made)
-
-;; ----------------------------------------------------------------------------
-;; 4. BLOCK PICKING
-;; Asks the user to click a block whose effective name is in names. Repeats
-;; after a missed pick or the wrong block. Returns the block's ename, or nil
-;; if the user presses Enter or Esc.
-;; ----------------------------------------------------------------------------
-(defun SP:PickBlock (msg names / sel ename obj done)
-  (while (not done)
-    (setvar "ERRNO" 0)
-    (setq sel   (entsel msg)
-          ename nil)
-    (cond
-      ((null sel)
-       (if (= (getvar "ERRNO") 7)
-         (princ "\nNothing picked, try again.")
-         (setq done T)))
-      ((and (setq ename (car sel)
-                  obj   (vlax-ename->vla-object ename))
-            (= (vla-get-ObjectName obj) "AcDbBlockReference")
-            (member (strcase (vla-get-EffectiveName obj)) names))
-       (setq done T))
-      (T
-       (setq ename nil)
-       (princ "\nThat is not the right block, try again."))))
-  ename)
 
 ;; ----------------------------------------------------------------------------
 ;; 4A. HUB OUTPUTS
