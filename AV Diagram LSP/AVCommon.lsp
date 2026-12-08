@@ -283,10 +283,14 @@
              lanes  (cdr lanes)
              sx     (AP:PushX (AP:StubX pt1 srcBox sSide stubLen clr)
                               y1 ly sSide boxes clr)
-             exList (list (AP:PushX (AP:StubX pt2 dstBox dSide stubLen clr)
-                                    y2 ly dSide boxes clr)))
+             exList (if dEdge
+                      ;; Top or bottom edge port: last leg goes straight up or down into it
+                      (list (car pt2))
+                      (list (AP:PushX (AP:StubX pt2 dstBox dSide stubLen clr)
+                                      y2 ly dSide boxes clr))))
        ;; At target height, try one shared vertical leg first (the old route shape)
-       (if (and (equal ly y2 1e-6)
+       (if (and (not dEdge)
+                (equal ly y2 1e-6)
                 (> (* dSide (- sx (car pt2))) 0))
          (setq exList (cons sx exList)))
        (foreach ex exList
