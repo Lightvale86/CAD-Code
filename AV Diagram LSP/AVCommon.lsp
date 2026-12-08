@@ -245,11 +245,10 @@
 
 ;; ----------------------------------------------------------------------------
 ;; 3G. BLOCK-AWARE ROUTE
-;; Same job as AP:ComputeOrthogonalRoute, but keeps every leg out of the
-;; blocks in boxes. Route: source stub, vertical, horizontal lane, vertical,
-;; then into the target. Lanes are tried in order: target height, source
-;; height, then just above or below each block, shortest detour first.
-;; Falls back to AP:ComputeOrthogonalRoute when no clear route is found.
+;; Same job as AP:ComputeOrthogonalRoute, but keeps every leg out of the blocks in boxes. Route: source stub, vertical, horizontal lane, vertical,
+;; then into the target. Lanes are tried in order: target height, source height, then *AP:LANE-CLR* above or below each block, shortest detour first.
+;; stubLen (the output's lane stub) is used on the source side only. The target side tries the base *AP:STUB-LEN* stub, then *AP:CLEARANCE* off the block,
+;; so a long lane stub can't land the last leg inside a neighboring block. Falls back to AP:ComputeOrthogonalRoute when no clear route is found.
 ;; ----------------------------------------------------------------------------
 (defun AP:ComputeClearRoute (pt1 pt2 stubLen boxes / clr z y1 y2 srcBox dstBox
                                   sSide dSide dEdge edges lanes ly sx exList pts route)
