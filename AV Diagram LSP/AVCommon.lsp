@@ -278,6 +278,11 @@
                                   '(lambda (e1 e2)
                                      (< (+ (abs (- e1 y1)) (abs (- e1 y2)))
                                         (+ (abs (- e2 y1)) (abs (- e2 y2))))))))
+           ;; Top or bottom edge port: keep only lanes on the open side of the port
+     (if dEdge
+       (setq lanes (vl-remove-if-not
+                     '(lambda (l) (> (* dEdge (- l y2)) 1e-6))
+                     lanes)))
      (while (and (not route) lanes)
        (setq ly     (car lanes)
              lanes  (cdr lanes)
