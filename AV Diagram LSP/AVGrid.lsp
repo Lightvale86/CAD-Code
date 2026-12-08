@@ -407,11 +407,12 @@
           (if spkok
             (progn
               ;; 2F. Top row level with the pair's first row, bottom row 4'-6" lower.
-              ;;     Speakers at 10'-0" and 19'-0" right of the farthest-right hub in the pair
+              ;;     Speakers at 10'-0" and 20'-0" right of the farthest-right hub in the pair
+              ;;     (4'-0" gap between columns so routed lines have room to drop between them)
               (setq r 0)
               (repeat 2
                 (setq c 0)
-                (foreach dx '(120.0 228.0)
+                (foreach dx '(120.0 240.0)
                   ;; 2G. Spot choice from Dialog 3: 0 = Empty (skip), 1-4 = SPEAKER COMBOS state
                   (setq sv (nth (+ (* 2 i) (* 2 r) c) spk))
                   (if (and sv (> sv 0))
