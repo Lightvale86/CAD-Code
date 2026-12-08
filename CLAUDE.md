@@ -46,3 +46,4 @@ Add any definition I give you to the list below, in descending order.
 
 ## Repository
 - Only look at the LISP/DCL routines I tell you to and ask what they are before doing anything
+- Work from my local CAD-Code folder when available. Otherwise, ask me before fetching anything from GitHub (https://github.com/Lightvale86/CAD-Code), then fetch only the .lsp/.dcl files I name. Never clone the whole repo.
