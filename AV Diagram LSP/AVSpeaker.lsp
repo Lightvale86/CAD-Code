@@ -90,6 +90,62 @@
         (nth (atoi sel) items)))))
 
 ;; ----------------------------------------------------------------------------
+;; 3B. CONNECT DIALOG: hub outputs on the left, speaker input rows (multi-select)
+;; on the right. Connect draws lines and reopens the dialog; Done ends. Returns count.
+;; ----------------------------------------------------------------------------
+(defun SP:ConnectDialog (space hub outs spks / rows hubH dclFile f dcl res
+                         outSel rowSel outPort row inPort made)
+  (setq rows (SP:BuildRows spks)
+        hubH (cdr (assoc 5 (entget hub)))
+        outSel "0" made 0 res 2)
+  (if (null rows)
+    (princ "\nNo inputs found on the selected speakers' visibility states.")
+    (progn
+      (setq dclFile (vl-filename-mktemp "avspk" nil ".dcl")
+            f       (open dclFile "w"))
+      (foreach ln (list
+          "sp_conn : dialog { label = \"Connect speakers\";"
+          "  : row {"
+          "    : list_box { key = \"outs\"; label = \"Hub output\"; width = 24; height = 16; }"
+          "    : list_box { key = \"rows\"; label = \"Speaker inputs\"; width = 50; height = 16; multiple_select = true; }"
+          "  }"
+          "  : row { alignment = centered; fixed_width = true;"
+          "    : button { key = \"conn\"; label = \"Connect\"; is_default = true; width = 12; }"
+          "    : button { key = \"done\"; label = \"Done\"; is_cancel = true; width = 12; }"
+          "  }"
+          "}")
+        (write-line ln f))
+      (close f)
+      (setq dcl (load_dialog dclFile))
+      (while (= res 2)
+        (if (and (> dcl 0) (new_dialog "sp_conn" dcl))
+          (progn
+            (start_list "outs") (mapcar 'add_list (mapcar 'car outs)) (end_list)
+            (start_list "rows") (mapcar 'add_list (mapcar 'SP:RowLabel rows)) (end_list)
+            (set_tile "outs" outSel)
+            (setq rowSel "")
+            (action_tile "conn" "(setq outSel (get_tile \"outs\") rowSel (get_tile \"rows\")) (done_dialog 2)")
+            (action_tile "done" "(done_dialog 0)")
+            (setq res (start_dialog))
+            (cond
+              ((/= res 2))
+              ((= rowSel "") (princ "\nNo speaker inputs selected."))
+              (T
+               (setq outPort (nth (atoi outSel) outs))
+               (foreach idx (read (strcat "(" rowSel ")"))
+                 (setq row    (nth idx rows)
+                       inPort (assoc (cadr row) (SP:SpeakerInputs (car row))))
+                 (if (and inPort (SP:DrawConnection space hub outPort (car row) inPort))
+                   (progn
+                     (SP:AddAssignment (car row) hubH (car outPort) (car inPort))
+                     (setq made (1+ made)))
+                   (princ (strcat "\nCould not route a line to " (SP:RowLabel row) ".")))))))
+          (setq res 0)))
+      (if (> dcl 0) (unload_dialog dcl))
+      (vl-file-delete dclFile)))
+  made)
+
+;; ----------------------------------------------------------------------------
 ;; 4. BLOCK PICKING
 ;; Asks the user to click a block whose effective name is in names. Repeats
 ;; after a missed pick or the wrong block. Returns the block's ename, or nil
