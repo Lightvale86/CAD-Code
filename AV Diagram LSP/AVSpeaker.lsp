@@ -35,6 +35,11 @@
    )
 )
 
+;; Attribute tags for dialog labels. *SP:SORT-TAG* = second sort (nil = off).
+(setq *SP:ROOM-TAG* "ROOM_NUM")
+(setq *SP:SORT-TAG* nil)
+(setq *SP:HUB-TAG*  "EQUIP_TYPE")
+
 ;; ----------------------------------------------------------------------------
 ;; 2. AVCOMMON CHECK
 ;; This file uses settings and helpers from AVCommon.lsp. If they are not
