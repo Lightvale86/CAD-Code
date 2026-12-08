@@ -90,6 +90,58 @@
         (nth (atoi sel) items)))))
 
 ;; ----------------------------------------------------------------------------
+;; 3A. DIALOG LABELS AND SORTING
+;; Speaker rows are (ename inputName), sorted by room number, then *SP:SORT-TAG*.
+;; ----------------------------------------------------------------------------
+;; Returns the attribute value for tag on a block, or "" if missing.
+(defun SP:GetAttrib (ename tag / val)
+  (if tag
+    (foreach a (vlax-invoke (vlax-ename->vla-object ename) 'GetAttributes)
+      (if (= (strcase (vla-get-TagString a)) (strcase tag))
+        (setq val (vla-get-TextString a)))))
+  (if val val ""))
+
+;; Sort key: (room number, second attribute, room text). "Room 12" -> 12.
+(defun SP:SpeakerKey (ename / room)
+  (setq room (strcase (SP:GetAttrib ename *SP:ROOM-TAG*)))
+  (list (atoi (vl-string-left-trim "ABCDEFGHIJKLMNOPQRSTUVWXYZ _-#" room))
+        (strcase (SP:GetAttrib ename *SP:SORT-TAG*))
+        room))
+
+(defun SP:KeyLess (a b)
+  (cond ((/= (car a) (car b))   (< (car a) (car b)))
+        ((/= (cadr a) (cadr b)) (< (cadr a) (cadr b)))
+        (T                      (< (caddr a) (caddr b)))))
+
+;; One row per visible input on each speaker, speakers in sorted order.
+(defun SP:BuildRows (spks / pairs rows)
+  (setq pairs (vl-sort (mapcar '(lambda (s) (cons (SP:SpeakerKey s) s)) spks)
+                       '(lambda (a b) (SP:KeyLess (car a) (car b)))))
+  (foreach p pairs
+    (foreach in (SP:SpeakerInputs (cdr p))
+      (setq rows (cons (list (cdr p) (car in)) rows))))
+  (reverse rows))
+
+;; Row text, e.g. "Room 1 : LEFT SPEAKER IN   [SPEAKER OUT1]".
+(defun SP:RowLabel (row / room a)
+  (setq room (SP:GetAttrib (car row) *SP:ROOM-TAG*)
+        a    (vl-some '(lambda (x) (if (= (caddr x) (cadr row)) x))
+                      (SP:GetAssignments (car row))))
+  (strcat (if (= room "") "(no room)" room) " : " (cadr row)
+          (if a (strcat "   [" (cadr a) "]") "")))
+
+;; Asks which hub to use, listed by *SP:HUB-TAG*. Returns its ename or nil.
+(defun SP:PickHub (hubs / n labels pick)
+  (setq n      0
+        labels (mapcar '(lambda (h / lbl)
+                          (setq lbl (SP:GetAttrib h *SP:HUB-TAG*))
+                          (strcat (itoa (setq n (1+ n))) ". "
+                                  (if (= lbl "") "CONNECTION HUB" lbl)))
+                       hubs)
+        pick   (SP:PickFromList "Connection hub" labels))
+  (if pick (nth (vl-position pick labels) hubs)))
+
+;; ----------------------------------------------------------------------------
 ;; 3B. CONNECT DIALOG: hub outputs on the left, speaker input rows (multi-select)
 ;; on the right. Connect draws lines and reopens the dialog; Done ends. Returns count.
 ;; ----------------------------------------------------------------------------
