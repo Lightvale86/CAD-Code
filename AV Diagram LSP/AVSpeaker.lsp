@@ -260,13 +260,12 @@
 
 ;; ----------------------------------------------------------------------------
 ;; 7. MASTER COMMAND
-;; Connect: pick a hub, choose an output from the dialog, then click speakers.
-;;   Each speaker asks for its input when it shows more than one. Press Enter
-;;   to go back to the dialog for the next output; Cancel there ends the command.
+;; Connect: select the hub and speakers in one window. If more than one hub is selected, a list asks which to use (labeled by EQUIP_TYPE).
+;; The connect dialog then lists the hub's outputs and every selected speaker input. Pick an output, select inputs, press Connect; Done ends the command.
 ;; Redraw: select speakers to redraw their saved connections after moves.
 ;; ----------------------------------------------------------------------------
-(defun C:AVSPEAKER ( / olderr doc space markStarted mode hub outs outName outPort
-                       spk ins inPort ss i ename obj made redrawn)
+(defun C:AVSPEAKER ( / olderr doc space markStarted mode hub hubs spks outs
+                       ss i ename obj name made redrawn)
   (setq olderr *error*
         doc    (vla-get-ActiveDocument (vlax-get-acad-object))
         space  (vla-get-ModelSpace doc))
