@@ -21,7 +21,7 @@
    Quick test: how to check it in AutoCAD
    Then tell me to push it as "Change #, Step #" and wait. Check the commit on GitHub before sending the next step.
 8. Send me code to change from the bottom up when possible so the line numbers stay correct as I make the changes
-9. Do not use reactions on my messages across the board, even in threads
+9. Do not react to my messages
 10. When you list you the changes I am supposed to make you are to follow this formatting
    Change # (the current change number)
    Step 1
