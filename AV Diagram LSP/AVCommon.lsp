@@ -113,6 +113,193 @@
      (list pt1 stubPt cornerPt pt2))))
 
 ;; ----------------------------------------------------------------------------
+;; 3A. BLOCK OUTLINES
+;; Returns the bounding box of every model space block whose effective name
+;; (ALL CAPS) is in names, as ((minX minY) (maxX maxY)) in WCS.
+;; Blocks whose box cannot be read are skipped.
+;; ----------------------------------------------------------------------------
+(defun AP:BlockBoxes (names / ss i obj res minPt maxPt boxes)
+  (if (setq ss (ssget "_X" '((0 . "INSERT") (410 . "Model"))))
+    (progn
+      (setq i 0)
+      (repeat (sslength ss)
+        (setq obj (vlax-ename->vla-object (ssname ss i)))
+        (if (member (strcase (vla-get-EffectiveName obj)) names)
+          (progn
+            (setq res (vl-catch-all-apply 'vla-GetBoundingBox (list obj 'minPt 'maxPt)))
+            (if (not (vl-catch-all-error-p res))
+              (setq minPt (vlax-safearray->list minPt)
+                    maxPt (vlax-safearray->list maxPt)
+                    boxes (cons (list (list (car minPt) (cadr minPt))
+                                      (list (car maxPt) (cadr maxPt)))
+                                boxes)))))
+        (setq i (1+ i)))))
+  boxes)
+
+;; ----------------------------------------------------------------------------
+;; 3B. BOX LOOKUP AND HIT TEST
+;; AP:BoxAt returns the box that holds pt (the port's own block), or nil.
+;; AP:SegHitsBox is T when a horizontal or vertical segment passes through
+;; the inside of a box. Running along an edge does not count.
+;; ----------------------------------------------------------------------------
+(defun AP:BoxAt (pt boxes / hit)
+  (foreach b boxes
+    (if (and (not hit)
+             (<= (- (caar b) 0.01) (car pt) (+ (caadr b) 0.01))
+             (<= (- (cadar b) 0.01) (cadr pt) (+ (cadadr b) 0.01)))
+      (setq hit b)))
+  hit)
+
+(defun AP:SegHitsBox (p q b)
+  (and (< (min (car p) (car q))   (- (caadr b) 1e-6))
+       (> (max (car p) (car q))   (+ (caar b) 1e-6))
+       (< (min (cadr p) (cadr q)) (- (cadadr b) 1e-6))
+       (> (max (cadr p) (cadr q)) (+ (cadar b) 1e-6))))
+
+;; ----------------------------------------------------------------------------
+;; 3C. ROUTE CLEARANCE CHECK
+;; T when no leg of the route passes through a box. The first leg may cross
+;; the source block and the last leg the target block, since the ports sit there.
+;; ----------------------------------------------------------------------------
+(defun AP:RouteClear (pts boxes srcBox dstBox / lastLeg n ok)
+  (setq ok      T
+        n       0
+        lastLeg (- (length pts) 2))
+  (while (and ok (<= n lastLeg))
+    (foreach b boxes
+      (if (and ok
+               (not (and (= n 0) (equal b srcBox)))
+               (not (and (= n lastLeg) (equal b dstBox)))
+               (AP:SegHitsBox (nth n pts) (nth (1+ n) pts) b))
+        (setq ok nil)))
+    (setq n (1+ n)))
+  ok)
+
+;; ----------------------------------------------------------------------------
+;; 3D. ROUTE POINT CLEANUP
+;; Drops repeated points and middle points on a straight run, so the
+;; polyline only keeps its real corners.
+;; ----------------------------------------------------------------------------
+(defun AP:CleanPts (pts / dedup res a b c)
+  (foreach p pts
+    (if (not (and dedup (equal p (car dedup) 1e-6)))
+      (setq dedup (cons p dedup))))
+  (setq dedup (reverse dedup)
+        res   (list (car dedup)))
+  (while (cdr dedup)
+    (setq a (car res)
+          b (cadr dedup)
+          c (caddr dedup))
+    (if (not (and c
+                  (or (and (equal (car a) (car b) 1e-6)
+                           (equal (car b) (car c) 1e-6)
+                           (<= (min (cadr a) (cadr c)) (cadr b) (max (cadr a) (cadr c))))
+                      (and (equal (cadr a) (cadr b) 1e-6)
+                           (equal (cadr b) (cadr c) 1e-6)
+                           (<= (min (car a) (car c)) (car b) (max (car a) (car c)))))))
+      (setq res (cons b res)))
+    (setq dedup (cdr dedup)))
+  (reverse res))
+
+;; ----------------------------------------------------------------------------
+;; 3E. PORT EXIT SIDE AND STUB
+;; AP:PortSide: 1 when the port sits right of its block's center, -1 when
+;; left. A centered port, or one with no box, faces toward towardX.
+;; AP:StubX: X of the stub end, moved out past the port's own block by clr
+;; when the normal stub would stop inside it.
+;; ----------------------------------------------------------------------------
+(defun AP:PortSide (pt box towardX / cx)
+  (if box (setq cx (/ (+ (caar box) (caadr box)) 2.0)))
+  (cond
+    ((and box (> (car pt) (+ cx 1e-6))) 1)
+    ((and box (< (car pt) (- cx 1e-6))) -1)
+    ((>= towardX (car pt)) 1)
+    (T -1)))
+
+(defun AP:StubX (pt box side stubLen clr / x)
+  (setq x (+ (car pt) (* side stubLen)))
+  (cond
+    ((not box) x)
+    ((= side 1) (max x (+ (caadr box) clr)))
+    (T (min x (- (caar box) clr)))))
+
+;; ----------------------------------------------------------------------------
+;; 3F. VERTICAL LEG PUSH
+;; Moves a vertical leg at x (running from ya to yb) past any box it passes
+;; through, clr beyond that box's edge in the side direction. Returns the new X.
+;; ----------------------------------------------------------------------------
+(defun AP:PushX (x ya yb side boxes clr / moved tries)
+  (setq moved T
+        tries 0)
+  (while (and moved (<= tries (length boxes)))
+    (setq moved nil)
+    (foreach b boxes
+      (if (and (not moved)
+               (AP:SegHitsBox (list x ya) (list x yb) b))
+        (setq x     (if (= side 1) (+ (caadr b) clr) (- (caar b) clr))
+              moved T)))
+    (setq tries (1+ tries)))
+  x)
+
+;; ----------------------------------------------------------------------------
+;; 3G. BLOCK-AWARE ROUTE
+;; Same job as AP:ComputeOrthogonalRoute, but keeps every leg out of the
+;; blocks in boxes. Route: source stub, vertical, horizontal lane, vertical,
+;; then into the target. Lanes are tried in order: target height, source
+;; height, then just above or below each block, shortest detour first.
+;; Falls back to AP:ComputeOrthogonalRoute when no clear route is found.
+;; ----------------------------------------------------------------------------
+(defun AP:ComputeClearRoute (pt1 pt2 stubLen boxes / clr z y1 y2 srcBox dstBox
+                                  sSide dSide edges lanes ly sx exList pts route)
+  (setq clr *AP:CLEARANCE*
+        z   (caddr pt1)
+        y1  (cadr pt1)
+        y2  (cadr pt2))
+  (cond
+    ((equal pt1 pt2 1e-6) nil)
+    ((not boxes) (AP:ComputeOrthogonalRoute pt1 pt2 stubLen))
+    (T
+     (setq srcBox (AP:BoxAt pt1 boxes)
+           dstBox (AP:BoxAt pt2 boxes)
+           sSide  (AP:PortSide pt1 srcBox (car pt2))
+           dSide  (AP:PortSide pt2 dstBox (car pt1)))
+     ;; Level ports facing each other: try a straight line first
+     (if (and (equal y1 y2 1e-6)
+              (> (* sSide (- (car pt2) (car pt1))) 0)
+              (> (* dSide (- (car pt1) (car pt2))) 0)
+              (AP:RouteClear (list pt1 pt2) boxes srcBox dstBox))
+       (setq route (list pt1 pt2)))
+     ;; Lane heights just above and below each block, shortest detour first
+     (foreach b boxes
+       (setq edges (cons (- (cadar b) clr) (cons (+ (cadadr b) clr) edges))))
+     (setq lanes (append (list y2 y1)
+                         (vl-sort edges
+                                  '(lambda (e1 e2)
+                                     (< (+ (abs (- e1 y1)) (abs (- e1 y2)))
+                                        (+ (abs (- e2 y1)) (abs (- e2 y2))))))))
+     (while (and (not route) lanes)
+       (setq ly     (car lanes)
+             lanes  (cdr lanes)
+             sx     (AP:PushX (AP:StubX pt1 srcBox sSide stubLen clr)
+                              y1 ly sSide boxes clr)
+             exList (list (AP:PushX (AP:StubX pt2 dstBox dSide stubLen clr)
+                                    y2 ly dSide boxes clr)))
+       ;; At target height, try one shared vertical leg first (the old route shape)
+       (if (and (equal ly y2 1e-6)
+                (> (* dSide (- sx (car pt2))) 0))
+         (setq exList (cons sx exList)))
+       (foreach ex exList
+         (if (not route)
+           (progn
+             (setq pts (AP:CleanPts (list pt1 (list sx y1 z) (list sx ly z)
+                                          (list ex ly z) (list ex y2 z) pt2)))
+             (if (AP:RouteClear pts boxes srcBox dstBox)
+               (setq route pts))))))
+     (if route
+       route
+       (AP:ComputeOrthogonalRoute pt1 pt2 stubLen)))))
+
+;; ----------------------------------------------------------------------------
 ;; 4. ACTIVE-X POLYLINE GENERATOR
 ;; ----------------------------------------------------------------------------
 (defun AP:CreateLWPolyline (space pts layerName / flatPts sa pline)
