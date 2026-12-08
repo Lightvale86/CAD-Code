@@ -251,7 +251,7 @@
 ;; Falls back to AP:ComputeOrthogonalRoute when no clear route is found.
 ;; ----------------------------------------------------------------------------
 (defun AP:ComputeClearRoute (pt1 pt2 stubLen boxes / clr z y1 y2 srcBox dstBox
-                                  sSide dSide edges lanes ly sx exList pts route)
+                                  sSide dSide dEdge edges lanes ly sx exList pts route)
   (setq clr *AP:CLEARANCE*
         z   (caddr pt1)
         y1  (cadr pt1)
