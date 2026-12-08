@@ -211,7 +211,7 @@
 ;; layer and tags it. Any line already on that speaker input is replaced.
 ;; outPort and inPort are (NAME . WCS point). Returns the polyline or nil.
 (defun SP:DrawConnection (space hubEname outPort spkEname inPort
-                          / hubH spkH routePts pline)
+                          / hubH spkH routePts pline lane stub)
   (setq hubH (cdr (assoc 5 (entget hubEname)))
         spkH (cdr (assoc 5 (entget spkEname))))
   (SP:DeleteInputLine spkH (car inPort))
