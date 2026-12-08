@@ -297,8 +297,10 @@
              exList (if dEdge
                       ;; Top or bottom edge port: last leg goes straight up or down into it
                       (list (car pt2))
-                      (list (AP:PushX (AP:StubX pt2 dstBox dSide stubLen clr)
-                                      y2 ly dSide boxes clr))))
+                      (mapcar '(lambda (s)
+                                 (AP:PushX (AP:StubX pt2 dstBox dSide s clr)
+                                           y2 ly dSide boxes clr))
+                              (list *AP:STUB-LEN* 0.0))))
        ;; At target height, try one shared vertical leg first (the old route shape)
        (if (and (not dEdge)
                 (equal ly y2 1e-6)
