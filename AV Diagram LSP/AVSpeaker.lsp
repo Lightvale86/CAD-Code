@@ -223,7 +223,8 @@
   ;; vertical legs sit side by side instead of stacking on one X.
   (setq lane (vl-position (car outPort) (mapcar 'car (SP:HubOutputs hubEname)))
         stub (+ *AP:STUB-LEN* (* (if lane lane 0) *SP:LANE-STEP*)))
-  (if (setq routePts (AP:ComputeOrthogonalRoute (cdr outPort) (cdr inPort) stub))
+    (if (setq routePts (AP:ComputeClearRoute (cdr outPort) (cdr inPort) stub
+                                           (AP:BlockBoxes (append *SP:SPEAKER-NAMES* *AP:HUB-NAMES*))))
     (progn
       (setq pline (AP:CreateLWPolyline space routePts (SP:SpeakerLayer)))
       (regapp *SP:XDATA-APP*)
