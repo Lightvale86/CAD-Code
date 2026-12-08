@@ -278,7 +278,7 @@
        (setq route (list pt1 pt2)))
      ;; Lane heights just above and below each block, shortest detour first
      (foreach b boxes
-       (setq edges (cons (- (cadar b) clr) (cons (+ (cadadr b) clr) edges))))
+       (setq edges (cons (- (cadar b) *AP:LANE-CLR*) (cons (+ (cadadr b) *AP:LANE-CLR*) edges))))
      (setq lanes (append (list y2 y1)
                          (vl-sort edges
                                   '(lambda (e1 e2)
