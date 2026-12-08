@@ -20,6 +20,10 @@
 ;; (e.g. "SPEAKER OUT1", "ANALOG OUT1"). Names are read from the hub itself.
 (setq *SP:OUT-PATTERN* "* OUT#*")
 
+;; Extra stub length (inches) added per hub output, so each output's line
+;; gets its own lane. Output 1 = 12", output 2 = 18", and so on. 0 = old stacked lines.
+(setq *SP:LANE-STEP* 6.0)
+
 ;; Speaker visibility state -> input Point Parameters shown in that state.
 ;; The first item is the state name, the rest are that state's inputs.
 (setq *SP:STATE-INPUTS*
