@@ -60,9 +60,6 @@
     (setq rows '())
     (foreach pair lst
       (setq vals (tc:splitKey (car pair)))
-      (if lenLst
-        (setq vals (append (reverse (cdr (reverse vals)))
-                           (list (tc:round2 (cdr (assoc (car pair) lenLst))))))
       )
       (setq rows (cons (append vals (list (cdr pair))) rows))
     )
@@ -143,8 +140,8 @@
 
           ;; Write the 2 tables on one sheet, side by side with a blank column between them
           (setq xlCol 1)
-          (setq xlCol (xlWriteFlatTable ws xlCol '("Plug Type" "Quantity") stdList nil))
-          (setq xlCol (xlWriteFlatTable ws xlCol '("Plug Type" "Home Run" "Quantity") hrList nil))
+          (setq xlCol (xlWriteFlatTable ws xlCol '("Plug Type" "Quantity") stdList))
+          (setq xlCol (xlWriteFlatTable ws xlCol '("Plug Type" "Home Run" "Quantity") hrList))
           
           ;; Autofit columns, show Excel, release everything
           (vlax-invoke-method (vlax-get-property (vlax-get-property ws 'UsedRange) 'Columns) 'AutoFit)
