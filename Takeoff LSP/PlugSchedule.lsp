@@ -100,3 +100,68 @@
       )
     )
   )
+    ;; Pick container blocks from the dialog, or on screen if "Pick on Screen" was pressed
+  (setq containerNames (tc:pickContainers (tc:getContainerNames '("P")) "Plug Schedule - Container Blocks"))
+  (if (= containerNames 'PICK)
+    (progn
+      (setq containerNames '())
+      (princ "\nSelect specific container blocks to look inside: ")
+      (if (setq ssContainers (ssget '((0 . "INSERT"))))
+        (repeat (setq i (sslength ssContainers))
+          (setq cEnt (ssname ssContainers (setq i (1- i))))
+          (setq cObj (vlax-ename->vla-object cEnt))
+          (setq cName (strcase (vla-get-effectivename cObj)))
+          ;; Only keep P-series plug containers, anything else picked is dropped
+          (if (and (isPlugContainer cName) (not (member cName containerNames)))
+            (setq containerNames (cons cName containerNames))
+          )
+        )
+      )
+    )
+  )
+  
+  (if containerNames
+    (progn
+      (princ "\nScanning selected blocks")
+
+      ;; Triggers the scan for each selected container block
+      (foreach cName containerNames
+        (scan-nested-def cName)
+      )
+      
+      ;; Export to Excel (workbook is left open and unsaved)
+      (setq xlApp (tc:xlStart))
+      (if (null xlApp)
+        (princ "\nExcel could not be started. Export stopped.")
+        (progn
+          (vlax-put-property xlApp 'ScreenUpdating :vlax-false)
+          (setq wbs    (vlax-get-property xlApp 'Workbooks)
+                wb     (vlax-invoke-method wbs 'Add)
+                sheets (vlax-get-property wb 'Worksheets)
+                ws     (vlax-get-property sheets 'Item 1))
+          (vlax-put-property ws 'Name "Plug Schedule")
+
+          ;; Write the 2 tables on one sheet, side by side with a blank column between them
+          (setq xlCol 1)
+          (setq xlCol (xlWriteFlatTable ws xlCol '("Plug Type" "Quantity") stdList nil))
+          (setq xlCol (xlWriteFlatTable ws xlCol '("Plug Type" "Home Run" "Quantity") hrList nil))
+          
+          ;; Autofit columns, show Excel, release everything
+          (vlax-invoke-method (vlax-get-property (vlax-get-property ws 'UsedRange) 'Columns) 'AutoFit)
+          (vlax-invoke-method ws 'Activate)
+          (vlax-put-property xlApp 'ScreenUpdating :vlax-true)
+          (vlax-put-property xlApp 'Visible :vlax-true)
+          (vlax-release-object ws) (vlax-release-object sheets) (vlax-release-object wb) (vlax-release-object wbs) (vlax-release-object xlApp)
+          (setq xlApp nil)
+          (gc)
+          (princ "\nSuccess! Plug Schedule workbook is open in Excel (not saved yet).")
+        )
+      )
+    )
+    (princ "\nNo container blocks selected.")
+  )
+  (princ)
+)
+
+(princ "\nType PlugSchedule to export the plug schedule to Excel.")
+(princ)
