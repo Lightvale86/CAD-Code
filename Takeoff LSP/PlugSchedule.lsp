@@ -33,11 +33,6 @@
     )
   )
   
-  ;; Helper 3: True if a block name is a P-series plug container (P1.0, P10.0, P1.0E etc.)
-  (defun isPlugContainer (name)
-    (wcmatch (strcase name) "P#`.#,P##`.#,P#`.#[NESW],P##`.#[NESW]")
-  )
-  
   ;; Helper 3: Scan a container block definition and process every block inside it
   (defun scan-nested-def (bDefName / bDef obj)
     (setq bDef (vl-catch-all-apply 'vla-item (list blocksDef bDefName)))
