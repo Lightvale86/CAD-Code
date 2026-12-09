@@ -13,7 +13,7 @@
 5. Do not generate any code until I ask for it.
 6. Only provide the full code if I ask for it.
 7. If I ask for an adjustment, send one step at a time in this format:
-   Change # (the next number after my latest commit to that same .lsp file; a new .lsp file starts at Change 1)
+   Change # (check the file's commit history on GitHub, commit messages like "Change 7, Steps 1-3"; next change = last Change # + 1, not Change 1. A new .lsp file starts at Change 1)
    Step # (on its own line)
    Where it goes: the section name/number and the exact line numbers it starts and ends on, and whether to insert after a line or replace lines
    The code in a code block
