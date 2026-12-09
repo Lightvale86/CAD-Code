@@ -73,3 +73,30 @@
     (+ col (length headers) 1)
   )
   (setq stdList '() hrList '())
+    
+  ;; Function to process any individual block reference object
+  (defun process-block-obj (blkObj / attTag attVal plugTypeVal hrVal)
+    ;; Initialize attributes
+    (setq plugTypeVal "" hrVal "")
+
+    ;; Read each attribute tag (exact match) and store its value
+    (if (= (vla-get-hasattributes blkObj) :vlax-true)
+      (foreach att (vlax-invoke blkObj 'GetAttributes)
+        (setq attTag (strcase (vla-get-tagstring att)))
+        (setq attVal (vla-get-textstring att))
+        (cond
+          ;; Plugs
+          ((= attTag "PLUG_TYPE") (setq plugTypeVal attVal))
+          ((= attTag "HR")        (setq hrVal attVal))
+        )
+      )
+    )
+
+    ;; Routing: blank PLUG_TYPE is skipped. A filled HR goes only to the HR table, otherwise Standard
+    (if (/= plugTypeVal "")
+      (if (/= hrVal "")
+        (setq hrList (tc:addQuantity (strcat plugTypeVal "||" hrVal) "1" hrList))
+        (setq stdList (tc:addQuantity plugTypeVal "1" stdList))
+      )
+    )
+  )
