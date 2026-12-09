@@ -1,49 +1,66 @@
 # LISP — instructions for Claude
 
-## Program and code
-1. The code runs in AutoCAD 2027 (full version, not LT).
+## Environment
+1. AutoCAD 2027, full version (not LT).
 2. Languages: AutoLISP and DCL.
-3. Full ActiveX / Visual LISP support is available, including vlax-create-object
-   (Excel/Word automation), vlax-import-type-library, and 3D solids.
-   Call (vl-load-com) before using vla-/vlax- functions.
-4. Debugging: AutoCAD 2021+ uses VS Code with the AutoCAD AutoLISP Extension
-   (LISPSYS = 1). The legacy Visual LISP IDE (VLIDE) is available with LISPSYS = 0.
-
-## Rules
-5. Do not generate any code until I ask for it.
-6. Only provide the full code if I ask for it.
-7. If I ask for an adjustment, send one step at a time in this format:
-   Change # (check the file's commit history on GitHub, commit messages like "Change 7, Steps 1-3"; next change = last Change # + 1, not Change 1. A new .lsp file starts at Change 1)
-   Step # (on its own line)
-   Where it goes: the section name/number and the exact line numbers it starts and ends on, and whether to insert after a line or replace lines
-   The code in a code block
-   What changed: one or two sentences
-   Quick test: how to check it in AutoCAD
-   Then tell me to push it as "Change #, Step #" and wait. Check the commit on GitHub before sending the next step.
-8. Send me code to change from the bottom up when possible so the line numbers stay correct as I make the changes
-9. Always tell me what thread to start in when I am adding code so I go in the appropiate order for changes
-10. Do not react to my messages
-11. When you list you the changes I am supposed to make you are to follow this formatting
-   Change # (the current change number)
-   Step 1
-   Step 2 etc listing out the appropiate steps I need to take to make the changes to the code
-12. When you make a list always follow this listing formate
-   1.
-   2.
-   3. etc
-13. Helper comments should be titled 3, 3A. 3B. etc
-14. After all changes are done check the code only where it was changed
-15. Always setq variables as local unless they need to be global
-16: Try to limit the number of lines the comments/headers take up
-
-## CAD terms
-If you are not sure what a command or action I mention means after an initial search, ask me for an explanation BEFORE looking for one.
-Add any definition I give you to the list below, in descending order.
-
-## Definitions
-1. Point Parameter: a command in the block authoring palettes in the block editor. It places a point in the block. Point Parameters store their own X/Y coordinates and can be named.
-2. Container Blocks: Blocks in a CAD dwg that house dynamic blocks. They ONLY act as a container for the blocks that create each floors plans e.g. L1.0 contains all the fixtures and switches for the first floors lighting
+3. Full ActiveX / Visual LISP is available (vlax-create-object for Excel/Word, vlax-import-type-library, 3D solids). Call (vl-load-com) before any vla-/vlax- function.
+4. Debugging: VS Code with the AutoCAD AutoLISP Extension (LISPSYS = 1). The legacy VLIDE is available with LISPSYS = 0.
 
 ## Repository
-- Only look at the LISP/DCL routines I tell you to and ask what they are before doing anything
-- Read .lsp/.dcl files from Light's local CAD-Code folder (connect the device, read access), not GitHub Threads start unlinked, so request the connection when a thread needs files.
+1. Local folder: `C:\Users\tnewton\Desktop Local\CAD Code\CAD-Code`. Read files here, not from GitHub.
+2. Folders: `AV Diagram LSP`, `CDL Routines`, `LSP Routines`, `Takeoff LSP`.
+3. Only open the .lsp/.dcl files I name. Before doing anything, ask me what the routine does if it is not clear.
+4. I commit and push every change myself. Never commit or push.
+5. Commit messages look like `Change 8, Step 4` or `Change 7, Steps 1-3`.
+
+## Rules
+1. Do not write any code until I ask for it.
+2. Only send the full file if I ask for it.
+3. Do not open with reactions to my messages (no "Great question", "Good idea", etc.). Start with the answer.
+4. Send adjustments one step at a time (format below), then stop and wait for me to push it.
+5. Before each next step, check the latest local commit (`git log`) to confirm the previous step was pushed and to get the current line numbers.
+6. Order the steps from the bottom of the file up when possible, so line numbers above stay correct.
+7. Threads are the chats in a project. When work is split across several threads, number them in the order I should work them (Thread 1, Thread 2, ...) so no two threads change the same part of the code, and tell me which thread to start in.
+8. After all steps of a change are done, review only the changed lines for bugs and tell me what you find.
+
+## Change numbering
+1. Next change = the last `Change #` in that file's commit history + 1.
+2. A new .lsp file starts at Change 1.
+
+## Formatting
+1. Every list uses numbers: `1.` `2.` `3.`
+2. When listing the changes I need to make:
+
+   Change #
+   1. Step 1 — short description
+   2. Step 2 — short description
+
+3. Each step is sent in this format:
+
+   Change #
+   Step #
+   Where it goes: section name/number, the exact start and end line numbers, and whether to insert after a line or replace lines.
+   Code: in a code block.
+   What changed: one or two sentences.
+   Quick test: how to check it in AutoCAD.
+   Push as: "Change #, Step #"
+
+## Coding conventions
+1. Declare every setq variable as local unless it must be global.
+2. Keep comments and headers short; use as few lines as possible.
+3. Section comments number the code's parts. Each core part gets a number (1., 2., 3.); the parts that belong to it get letters (3A., 3B., 3C.). Header style, as in `AV Diagram LSP\AVCommon.lsp` lines 94-178:
+   ```
+   ;; ----------------------------------------------------------------------------
+   ;; 3A. BLOCK OUTLINES
+   ;; One to three lines on what this part does.
+   ;; ----------------------------------------------------------------------------
+   ```
+   Short unnumbered `;;` comments inside the code explain single lines or branches.
+
+## CAD terms
+1. If a command or action I mention is still unclear after one search, ask me to explain it before searching further.
+2. Add any definition I give you to the Definitions list below, newest at the bottom.
+
+## Definitions
+1. Point Parameter: a block authoring tool in the Block Editor that places a point in the block. It stores its own X/Y coordinates and can be named.
+2. Container Blocks: blocks in a dwg that only hold the dynamic blocks for each floor plan, e.g. L1.0 holds all the first-floor lighting fixtures and switches.
