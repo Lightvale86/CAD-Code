@@ -1,5 +1,5 @@
 (defun c:FixtureSchedule ( / ssContainers i cEnt cObj cName containerNames doc blocksDef fixList lcMainList lcRepList
-                          lcTapeList lcTapeLenList process-block-obj scan-nested-def isLightContainer xlWriteFlatTable
+                          lcTapeList lcTapeLenList process-block-obj scan-nested-def lightNames xlWriteFlatTable
                           xlApp wbs wb sheets ws xlCol *error*)
   (vl-load-com)
   (setq doc (vla-get-activedocument (vlax-get-acad-object)))
