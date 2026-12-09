@@ -276,7 +276,8 @@
 
   ;; Selection & Recursive Scan
   ;; Pick container blocks from the dialog, or on screen if "Pick on Screen" was pressed
-  (setq containerNames (tc:pickContainers (tc:getContainerNames '("L" "P" "LV")) "Master Takeoff - Container Blocks"))
+  (setq masterNames (tc:getContainerNames '("L" "P" "LV")))
+  (setq containerNames (tc:pickContainers masterNames "Master Takeoff - Container Blocks"))
   (if (= containerNames 'PICK)
     (progn
       (setq containerNames '())
@@ -286,7 +287,9 @@
           (setq cEnt (ssname ssContainers (setq i (1- i))))
           (setq cObj (vlax-ename->vla-object cEnt))
           (setq cName (strcase (vla-get-effectivename cObj)))
-          (if (not (member cName containerNames)) (setq containerNames (cons cName containerNames)))
+          ;; Keep only blocks in the container list (same list as the dialog)
+          (if (and (member cName masterNames) (not (member cName containerNames)))
+            (setq containerNames (cons cName containerNames)))
         )
       )
     )
