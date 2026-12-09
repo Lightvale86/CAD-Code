@@ -143,7 +143,7 @@
   (if pick (nth (vl-position pick labels) hubs)))
 
 ;; ----------------------------------------------------------------------------
-;; 3B. CONNECT DIALOG: hub outputs on the left, speaker input rows (multi-select)
+;; 3B. CONNECT DIALOG: hub outputs on the left, speaker input rows (single select)
 ;; on the right. Connect draws lines and reopens the dialog; Done ends. Returns count.
 ;; ----------------------------------------------------------------------------
 (defun SP:ConnectDialog (space hub outs spks / rows hubH dclFile f dcl res
@@ -160,7 +160,7 @@
           "sp_conn : dialog { label = \"Connect speakers\";"
           "  : row {"
           "    : list_box { key = \"outs\"; label = \"Hub output\"; width = 24; height = 16; }"
-          "    : list_box { key = \"rows\"; label = \"Speaker inputs\"; width = 50; height = 16; multiple_select = true; }"
+          "    : list_box { key = \"rows\"; label = \"Speaker inputs\"; width = 50; height = 16; }"
           "  }"
           "  : row { alignment = centered; fixed_width = true;"
           "    : button { key = \"conn\"; label = \"Connect\"; is_default = true; width = 12; }"
