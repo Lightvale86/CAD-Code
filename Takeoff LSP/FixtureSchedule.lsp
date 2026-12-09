@@ -38,7 +38,8 @@
     (wcmatch (strcase name) "L#`.#,L##`.#,L#`.#[NESW],L##`.#[NESW]")
   )
   
-  ;; Helper 3: Scan a container block definition and process every block inside it  (defun scan-nested-def (bDefName / bDef obj)
+  ;; Helper 3: Scan a container block definition and process every block inside it
+  (defun scan-nested-def (bDefName / bDef obj)
     (setq bDef (vl-catch-all-apply 'vla-item (list blocksDef bDefName)))
     (if (and (not (vl-catch-all-error-p bDef))
              (= (vla-get-IsXref bDef) :vlax-false))
