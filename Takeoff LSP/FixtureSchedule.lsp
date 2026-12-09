@@ -38,8 +38,7 @@
     (wcmatch (strcase name) "L#`.#,L##`.#,L#`.#[NESW],L##`.#[NESW]")
   )
   
-  ;; Helper 3A: Scan a container block definition and process every block inside it
-  (defun scan-nested-def (bDefName / bDef obj)
+  ;; Helper 3: Scan a container block definition and process every block inside it  (defun scan-nested-def (bDefName / bDef obj)
     (setq bDef (vl-catch-all-apply 'vla-item (list blocksDef bDefName)))
     (if (and (not (vl-catch-all-error-p bDef))
              (= (vla-get-IsXref bDef) :vlax-false))
@@ -51,7 +50,7 @@
     )
   )
 
-  ;; Helper 3B: Write one table starting at column col (bold header in row 1, data rows in found order from row 2)
+  ;; Helper 3A: Write one table starting at column col (bold header in row 1, data rows in found order from row 2)
   ;;   The lists are built newest first, so consing them back puts the rows in found order.
   ;;   lenLst = nil for most tables. For tape light it holds each row's total length in feet,
   ;;   which fills the empty Length slot (second to last column) as a number.
