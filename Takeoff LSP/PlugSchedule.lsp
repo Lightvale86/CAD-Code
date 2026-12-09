@@ -53,20 +53,16 @@
 
   ;; Helper 3B: Write one table starting at column col (bold header in row 1, data rows in found order from row 2)
   ;;   The lists are built newest first, so consing them back puts the rows in found order.
-  ;;   lenLst = nil for most tables. For tape light it holds each row's total length in feet,
-  ;;   which fills the empty Length slot (second to last column) as a number.
   ;;   Returns the column the next table starts on (one blank column after this table).
-  (defun xlWriteFlatTable (ws col headers lst lenLst / rows vals numCols)
+  (defun xlWriteFlatTable (ws col headers lst / rows vals)
     (setq rows '())
     (foreach pair lst
       (setq vals (tc:splitKey (car pair)))
-      )
       (setq rows (cons (append vals (list (cdr pair))) rows))
     )
-    (setq numCols (if lenLst (list (1- (length headers)) (length headers)) (list (length headers))))
     (tc:xlWriteBlock ws 1 col (list headers) nil)
     (tc:xlStyleRow ws 1 col (+ col (length headers) -1) nil)
-    (tc:xlWriteBlock ws 2 col rows numCols)
+    (tc:xlWriteBlock ws 2 col rows (list (length headers)))
     (+ col (length headers) 1)
   )
   (setq stdList '() hrList '())
