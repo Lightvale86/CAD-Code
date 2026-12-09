@@ -51,7 +51,7 @@
     )
   )
 
-  ;; Helper 3B: Write one table starting at column col (bold header in row 1, data rows in found order from row 2)
+  ;; Helper 3A: Write one table starting at column col (bold header in row 1, data rows in found order from row 2)
   ;;   The lists are built newest first, so consing them back puts the rows in found order.
   ;;   Returns the column the next table starts on (one blank column after this table).
   (defun xlWriteFlatTable (ws col headers lst / rows vals)
