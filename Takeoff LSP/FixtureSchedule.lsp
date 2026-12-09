@@ -164,7 +164,8 @@
   )
 
   ;; Pick container blocks from the dialog, or on screen if "Pick on Screen" was pressed
-  (setq containerNames (tc:pickContainers (tc:getContainerNames '("L")) "Fixture Schedule - Container Blocks"))
+  (setq lightNames (tc:getContainerNames '("L")))
+  (setq containerNames (tc:pickContainers lightNames "Fixture Schedule - Container Blocks"))
   (if (= containerNames 'PICK)
     (progn
       (setq containerNames '())
