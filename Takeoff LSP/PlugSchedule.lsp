@@ -105,8 +105,8 @@
           (setq cEnt (ssname ssContainers (setq i (1- i))))
           (setq cObj (vlax-ename->vla-object cEnt))
           (setq cName (strcase (vla-get-effectivename cObj)))
-          ;; Only keep P-series plug containers, anything else picked is dropped
-          (if (and (isPlugContainer cName) (not (member cName containerNames)))
+          ;; Only keep names in plugNames (same list as the dialog), anything else picked is dropped
+          (if (and (member cName plugNames) (not (member cName containerNames)))
             (setq containerNames (cons cName containerNames))
           )
         )
