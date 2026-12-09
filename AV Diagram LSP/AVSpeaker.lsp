@@ -267,6 +267,22 @@
                           (SP:GetAssignments ename)))
   (SP:SetAssignments ename (append lst (list (list hubHandle outName inName)))))
 
+;; 5C. Frees a hub output before it is connected. Any other input on the
+;; windowed speakers saved on the same hub output loses it, and its line is deleted.
+(defun SP:ReleaseOutput (spks hubHandle outName keepSpk keepIn / all keep)
+  (foreach s spks
+    (setq all  (SP:GetAssignments s)
+          keep (vl-remove-if
+                 '(lambda (a) (and (= (car a) hubHandle) (= (cadr a) outName)
+                                   (not (and (equal s keepSpk) (= (caddr a) keepIn)))))
+                 all))
+    (if (/= (length keep) (length all))
+      (progn
+        (foreach a all
+          (if (not (member a keep))
+            (SP:DeleteInputLine (cdr (assoc 5 (entget s))) (caddr a))))
+        (SP:SetAssignments s keep)))))
+
 ;; ----------------------------------------------------------------------------
 ;; 6. HUB-TO-SPEAKER LINES
 ;; Speaker lines are tagged under *SP:XDATA-APP*, not *AP:XDATA-APP*, so an
