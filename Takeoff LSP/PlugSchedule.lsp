@@ -1,5 +1,5 @@
 (defun c:PlugSchedule ( / ssContainers i cEnt cObj cName containerNames doc blocksDef stdList hrList
-                         process-block-obj scan-nested-def isPlugContainer xlWriteFlatTable
+                         process-block-obj scan-nested-def plugNames xlWriteFlatTable
                          xlApp wbs wb sheets ws xlCol *error*)
   (vl-load-com)
   (setq doc (vla-get-activedocument (vlax-get-acad-object)))
