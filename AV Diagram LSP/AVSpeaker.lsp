@@ -188,6 +188,7 @@
                (foreach idx (read (strcat "(" rowSel ")"))
                  (setq row    (nth idx rows)
                        inPort (assoc (cadr row) (SP:SpeakerInputs (car row))))
+                 (if inPort (SP:ReleaseOutput spks hubH (car outPort) (car row) (car inPort)))
                  (if (and inPort (SP:DrawConnection space hub outPort (car row) inPort))
                    (progn
                      (SP:AddAssignment (car row) hubH (car outPort) (car inPort))
