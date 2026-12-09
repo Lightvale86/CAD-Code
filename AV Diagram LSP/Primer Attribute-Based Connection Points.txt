@@ -8,13 +8,13 @@ Connection points can come from attributes as well as point parameters. Only AP:
 4.  Existing AV blocks keep working, because point parameters are still read.
 Block prep in the Block Editor
 Each port is one attribute: the tag names the port, the position is the connection point, the value is the label shown.
-1.  Tag convention: prefix P_ and use _ for spaces. P_CAT6_OUT becomes "CAT6 OUT"; P_PORT_5 becomes "PORT 5". The prefix keeps NAME, MODEL, IN and OUT from being read as ports.
+1.  Tag convention: prefix P_ and use _ for spaces. P_CAT6_OUT becomes "CAT6 OUT"; P_PORT_5 becomes "PORT 5". The prefix keeps EQUIP_DESIG, MODEL, IN and OUT from being read as ports.
 2.  Justification: set it so the alignment point sits exactly where the line should land, e.g. Middle Right on a port at the block's right edge.
 3.  Lock position = Yes, so a grip-move on one insert can't shift a connection point.
 4.  Not Constant. Constant attributes are not returned by GetAttributes.
 5.  Ports with no visible label (AV blocks): set Invisible = Yes. The position is still readable.
 6.  Visibility states: add each port attribute to the states where that port exists. Include port attributes in any Move/Stretch action selection set that should carry them.
-7.  Network switch: P_PORT_1 ... P_PORT_48, plus NAME and MODEL. The routine writes the device label into each port's value.
+7.  Network switch: P_PORT_1 ... P_PORT_48, plus EQUIP_DESIG and MODEL. The routine writes the device label into each port's value.
 Code change in AVCommon.lsp
 One change of about 4 steps, ordered bottom-up so line numbers above stay valid. Line numbers are from the current AVCommon.lsp.
 1.  Step 1, line 92 (return): append the attribute ports to blockParams before (reverse blockParams). If a port name exists as both a point and an attribute, keep the attribute.

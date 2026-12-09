@@ -61,6 +61,11 @@
 1. If a command or action I mention is still unclear after one search, ask me to explain it before searching further.
 2. Add any definition I give you to the Definitions list below, newest at the bottom.
 
+## Terminology
+- "ROOM CONNECTION BLOCK(s)" = rooms
+- "CONNECTION HUB BLOCK(s)" = hub / connection hub
+- "SPEAKERS BLOCK(s)" = speakers / speaker
+
 ## Definitions
 1. Point Parameter: a block authoring tool in the Block Editor that places a point in the block. It stores its own X/Y coordinates and can be named.
 2. Container Blocks: blocks in a dwg that only hold the dynamic blocks for each floor plan, e.g. L1.0 holds all the first-floor lighting fixtures and switches.
