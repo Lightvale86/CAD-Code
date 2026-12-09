@@ -2,7 +2,7 @@
 ;; MAIN COMMAND: MasterTakeoff
 ;; =========================================================
 (defun c:MasterTakeoff ( / fixList fixLenList lcMainList lcRepList lcTapeList lcTapeLenList lcKeypadList swList plugStdList plugHrList lvList
-                           process-block-obj ssContainers i cEnt cObj cName containerNames doc
+                           process-block-obj ssContainers i cEnt cObj cName containerNames masterNames doc
                            blocksDef scan-nested-def maxRows idx hrTokens rowItem
                            xlApp wbs wb sheets ws wsList rows
                            addCount addLength getGroupedRows buildTableRows xlWriteRoomTable
