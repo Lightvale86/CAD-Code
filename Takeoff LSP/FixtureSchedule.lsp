@@ -33,11 +33,6 @@
     )
   )
   
-  ;; Helper 3: True if a block name is an L-series lighting container (L1.0, L10.0, L1.0E etc.)
-  (defun isLightContainer (name)
-    (wcmatch (strcase name) "L#`.#,L##`.#,L#`.#[NESW],L##`.#[NESW]")
-  )
-  
   ;; Helper 3: Scan a container block definition and process every block inside it
   (defun scan-nested-def (bDefName / bDef obj)
     (setq bDef (vl-catch-all-apply 'vla-item (list blocksDef bDefName)))
