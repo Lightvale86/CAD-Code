@@ -175,8 +175,8 @@
           (setq cEnt (ssname ssContainers (setq i (1- i))))
           (setq cObj (vlax-ename->vla-object cEnt))
           (setq cName (strcase (vla-get-effectivename cObj)))
-          ;; Only keep L-series lighting containers, anything else picked is dropped
-          (if (and (isLightContainer cName) (not (member cName containerNames)))
+          ;; Only keep containers in the dialog's list (TakeoffCommon 3H), anything else picked is dropped
+          (if (and (member cName lightNames) (not (member cName containerNames)))
             (setq containerNames (cons cName containerNames))
           )
         )
