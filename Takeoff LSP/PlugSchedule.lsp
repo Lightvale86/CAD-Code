@@ -38,7 +38,7 @@
     (wcmatch (strcase name) "P#`.#,P##`.#,P#`.#[NESW],P##`.#[NESW]")
   )
   
-  ;; Helper 3A: Scan a container block definition and process every block inside it
+  ;; Helper 3: Scan a container block definition and process every block inside it
   (defun scan-nested-def (bDefName / bDef obj)
     (setq bDef (vl-catch-all-apply 'vla-item (list blocksDef bDefName)))
     (if (and (not (vl-catch-all-error-p bDef))
