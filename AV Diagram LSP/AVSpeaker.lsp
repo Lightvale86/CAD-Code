@@ -123,13 +123,23 @@
       (setq rows (cons (list (cdr p) (car in)) rows))))
   (reverse rows))
 
+;; Returns the row's saved (hubHandle output input), or nil.
+(defun SP:RowAssign (row)
+  (vl-some '(lambda (x) (if (= (caddr x) (cadr row)) x))
+           (SP:GetAssignments (car row))))
+
 ;; Row text, e.g. "Room 1 : LEFT SPEAKER IN   [SPEAKER OUT1]".
-(defun SP:RowLabel (row / room a)
+;; Adds " - SHARED" when the same hub output is saved on another row.
+(defun SP:RowLabel (row rows / room a b n)
   (setq room (SP:GetAttrib (car row) *SP:ROOM-TAG*)
-        a    (vl-some '(lambda (x) (if (= (caddr x) (cadr row)) x))
-                      (SP:GetAssignments (car row))))
+        a    (SP:RowAssign row)
+        n    0)
+  (if a
+    (foreach r rows
+      (if (and (setq b (SP:RowAssign r)) (= (car b) (car a)) (= (cadr b) (cadr a)))
+        (setq n (1+ n)))))
   (strcat (if (= room "") "(no room)" room) " : " (cadr row)
-          (if a (strcat "   [" (cadr a) "]") "")))
+          (if a (strcat "   [" (cadr a) (if (> n 1) " - SHARED" "") "]") "")))
 
 ;; Asks which hub to use, listed by *SP:HUB-TAG*. Returns its ename or nil.
 (defun SP:PickHub (hubs / n labels pick)
@@ -174,7 +184,7 @@
         (if (and (> dcl 0) (new_dialog "sp_conn" dcl))
           (progn
             (start_list "outs") (mapcar 'add_list (mapcar 'car outs)) (end_list)
-            (start_list "rows") (mapcar 'add_list (mapcar 'SP:RowLabel rows)) (end_list)
+            (start_list "rows") (mapcar 'add_list (mapcar '(lambda (r) (SP:RowLabel r rows)) rows)) (end_list)
             (set_tile "outs" outSel)
             (setq rowSel "")
             (action_tile "conn" "(setq outSel (get_tile \"outs\") rowSel (get_tile \"rows\")) (done_dialog 2)")
@@ -193,7 +203,7 @@
                    (progn
                      (SP:AddAssignment (car row) hubH (car outPort) (car inPort))
                      (setq made (1+ made)))
-                   (princ (strcat "\nCould not route a line to " (SP:RowLabel row) ".")))))))
+                   (princ (strcat "\nCould not route a line to " (SP:RowLabel row rows) ".")))))))
           (setq res 0)))
       (if (> dcl 0) (unload_dialog dcl))
       (vl-file-delete dclFile)))
