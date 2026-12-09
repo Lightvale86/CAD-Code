@@ -93,8 +93,9 @@
       )
     )
   )
-    ;; Pick container blocks from the dialog, or on screen if "Pick on Screen" was pressed
-  (setq containerNames (tc:pickContainers (tc:getContainerNames '("P")) "Plug Schedule - Container Blocks"))
+  ;; Pick container blocks from the dialog, or on screen if "Pick on Screen" was pressed plugNames also filters Pick on Screen, so the name pattern lives only in TakeoffCommon 3H
+  (setq plugNames (tc:getContainerNames '("P")))
+  (setq containerNames (tc:pickContainers plugNames "Plug Schedule - Container Blocks"))
   (if (= containerNames 'PICK)
     (progn
       (setq containerNames '())
