@@ -1,6 +1,6 @@
 ;; =========================================================
 ;; TakeoffCommon.lsp
-;;   Shared helpers for MasterTakeoff.lsp and FixtureSchedule.lsp.
+;;   Shared helpers for MasterTakeoff.lsp, FixtureSchedule.lsp and PlugTakeoff.lsp.
 ;;   Every name starts with tc: so nothing else can overwrite it.
 ;;   Load this file before running either command.
 ;; =========================================================
