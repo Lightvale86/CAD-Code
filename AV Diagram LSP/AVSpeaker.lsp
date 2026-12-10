@@ -17,7 +17,7 @@
 
 ;; Hub ports whose names match this pattern count as outputs
 ;; (e.g. "SPEAKER OUT 1", "ANALOG OUT 1"). Names are read from the hub itself.
-(setq *SP:OUT-PATTERN* "* OUT#*")
+(setq *SP:OUT-PATTERN* "* OUT #*")
 
 ;; Extra stub length (inches) added per hub output, so each output's line
 ;; gets its own lane. Output 1 = 12", output 2 = 18", and so on. 0 = old stacked lines.
