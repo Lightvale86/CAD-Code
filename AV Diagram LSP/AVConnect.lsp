@@ -102,16 +102,16 @@
 ;; ----------------------------------------------------------------------------
 ;; 3C. HUB PAIRING
 ;; The last (rightmost) block in each row connects each "TYPE OUT" port to the
-;; nearest free "TYPE IN#" input on any selected hub (e.g. "ANALOG OUT" to
-;; "ANALOG IN2"). Rows run top to bottom. Each hub fills its inputs in number
+;; nearest free "TYPE IN #" input on any selected hub (e.g. "ANALOG OUT" to
+;; "ANALOG IN 2"). Rows run top to bottom. Each hub fills its inputs in number
 ;; order. Returns (connected skipped).
 ;; ----------------------------------------------------------------------------
-;; Returns the lowest-numbered free "TYPE IN#" port on a hub, or nil.
+;; Returns the lowest-numbered free "TYPE IN #" port on a hub, or nil.
 ;; used = list of (hub handle . port name) already connected this run.
 (defun AP:HubFirstFree (hub sigType used / pre free)
   (setq pre (strcat sigType " IN"))
   (foreach port (caddr hub)
-    (if (and (wcmatch (car port) (strcat pre "#*"))
+    (if (and (wcmatch (car port) (strcat pre " #*"))
              (not (member (cons (cadddr hub) (car port)) used)))
       (setq free (cons port free))))
   (car (vl-sort free
