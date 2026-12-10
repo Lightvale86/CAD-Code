@@ -34,21 +34,12 @@
     (getvar "CLAYER")))
 
 ;; ----------------------------------------------------------------------------
-;; 2. SINGLE-PASS PROPERTY EXTRACTION & CACHING
-;; Scans one dynamic block, transforming local X/Y parameter
-;; coordinates into WCS points (accounting for scale, mirroring, and rotation).
+;; 2. PORT EXTRACTION
+;; Reads one block's P_ attributes as ports at their WCS positions.
 ;; Returns that block's (NAME . WCS point) list.
 ;; ----------------------------------------------------------------------------
-(defun AP:BuildBlockCache (ename / obj d ip n a sx sy rawProps 
-                              pName pVal baseName existing 
-                              wcsPt blockParams allowed px py)
-  (setq obj      (vlax-ename->vla-object ename)
-        d        (entget ename)
-        ip       (cdr (assoc 10 d))
-        n        (cdr (assoc 210 d))
-        a        (cdr (assoc 50 d))
-        sx       (cdr (assoc 41 d))
-        sy       (cdr (assoc 42 d)))
+(defun AP:BuildBlockCache (ename / obj att tag ad pt ports allowed)
+  (setq obj (vlax-ename->vla-object ename))
   
   ;; P_ tags are ports (P_ANALOG_IN_1 -> "ANALOG IN 1"); IN/OUT tags (from the
   ;; block property table) list the ports to keep. No IN/OUT = keep all ports.
