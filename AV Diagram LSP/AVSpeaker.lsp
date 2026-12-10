@@ -141,13 +141,15 @@
   (strcat (if (= room "") "(no room)" room) " : " (cadr row)
           (if a (strcat "   [" (cadr a) (if (> n 1) " - SHARED" "") "]") "")))
 
-;; Asks which hub to use, listed by *SP:HUB-TAG*. Returns its ename or nil.
+;; Asks which hub to use, listed by *SP:HUB-TAG* (block name if blank). Returns its ename or nil.
 (defun SP:PickHub (hubs / n labels pick)
   (setq n      0
         labels (mapcar '(lambda (h / lbl)
                           (setq lbl (SP:GetAttrib h *SP:HUB-TAG*))
                           (strcat (itoa (setq n (1+ n))) ". "
-                                  (if (= lbl "") "CONNECTION HUB" lbl)))
+                                  (if (= lbl "")
+                                    (strcase (vla-get-EffectiveName (vlax-ename->vla-object h)))
+                                    lbl)))
                        hubs)
         pick   (SP:PickFromList "Connection hub" labels))
   (if pick (nth (vl-position pick labels) hubs)))
