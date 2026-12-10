@@ -429,7 +429,7 @@
         (setq i (+ i 2)))
       (vla-endundomark doc)
       (if hubmiss
-        (princ "\nCONNECTION HUB is not defined in this drawing. Hubs were skipped."))
+        (princ (strcat "\n" hubnm " is not defined in this drawing. Hubs were skipped.")))
       (if spkmiss
         (princ "\nSPEAKERS is not defined in this drawing. Speakers were skipped."))
       (princ (strcat "\nBlock grid created: " (itoa cols) " column(s) x "
