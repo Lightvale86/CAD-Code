@@ -61,6 +61,7 @@
     (setq ports (vl-remove-if-not '(lambda (r) (member (car r) allowed)) ports)))
 
   (reverse ports))
+
 ;; ----------------------------------------------------------------------------
 ;; 3. GEOMETRY ROUTING ENGINE
 ;; Calculates horizontal exit stub and 90-degree orthogonal turn coordinates.
