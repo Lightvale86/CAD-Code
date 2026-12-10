@@ -42,15 +42,14 @@
   (repeat (sslength ss)
     (setq ename (ssname ss i)
           obj   (vlax-ename->vla-object ename))
-    (if (= :vlax-true (vla-get-IsDynamicBlock obj))
-      (progn
-        (setq d     (entget ename)
-              ip    (trans (cdr (assoc 10 d)) (cdr (assoc 210 d)) 0)
-              isHub (if (member (strcase (vla-get-EffectiveName obj)) *AP:HUB-NAMES*) T)
-              items (cons (list (car ip) (cadr ip) (AP:BuildBlockCache ename)
-                                (cdr (assoc 5 d)) isHub)
-                          items))))
-    (setq i (1+ i)))
+    ;; Hubs are static blocks, so let them through by name
+    (setq isHub (if (member (strcase (vla-get-EffectiveName obj)) *AP:HUB-NAMES*) T))
+    (if (or isHub (= :vlax-true (vla-get-IsDynamicBlock obj)))
+      (setq d     (entget ename)
+            ip    (trans (cdr (assoc 10 d)) (cdr (assoc 210 d)) 0)
+            items (cons (list (car ip) (cadr ip) (AP:BuildBlockCache ename)
+                              (cdr (assoc 5 d)) isHub)
+                        items)))    (setq i (1+ i)))
   (reverse items))
 
 ;; Groups items into rows by insertion Y (within tol of the row's top block),
