@@ -350,7 +350,8 @@
   (if ok
     (progn
       (setq doc     (vla-get-activedocument (vlax-get-acad-object))
-            hubok   (tblsearch "BLOCK" "CONNECTION HUB")
+            hubnm   (car *AP:HUB-NAMES*)   ; hub model; the DCL choice will set this later
+            hubok   (tblsearch "BLOCK" hubnm)
             hubmiss nil
             hubx    nil
             spkmiss nil
