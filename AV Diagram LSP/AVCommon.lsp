@@ -50,24 +50,6 @@
         sx       (cdr (assoc 41 d))
         sy       (cdr (assoc 42 d)))
   
-  ;; Gather all X/Y dynamic property values into a temporary alist.
-  (foreach p (vlax-invoke obj 'GetDynamicBlockProperties)
-    (setq pName (strcase (vla-get-PropertyName p))
-          pVal  (vlax-get p 'Value))
-    (cond
-      ((wcmatch pName "* X")
-       (setq baseName (substr pName 1 (- (strlen pName) 2)))
-       (setq existing (assoc baseName rawProps))
-       (if existing
-         (setq rawProps (subst (cons baseName (list pVal (caddr existing))) existing rawProps))
-         (setq rawProps (cons (cons baseName (list pVal nil)) rawProps))))
-      ((wcmatch pName "* Y")
-       (setq baseName (substr pName 1 (- (strlen pName) 2)))
-       (setq existing (assoc baseName rawProps))
-       (if existing
-         (setq rawProps (subst (cons baseName (list (cadr existing) pVal)) existing rawProps))
-         (setq rawProps (cons (cons baseName (list nil pVal)) rawProps))))))
-  
   ;; P_ tags are ports (P_ANALOG_IN_1 -> "ANALOG IN 1"); IN/OUT tags (from the
   ;; block property table) list the ports to keep. No IN/OUT = keep all ports.
   (if (= :vlax-true (vla-get-HasAttributes obj))
