@@ -16,7 +16,7 @@
 (setq *SP:SPEAKER-NAMES* '("SPEAKERS"))
 
 ;; Hub ports whose names match this pattern count as outputs
-;; (e.g. "SPEAKER OUT1", "ANALOG OUT1"). Names are read from the hub itself.
+;; (e.g. "SPEAKER OUT 1", "ANALOG OUT 1"). Names are read from the hub itself.
 (setq *SP:OUT-PATTERN* "* OUT#*")
 
 ;; Extra stub length (inches) added per hub output, so each output's line
@@ -128,7 +128,7 @@
   (vl-some '(lambda (x) (if (= (caddr x) (cadr row)) x))
            (SP:GetAssignments (car row))))
 
-;; Row text, e.g. "Room 1 : LEFT SPEAKER IN   [SPEAKER OUT1]".
+;; Row text, e.g. "Room 1 : LEFT SPEAKER IN   [SPEAKER OUT 1]".
 ;; Adds " - SHARED" when the same hub output is saved on another row.
 (defun SP:RowLabel (row rows / room a b n)
   (setq room (SP:GetAttrib (car row) *SP:ROOM-TAG*)
@@ -245,7 +245,7 @@
 ;; Each speaker remembers which hub outputs feed it, as xdata under
 ;; *SP:XDATA-APP*. Each assignment is three 1000 strings:
 ;;   hub handle, hub output name, speaker input name
-;; e.g. "2A4F" "SPEAKER OUT1" "LEFT SPEAKER IN"
+;; e.g. "2A4F" "SPEAKER OUT 1" "LEFT SPEAKER IN"
 ;; ----------------------------------------------------------------------------
 (setq *SP:XDATA-APP* "AVSPEAKER") ; Xdata application name for speaker assignments
 
