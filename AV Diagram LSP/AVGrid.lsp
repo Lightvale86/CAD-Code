@@ -20,10 +20,12 @@
   (set_tile key (itoa sel))
 )
 
-;; Lowest Y of any ROOM CONNECTIONS, CONNECTION HUB or SPEAKERS in the current space (nil if none)
+;; Lowest Y of any ROOM CONNECTIONS, hub (*AP:HUB-NAMES*) or SPEAKERS in the current space (nil if none)
 (defun BG:LowestY (/ ss n obj nm y low)
   (setq ss (ssget "_X" (list '(0 . "INSERT")
-                             '(2 . "ROOM CONNECTIONS,CONNECTION HUB,SPEAKERS,`*U*")
+                             (cons 2 (apply 'strcat
+                                            (cons "ROOM CONNECTIONS,SPEAKERS,`*U*"
+                                                  (mapcar '(lambda (h) (strcat "," h)) *AP:HUB-NAMES*))))
                              (cons 410 (getvar "CTAB"))))
         n  0)
   (if ss
@@ -31,7 +33,7 @@
       (setq obj (vlax-ename->vla-object (ssname ss n))
             nm  (strcase (vla-get-effectivename obj))
             n   (1+ n))
-      (if (member nm '("ROOM CONNECTIONS" "CONNECTION HUB" "SPEAKERS"))
+      (if (member nm (append '("ROOM CONNECTIONS" "SPEAKERS") *AP:HUB-NAMES*))
         (progn
           (setq y (cadr (vlax-get obj 'InsertionPoint)))
           (if (or (null low) (< y low))
