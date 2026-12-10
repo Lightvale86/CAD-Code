@@ -64,7 +64,7 @@
 
 (defun c:AVGRID (/ inspt cols rows i j k xsp ysp names order vals acc
                       dclFile fileId dclId dclResult newent pt ok
-                      doc hubok hubmiss hc hubs hnames lowy
+                      doc hubnm hubok hubmiss hc hubs hnames lowy
                       hubx spkok spkmiss sx r
                       spk spknames sv c)
 
