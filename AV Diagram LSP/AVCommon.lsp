@@ -68,15 +68,24 @@
          (setq rawProps (subst (cons baseName (list (cadr existing) pVal)) existing rawProps))
          (setq rawProps (cons (cons baseName (list nil pVal)) rawProps))))))
   
-  ;; Keep only the ports named by the block's IN and OUT attributes
-  ;; (set by the block property table for the current row).
-  ;; Blocks without IN/OUT attributes keep all of their ports.
+  ;; P_ tags are ports (P_ANALOG_IN_1 -> "ANALOG IN 1"); IN/OUT tags (from the
+  ;; block property table) list the ports to keep. No IN/OUT = keep all ports.
   (if (= :vlax-true (vla-get-HasAttributes obj))
     (foreach att (vlax-invoke obj 'GetAttributes)
-      (if (member (strcase (vla-get-TagString att)) '("IN" "OUT"))
-        (setq allowed (cons (strcase (vla-get-TextString att)) allowed)))))
+      (setq tag (strcase (vla-get-TagString att)))
+      (cond
+        ((wcmatch tag "P_*")
+         (setq ad (entget (vlax-vla-object->ename att))
+               ;; Left/baseline uses the insertion point; other justifications use the alignment point
+               pt (cdr (assoc (if (and (member (cdr (assoc 72 ad)) '(nil 0))
+                                       (member (cdr (assoc 74 ad)) '(nil 0))) 10 11) ad))
+               ports (cons (cons (vl-string-translate "_" " " (substr tag 3))
+                                 (trans pt (cdr (assoc 210 ad)) 0))
+                           ports)))
+        ((member tag '("IN" "OUT"))
+         (setq allowed (cons (strcase (vla-get-TextString att)) allowed))))))
   (if allowed
-    (setq rawProps (vl-remove-if-not '(lambda (r) (member (car r) allowed)) rawProps)))
+    (setq ports (vl-remove-if-not '(lambda (r) (member (car r) allowed)) ports)))
 
   (reverse ports))
 ;; ----------------------------------------------------------------------------
