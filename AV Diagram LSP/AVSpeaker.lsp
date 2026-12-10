@@ -211,13 +211,23 @@
 
 ;; ----------------------------------------------------------------------------
 ;; 4A. HUB OUTPUTS
-;; Returns the hub's output ports as (NAME . WCS point), sorted by name.
+;; Returns the hub's output ports as (NAME . WCS point), sorted by type, then number.
 ;; Outputs are any ports matching *SP:OUT-PATTERN*, read from the hub itself.
 ;; ----------------------------------------------------------------------------
+;; Sort key: "SPEAKER OUT 10" -> ("SPEAKER" 10).
+(defun SP:OutKey (name / pos)
+  (if (setq pos (vl-string-search " OUT " name))
+    (list (substr name 1 pos) (atoi (substr name (+ pos 6))))
+    (list name 0)))
+
 (defun SP:HubOutputs (ename)
   (vl-sort (vl-remove-if-not '(lambda (p) (wcmatch (car p) *SP:OUT-PATTERN*))
                              (AP:BuildBlockCache ename))
-           '(lambda (a b) (< (car a) (car b)))))
+           '(lambda (a b / ka kb)
+              (setq ka (SP:OutKey (car a)) kb (SP:OutKey (car b)))
+              (if (= (car ka) (car kb))
+                (< (cadr ka) (cadr kb))
+                (< (car ka) (car kb))))))
 
 ;; ----------------------------------------------------------------------------
 ;; 4B. SPEAKER INPUTS
