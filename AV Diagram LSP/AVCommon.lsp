@@ -78,19 +78,7 @@
   (if allowed
     (setq rawProps (vl-remove-if-not '(lambda (r) (member (car r) allowed)) rawProps)))
 
-  ;; Convert complete X/Y pairs into transformed WCS coordinates
-  (foreach item rawProps
-    (if (and (cadr item) (caddr item))
-      (progn
-        (setq px (* (cadr item) sx)
-              py (* (caddr item) sy)
-              wcsPt (trans (list (+ (car ip) (- (* px (cos a)) (* py (sin a))))
-                                 (+ (cadr ip) (+ (* px (sin a)) (* py (cos a))))
-                                 (caddr ip))
-                           n 0))
-        (setq blockParams (cons (cons (car item) wcsPt) blockParams)))))
-  (reverse blockParams))
-
+  (reverse ports))
 ;; ----------------------------------------------------------------------------
 ;; 3. GEOMETRY ROUTING ENGINE
 ;; Calculates horizontal exit stub and 90-degree orthogonal turn coordinates.
