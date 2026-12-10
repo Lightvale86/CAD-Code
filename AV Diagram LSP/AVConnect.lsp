@@ -30,10 +30,10 @@
   (setq keys (mapcar '(lambda (x) (nth idx x)) items))
   (mapcar '(lambda (n) (nth n items)) (vl-sort-i keys pred)))
 
-;; Builds one item per dynamic block: (insX insY ports handle isHub)
+;; Builds one item per dynamic or hub block: (insX insY ports handle isHub)
 ;; ports = that block's (NAME . WCS point) list, built with the existing cache
 ;; function one block at a time. Blocks without ports stay in the list so they
-;; still count as a neighbor.
+;; still count as a neighbor. Other static blocks are skipped.
 ;; handle = the block's entity handle (DXF 5). Handles stay the same between
 ;; sessions, so they are used to tag the lines that connect blocks.
 ;; isHub = T when the block's effective name is in *AP:HUB-NAMES*, else nil.
