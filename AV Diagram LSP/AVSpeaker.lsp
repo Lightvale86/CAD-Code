@@ -1,7 +1,7 @@
 ;;; ============================================================================
 ;;; AVSpeaker.lsp
 ;;; Command: AVSPEAKER
-;;; Connects CONNECTION HUB outputs to SPEAKER blocks.
+;;; Connects hub outputs to SPEAKER blocks.
 ;;; Connect: window the hub and speakers, then connect outputs to speaker inputs in one dialog.
 ;;; Redraw: rebuilds saved connections on selected speakers after moves.
 ;;; Needs AVCommon.lsp loaded: it reuses that file's settings, block reading,
@@ -23,7 +23,7 @@
 ;; gets its own lane. Output 1 = 12", output 2 = 18", and so on. 0 = old stacked lines.
 (setq *SP:LANE-STEP* 6.0)
 
-;; Speaker visibility state -> input Point Parameters shown in that state.
+;; Speaker visibility state -> input ports shown in that state.
 ;; The first item is the state name, the rest are that state's inputs.
 (setq *SP:STATE-INPUTS*
   '(
@@ -298,7 +298,7 @@
 ;; 6. HUB-TO-SPEAKER LINES
 ;; Speaker lines are tagged under *SP:XDATA-APP*, not *AP:XDATA-APP*, so an
 ;; AVCONNECT run that includes the hub never deletes them. Same tag layout:
-;;   1000 = rule name (e.g. "SPEAKER OUT1>LEFT SPEAKER IN")
+;;   1000 = rule name (e.g. "SPEAKER OUT 1>LEFT SPEAKER IN")
 ;;   1000 = hub handle
 ;;   1000 = speaker handle
 ;; ----------------------------------------------------------------------------
