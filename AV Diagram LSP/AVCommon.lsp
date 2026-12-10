@@ -8,7 +8,7 @@
 
 ;; Block names (effective name, ALL CAPS) that count as multi-input hubs.
 ;; Hubs are kept out of rows; each row's last block connects to the nearest one.
-(setq *AP:HUB-NAMES* '("CONNECTION HUB"))
+(setq *AP:HUB-NAMES* '("SAVANT SIPA125SM-10"))
 
 ;; Signal type -> layer. The type is the start of the port name
 ;; ("CAT6 OUT" -> "CAT6"). Types not listed here, or layers missing from
