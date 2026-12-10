@@ -379,14 +379,14 @@
           (setq k (1+ k)
                 j (1+ j)))
 
-        ;; 2C. CONNECTION HUB at its column, shifted 12" right so the gap
+        ;; 2C. Hub block (hubnm) at its column, shifted 12" right so the gap
         ;;     to the last ROOM CONNECTIONS block is 4'-0" (hub is wider).
         ;;     Each row's hub X is saved in hubx for the speakers (nil = no hub)
         (if (/= hc -1)
           (progn
             (setq hubx (append hubx (list (+ (car inspt) (* hc xsp) 12.0))))
             (if hubok
-              (BG:InsertBlk "CONNECTION HUB"
+              (BG:InsertBlk hubnm
                             (list (last hubx)
                                   (- (cadr inspt) (* i ysp))
                                   (caddr inspt)))
