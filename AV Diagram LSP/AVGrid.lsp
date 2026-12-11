@@ -66,9 +66,9 @@
                       hubx spkok spkmiss sx r
                       spk spknames sv c)
 
-  ;; Fixed settings (INSUNITS 1 = inches): 8'-0" across, 4'-6" down
-  (setq xsp 96.0
-        ysp 54.0
+  ;; Fixed settings (INSUNITS 1 = inches): 3'-6" across, 2'-1" down
+  (setq xsp 42.0
+        ysp 25.0
         names '("ORIGIN" "HDMI IN" "OPTICAL IN" "CAT6 IN")
         spknames '("SPEAKER IN" "SUB IN" "LEFT/RIGHT IN" "LEFT/RIGHT/SUB IN")
         ok T)
@@ -339,12 +339,11 @@
           (setq k (1+ k)
                 j (1+ j)))
 
-        ;; 2C. Hub block (hubnm) at its column, shifted 12" right so the gap
-        ;;     to the last ROOM CONNECTIONS block is 4'-0" (hub is wider).
-        ;;     Each row's hub X is saved in hubx for the speakers (nil = no hub)
+        ;; 2C. Hub block (hubnm) at its column, shifted 21" right so the gap
+        ;;     to the last ROOMS block is 1'-0" (hub is wider).
         (if (/= hc -1)
           (progn
-            (setq hubx (append hubx (list (+ (car inspt) (* hc xsp) 12.0))))
+            (setq hubx (append hubx (list (+ (car inspt) (* hc xsp) 21.0))))
             (if hubok
               (BG:InsertBlk hubnm
                             (list (last hubx)
@@ -366,13 +365,13 @@
         (if sx
           (if spkok
             (progn
-              ;; 2F. Top row level with the pair's first row, bottom row 4'-6" lower.
-              ;;     Speakers at 10'-0" and 20'-0" right of the farthest-right hub in the pair
-              ;;     (4'-0" gap between columns so routed lines have room to drop between them)
+              ;; 2F. Top row level with the pair's first row, bottom row 2'-1" lower.
+              ;;     Speakers at 9'-0" and 17'-0" right of the farthest-right hub (centers):
+              ;;     4'-0" hub-to-speaker gap fits 6 stub lanes, 4'-0" between columns
               (setq r 0)
               (repeat 2
                 (setq c 0)
-                (foreach dx '(120.0 240.0)
+                (foreach dx '(108.0 204.0)
                   ;; 2G. Spot choice from Dialog 3: 0 = Empty (skip), 1-4 = SPEAKER COMBOS state
                   (setq sv (nth (+ (* 2 i) (* 2 r) c) spk))
                   (if (and sv (> sv 0))
