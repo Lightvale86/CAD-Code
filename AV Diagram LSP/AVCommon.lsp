@@ -350,14 +350,14 @@
 
 ;; Deletes every polyline tagged under app whose string list makes testFn
 ;; return non-nil. Locked-layer lines are skipped. Returns the number deleted.
-(defun AP:DeleteTagged (app testFn / xdSS xdI xdE xdN)
+(defun AP:DeleteTagged (xdApp xdTest / xdSS xdI xdE xdN)
   (setq xdN 0)
-  (if (setq xdSS (ssget "_X" (list '(0 . "LWPOLYLINE") (list -3 (list app)))))
+  (if (setq xdSS (ssget "_X" (list '(0 . "LWPOLYLINE") (list -3 (list xdApp)))))
     (progn
       (setq xdI 0)
       (repeat (sslength xdSS)
         (setq xdE (ssname xdSS xdI))
-        (if (and (apply testFn (list (AP:GetXdataStrings xdE app)))
+        (if (and (apply xdTest (list (AP:GetXdataStrings xdE xdApp)))
                  (not (vl-catch-all-error-p
                         (vl-catch-all-apply 'vla-Delete
                           (list (vlax-ename->vla-object xdE))))))
