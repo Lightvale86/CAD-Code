@@ -46,11 +46,7 @@
 ;; Returns T when they are ready, otherwise prints a message and returns nil.
 ;; ----------------------------------------------------------------------------
 (defun SP:CommonLoaded ()
-  (and AP:BuildBlockCache AP:CreateLWPolyline AP:BlockBoxes AP:ComputeClearRoute
-       AP:PutXdata AP:GetXdataStrings AP:DeleteTagged
-       AP:EffName AP:IsBlockNamed AP:Handle AP:LiveEnt AP:LayerOrCurrent
-       SP:SpeakerLayer *AP:HUB-NAMES* *AP:STUB-LEN*))
-
+  *AP:COMMON-LOADED*)
 (defun SP:CheckCommon (/ path)
   (if (and (not (SP:CommonLoaded))
            (setq path (findfile "AVCommon.lsp")))
@@ -364,26 +360,15 @@
 ;; ----------------------------------------------------------------------------
 (defun C:AVSPEAKER ( / olderr doc space markStarted mode hub hubs spks outs
                        ss i ename name made redrawn)
-  (setq olderr *error*
-        doc    (vla-get-ActiveDocument (vlax-get-acad-object))
-        space  (vla-get-ModelSpace doc))
-
-  (setq *error*
-         (lambda (msg)
-           (if markStarted (vla-EndUndoMark doc))
-           (setq *error* olderr)
-           (if (not (member msg '("Function cancelled" "quit / exit abort")))
-             (princ (strcat "\nAVSPEAKER Error: " msg)))
-           (princ)))
-
+  (setq doc   (vla-get-ActiveDocument (vlax-get-acad-object))
+        space (vla-get-ModelSpace doc))
   (if (SP:CheckCommon)
     (progn
       (initget "Connect Redraw")
       (setq mode (cond ((getkword "\nAVSPEAKER [Connect/Redraw] <Connect>: ")) ("Connect")))
-      (vla-StartUndoMark doc)
-      (setq markStarted T)
-
+      (AP:StartCmd "AVSPEAKER")
       (if (= mode "Redraw")
+
 ;; Redraw saved connections on the selected speakers
         (progn
           (setq redrawn 0)
@@ -427,5 +412,4 @@
       (vla-EndUndoMark doc)
       (setq markStarted nil)))
 
-  (setq *error* olderr)
   (princ))
