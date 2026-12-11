@@ -1,4 +1,4 @@
-;;; AVGRID - grid of ROOM CONNECTIONS-style blocks with a per-block IN/OUT choice
+;;; AVGRID - grid of ROOMS blocks with a per-block IN/OUT choice
 ;;; Row numbers used by the block property table: 0=ORIGIN 1=HDMI IN 2=OPTICAL IN 3=CAT6 IN
 ;;; Needs AVCommon.lsp loaded (hub names and AP: block helpers).
 
@@ -81,11 +81,11 @@
       (princ "\nINSUNITS must be set to 1 (inches) to use this command.")
       (setq ok nil)))
 
-   ;; ---- 1. Check for ROOM CONNECTIONS and find the start point ----
+   ;; ---- 1. Check for ROOMS and find the start point ----
   (if ok
-    (if (not (tblsearch "BLOCK" "ROOM CONNECTIONS"))
+    (if (not (tblsearch "BLOCK" "ROOMS"))
       (progn
-        (princ "\nROOM CONNECTIONS is not defined in this drawing.")
+        (princ "\nROOMS is not defined in this drawing.")
         (setq ok nil))
       (progn
         ;; Start at 0,0, or one row below the lowest existing grid block
@@ -327,13 +327,13 @@
                        (T (- hc 2))))         ; other rows start at Replace Block 1
         (setq j 0)
         (repeat cols
-          ;; 2B. ROOM CONNECTIONS only before the hub column (later spots stay blank)
+          ;; 2B. ROOMS only before the hub column (later spots stay blank)
           (if (or (= hc -1) (< j hc))
             (progn
               (setq pt (list (+ (car inspt) (* j xsp))
                              (- (cadr inspt) (* i ysp))
                              (caddr inspt))
-                    newent (BG:InsertBlk "ROOM CONNECTIONS" pt))
+                    newent (BG:InsertBlk "ROOMS" pt))
               (if newent
                 (BG:SetDynProp newent "IN/OUT" (nth k vals)))))
           (setq k (1+ k)
@@ -341,6 +341,7 @@
 
         ;; 2C. Hub block (hubnm) at its column, shifted 21" right so the gap
         ;;     to the last ROOMS block is 1'-0" (hub is wider).
+        ;;     Each row's hub X is saved in hubx for the speakers (nil = no hub)
         (if (/= hc -1)
           (progn
             (setq hubx (append hubx (list (+ (car inspt) (* hc xsp) 21.0))))
