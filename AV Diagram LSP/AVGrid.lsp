@@ -332,9 +332,9 @@
       (AP:StartCmd "AVGRID")
 
       (foreach grp groups
-        ;; 2A. Group top: 4 rows (8'-4") below the last group's top, clearing that 7'-0" hub
+        ;; 2A. Group top: 4 rows plus 2'-0" (10'-4") below the last group's top, leaving 3'-4" under that 7'-0" hub
         (setq hc (caddr grp)
-              gy (- (cadr inspt) (* g 4 ysp))
+              gy (- (cadr inspt) (* g (+ (* 4 ysp) 24.0)))
               r  0)
         ;; 2B. ROOMS rows of this group, only before the hub column (later spots stay blank)
         (repeat (cadr grp)
@@ -352,15 +352,13 @@
             (setq j (1+ j)))
           (setq r (1+ r)))
 
-        ;; 2C. Hub (hubnm) level with the group's first row, shifted 21" right so the gap
-        ;;     to the last ROOMS block is 1'-0" (hub is wider)
+        ;; 2C. Hub (hubnm) level with the group's first row, shifted 21" right so the gap to the last ROOMS block is 1'-0" (hub is wider)
         (setq sx (+ (car inspt) (* hc xsp) 21.0))
         (if hubok
           (BG:InsertBlk hubnm (list sx gy (caddr inspt)))
           (setq hubmiss T))
 
-        ;; 2D. SPEAKER 2x2 (max 4 per hub), top row level with the group's first row.
-        ;;     Speakers at 9'-0" and 17'-0" right of the hub (centers):
+        ;; 2D. SPEAKER 2x2 (max 4 per hub), top row level with the group's first row. Speakers at 9'-0" and 17'-0" right of the hub (centers):
         ;;     4'-0" hub-to-speaker gap fits 6 stub lanes, 4'-0" between columns
         (if spkok
           (progn
