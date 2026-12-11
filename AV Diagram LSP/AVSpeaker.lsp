@@ -42,17 +42,14 @@
 
 ;; ----------------------------------------------------------------------------
 ;; 2. AVCOMMON CHECK
-;; This file uses settings and helpers from AVCommon.lsp. If they are not
-;; loaded, tries to load AVCommon.lsp from the support file search path.
-;; Returns T when they are ready, otherwise prints a message and returns nil.
+;; If AVCommon.lsp is not loaded (*AP:COMMON-LOADED* is nil), loads it from the
+;; support file search path. Returns T when ready, otherwise prints a message and returns nil.
 ;; ----------------------------------------------------------------------------
-(defun SP:CommonLoaded ()
-  *AP:COMMON-LOADED*)
 (defun SP:CheckCommon (/ path)
-  (if (and (not (SP:CommonLoaded))
+  (if (and (not *AP:COMMON-LOADED*)
            (setq path (findfile "AVCommon.lsp")))
     (load path nil))
-  (if (SP:CommonLoaded)
+  (if *AP:COMMON-LOADED*
     T
     (progn
       (princ "\nAVSPEAKER needs AVCommon.lsp. Load it with APPLOAD and try again.")
@@ -123,14 +120,14 @@
            (SP:GetAssignments (car row))))
 
 ;; Row text, e.g. "Room 1 : LEFT SPEAKER IN   [SPEAKER OUT 1]".
-;; Adds " - SHARED" when the same hub output is saved on another row.
-(defun SP:RowLabel (row rows / room a b n)
+;; a = this row's saved assignment. asgs = every row's assignment, read once by
+;; the caller. Adds " - SHARED" when the same hub output is saved on another row.
+(defun SP:RowLabel (row a asgs / room n)
   (setq room (SP:GetAttrib (car row) *SP:ROOM-TAG*)
-        a    (SP:RowAssign row)
         n    0)
   (if a
-    (foreach r rows
-      (if (and (setq b (SP:RowAssign r)) (= (car b) (car a)) (= (cadr b) (cadr a)))
+    (foreach b asgs
+      (if (and b (= (car b) (car a)) (= (cadr b) (cadr a)))
         (setq n (1+ n)))))
   (strcat (if (= room "") "(no room)" room) " : " (cadr row)
           (if a (strcat "   [" (cadr a) (if (> n 1) " - SHARED" "") "]") "")))
@@ -152,10 +149,11 @@
 ;; 3B. CONNECT DIALOG: hub outputs on the left, speaker input rows (single select)
 ;; on the right. Connect draws lines and reopens the dialog; Done ends. Returns count.
 ;; ----------------------------------------------------------------------------
-(defun SP:ConnectDialog (space hub outs spks / rows hubH dcl res
+(defun SP:ConnectDialog (space hub outs spks / rows hubH dcl res boxes asgs
                          outSel rowSel outPort row inPort made)
-  (setq rows (SP:BuildRows spks)
-        hubH (AP:Handle hub)
+  (setq rows  (SP:BuildRows spks)
+        hubH  (AP:Handle hub)
+        boxes (AP:BlockBoxes (append *SP:SPEAKER-NAMES* *AP:HUB-NAMES*))
         outSel "0" made 0 res 2)
   (if (null rows)
     (princ "\nNo inputs found on the selected speakers' visibility states.")
@@ -176,7 +174,8 @@
         (if (and dcl (new_dialog "sp_conn" (car dcl)))
           (progn
             (start_list "outs") (mapcar 'add_list (mapcar 'car outs)) (end_list)
-            (start_list "rows") (mapcar 'add_list (mapcar '(lambda (r) (SP:RowLabel r rows)) rows)) (end_list)
+            (setq asgs (mapcar 'SP:RowAssign rows))
+            (start_list "rows") (mapcar 'add_list (mapcar '(lambda (r a) (SP:RowLabel r a asgs)) rows asgs)) (end_list)
             (set_tile "outs" outSel)
             (setq rowSel "")
             (action_tile "conn" "(setq outSel (get_tile \"outs\") rowSel (get_tile \"rows\")) (done_dialog 2)")
@@ -191,11 +190,11 @@
                  (setq row    (nth idx rows)
                        inPort (assoc (cadr row) (SP:SpeakerInputs (car row))))
                  (if inPort (SP:ReleaseOutput spks hubH (car outPort) (car row) (car inPort)))
-                 (if (and inPort (SP:DrawConnection space hub outPort (car row) inPort))
+                 (if (and inPort (SP:DrawConnection space hub outPort (car row) inPort (atoi outSel) boxes))
                    (progn
                      (SP:AddAssignment (car row) hubH (car outPort) (car inPort))
                      (setq made (1+ made)))
-                   (princ (strcat "\nCould not route a line to " (SP:RowLabel row rows) ".")))))))
+                   (princ (strcat "\nCould not route a line to " (SP:RowLabel row (SP:RowAssign row) asgs) ".")))))))
           (setq res 0)))
       (AP:FreeTempDcl dcl)))
   made)
@@ -306,18 +305,16 @@
 
 ;; 6A. Draws one line from a hub output to a speaker input on the speaker
 ;; layer and tags it. Any line already on that speaker input is replaced.
-;; outPort and inPort are (NAME . WCS point). Returns the polyline or nil.
-(defun SP:DrawConnection (space hubEname outPort spkEname inPort
-                          / hubH spkH routePts pline lane stub)
+;; outPort and inPort are (NAME . WCS point). lane = the output's position on the
+;; hub (0 = first). boxes = block outlines from AP:BlockBoxes, read once by the caller.
+(defun SP:DrawConnection (space hubEname outPort spkEname inPort lane boxes
+                          / hubH spkH routePts pline stub)
   (setq hubH (AP:Handle hubEname)
-        spkH (AP:Handle spkEname))
-  (SP:DeleteInputLine spkH (car inPort))
-  ;; Lane spacing: each hub output gets its own stub length so the
-  ;; vertical legs sit side by side instead of stacking on one X.
-  (setq lane (vl-position (car outPort) (mapcar 'car (SP:HubOutputs hubEname)))
+        spkH (AP:Handle spkEname)
+        ;; Each output gets its own stub length so vertical legs sit side by side.
         stub (+ *AP:STUB-LEN* (* (if lane lane 0) *SP:LANE-STEP*)))
-  (if (setq routePts (AP:ComputeClearRoute (cdr outPort) (cdr inPort) stub
-                                           (AP:BlockBoxes (append *SP:SPEAKER-NAMES* *AP:HUB-NAMES*))))
+  (SP:DeleteInputLine spkH (car inPort))
+  (if (setq routePts (AP:ComputeClearRoute (cdr outPort) (cdr inPort) stub boxes))
     (progn
       (setq pline (AP:CreateLWPolyline space routePts (SP:SpeakerLayer)))
       (AP:PutXdata (vlax-vla-object->ename pline) *SP:XDATA-APP*
@@ -328,16 +325,18 @@
 ;; An assignment is dropped, and its old line deleted, when its hub is gone or
 ;; its hub output or speaker input no longer exists (such as after a
 ;; visibility state change). Returns the number of lines drawn.
-(defun SP:RedrawSpeaker (space spkEname / spkH ins hubE outPort inPort keep count)
+(defun SP:RedrawSpeaker (space spkEname boxes / spkH ins hubE outs outPort inPort keep count)
   (setq spkH  (AP:Handle spkEname)
         ins   (SP:SpeakerInputs spkEname)
         count 0)
   (foreach a (SP:GetAssignments spkEname)
     (if (and (setq hubE (AP:LiveEnt (car a)))
-             (setq outPort (assoc (cadr a) (SP:HubOutputs hubE)))
+             (setq outs    (SP:HubOutputs hubE)
+                   outPort (assoc (cadr a) outs))
              (setq inPort  (assoc (caddr a) ins)))
       (progn
-        (if (SP:DrawConnection space hubE outPort spkEname inPort)
+        (if (SP:DrawConnection space hubE outPort spkEname inPort
+                               (vl-position outPort outs) boxes)
           (setq count (1+ count)))
         (setq keep (cons a keep)))
       (SP:DeleteInputLine spkH (caddr a))))
@@ -363,7 +362,8 @@
 
 ;; Redraw saved connections on the selected speakers
         (progn
-          (setq redrawn 0)
+          (setq redrawn 0
+                boxes   (AP:BlockBoxes (append *SP:SPEAKER-NAMES* *AP:HUB-NAMES*)))
           (princ "\nSelect speakers to redraw: ")
           (if (setq ss (ssget '((0 . "INSERT"))))
             (progn
@@ -371,7 +371,7 @@
               (repeat (sslength ss)
                 (setq ename (ssname ss i))
                 (if (AP:IsBlockNamed ename *SP:SPEAKER-NAMES*)
-                  (setq redrawn (+ redrawn (SP:RedrawSpeaker space ename))))
+                  (setq redrawn (+ redrawn (SP:RedrawSpeaker space ename boxes))))
                 (setq i (1+ i)))))
           (princ (strcat "\nRedrew " (itoa redrawn) " speaker connection(s).")))
 
