@@ -316,23 +316,13 @@
 ;; ----------------------------------------------------------------------------
 ;; Deletes the line already feeding one input on a speaker.
 ;; Lines on locked layers are skipped.
-(defun SP:DeleteInputLine (spkHandle inName / tagged i ename xd vals rule pos)
-  (if (setq tagged (ssget "_X" (list '(0 . "LWPOLYLINE")
-                                     (list -3 (list *SP:XDATA-APP*)))))
-    (progn
-      (setq i 0)
-      (repeat (sslength tagged)
-        (setq ename (ssname tagged i)
-              xd    (cdr (assoc *SP:XDATA-APP*
-                                (cdr (assoc -3 (entget ename (list *SP:XDATA-APP*))))))
-              vals  (mapcar 'cdr (vl-remove-if-not '(lambda (g) (= (car g) 1000)) xd))
-              rule  (car vals))
-        (if (and rule
-                 (= (caddr vals) spkHandle)
-                 (setq pos (vl-string-position (ascii ">") rule))
-                 (= (substr rule (+ pos 2)) inName))
-          (vl-catch-all-apply 'vla-Delete (list (vlax-ename->vla-object ename))))
-        (setq i (1+ i))))))
+(defun SP:DeleteInputLine (spkHandle inName)
+  (AP:DeleteTagged *SP:XDATA-APP*
+                   '(lambda (vals / pos) ; vals = (rule hub speaker)
+                      (and (car vals)
+                           (= (caddr vals) spkHandle)
+                           (setq pos (vl-string-position (ascii ">") (car vals)))
+                           (= (substr (car vals) (+ pos 2)) inName)))))
 
 ;; 6A. Draws one line from a hub output to a speaker input on the speaker
 ;; layer and tags it. Any line already on that speaker input is replaced.
