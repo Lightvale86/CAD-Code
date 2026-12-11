@@ -364,8 +364,7 @@
    ;; ---- 2. Place the blocks, set IN/OUT, and add hubs ----
   (if ok
     (progn
-      (setq doc     (vla-get-activedocument (vlax-get-acad-object))
-            hubnm   (car *AP:HUB-NAMES*)   ; hub model; the DCL choice will set this later
+      (setq hubnm   (car *AP:HUB-NAMES*)   ; hub model; the DCL choice will set this later
             hubok   (tblsearch "BLOCK" hubnm)
             hubmiss nil
             hubx    nil
