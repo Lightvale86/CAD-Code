@@ -310,87 +310,66 @@
                   (princ "\nCommand cancelled.")
                   (setq ok nil)))))))))
   
-   ;; ---- 2. Place the blocks, set IN/OUT, and add hubs ----
+   ;; ---- 2. Place each hub group: ROOMS rows, hub, then a 2x2 of SPEAKER spots ----
   (if ok
     (progn
       (setq hubnm   (car *AP:HUB-NAMES*)   ; hub model; the DCL choice will set this later
             hubok   (tblsearch "BLOCK" hubnm)
+            spkok   (tblsearch "BLOCK" "SPEAKER")
             hubmiss nil
-            hubx    nil
             spkmiss nil
-            i 0
-            k 0)
+            g       0)
       (AP:StartCmd "AVGRID")
 
-      (repeat rows
-        ;; 2A. Hub column for this row: -1 = none, cols = right of the last block
-        (setq hc (nth i hubs)
-              hc (cond ((= hc 0) -1)
-                       ((= hc 1) cols)
-                       ((= i 0) (1- hc))      ; row 1 list starts at Replace Block 2
-                       (T (- hc 2))))         ; other rows start at Replace Block 1
-        (setq j 0)
-        (repeat cols
-          ;; 2B. ROOMS only before the hub column (later spots stay blank)
-          (if (or (= hc -1) (< j hc))
-            (progn
-              (setq pt (list (+ (car inspt) (* j xsp))
-                             (- (cadr inspt) (* i ysp))
-                             (caddr inspt))
-                    newent (BG:InsertBlk "ROOMS" pt))
-              (if newent
-                (BG:SetDynProp newent "IN/OUT" (nth k vals)))))
-          (setq k (1+ k)
-                j (1+ j)))
+      (foreach grp groups
+        ;; 2A. Group top: 4 rows (8'-4") below the last group's top, clearing that 7'-0" hub
+        (setq hc (caddr grp)
+              gy (- (cadr inspt) (* g 4 ysp))
+              r  0)
+        ;; 2B. ROOMS rows of this group, only before the hub column (later spots stay blank)
+        (repeat (cadr grp)
+          (setq i (+ (car grp) r)
+                j 0)
+          (repeat cols
+            (if (< j hc)
+              (progn
+                (setq newent (BG:InsertBlk "ROOMS"
+                                           (list (+ (car inspt) (* j xsp))
+                                                 (- gy (* r ysp))
+                                                 (caddr inspt))))
+                (if newent
+                  (BG:SetDynProp newent "IN/OUT" (nth (+ (* i cols) j) vals)))))
+            (setq j (1+ j)))
+          (setq r (1+ r)))
 
-        ;; 2C. Hub block (hubnm) at its column, shifted 21" right so the gap
-        ;;     to the last ROOMS block is 1'-0" (hub is wider).
-        ;;     Each row's hub X is saved in hubx for the speakers (nil = no hub)
-        (if (/= hc -1)
+        ;; 2C. Hub (hubnm) level with the group's first row, shifted 21" right so the gap
+        ;;     to the last ROOMS block is 1'-0" (hub is wider)
+        (setq sx (+ (car inspt) (* hc xsp) 21.0))
+        (if hubok
+          (BG:InsertBlk hubnm (list sx gy (caddr inspt)))
+          (setq hubmiss T))
+
+        ;; 2D. SPEAKER 2x2 (max 4 per hub), top row level with the group's first row.
+        ;;     Speakers at 9'-0" and 17'-0" right of the hub (centers):
+        ;;     4'-0" hub-to-speaker gap fits 6 stub lanes, 4'-0" between columns
+        (if spkok
           (progn
-            (setq hubx (append hubx (list (+ (car inspt) (* hc xsp) 21.0))))
-            (if hubok
-              (BG:InsertBlk hubnm
-                            (list (last hubx)
-                                  (- (cadr inspt) (* i ysp))
-                                  (caddr inspt)))
-              (setq hubmiss T)))
-          (setq hubx (append hubx (list nil))))
-        (setq i (1+ i)))
-
-      ;; 2D. SPEAKERS: one 2x2 grid per pair of rows (an odd last row gets its own)
-      (setq spkok (tblsearch "BLOCK" "SPEAKER")
-            i     0)
-      (while (< i rows)
-        ;; 2E. Grid X follows the farthest-right hub in the pair
-        (setq sx nil)
-        (foreach hx (list (nth i hubx) (nth (1+ i) hubx))
-          (if (and hx (or (null sx) (> hx sx)))
-            (setq sx hx)))
-        (if sx
-          (if spkok
-            (progn
-              ;; 2F. Top row level with the pair's first row, bottom row 2'-1" lower.
-              ;;     Speakers at 9'-0" and 17'-0" right of the farthest-right hub (centers):
-              ;;     4'-0" hub-to-speaker gap fits 6 stub lanes, 4'-0" between columns
-              (setq r 0)
-              (repeat 2
-                (setq c 0)
-                (foreach dx '(108.0 204.0)
-                  ;; 2G. Spot choice from Dialog 3: 0 = Empty (skip), 1-4 = SPEAKER COMBOS state
-                  (setq sv (nth (+ (* 2 i) (* 2 r) c) spk))
-                  (if (and sv (> sv 0))
-                    (progn
-                      (setq newent (BG:InsertBlk "SPEAKER"
-                                                 (list (+ sx dx)
-                                                       (- (cadr inspt) (* (+ i r) ysp))
-                                                       (caddr inspt))))
-                      (if newent
-                        (BG:SetDynProp newent "SPEAKER COMBOS" (nth (1- sv) spknames)))))
-                  (setq c (1+ c)))
-                (setq r (1+ r))))
-            (setq spkmiss T)))
-        (setq i (+ i 2)))
+            (setq r 0)
+            (repeat 2
+              (setq c 0)
+              (foreach dx '(108.0 204.0)
+                ;; 2E. Spot choice from Dialog 3: 0 = Empty (skip), 1-4 = SPEAKER COMBOS state
+                (setq sv (nth (+ (* 4 g) (* 2 r) c) spk))
+                (if (and sv (> sv 0))
+                  (progn
+                    (setq newent (BG:InsertBlk "SPEAKER"
+                                               (list (+ sx dx) (- gy (* r ysp)) (caddr inspt))))
+                    (if newent
+                      (BG:SetDynProp newent "SPEAKER COMBOS" (nth (1- sv) spknames)))))
+                (setq c (1+ c)))
+              (setq r (1+ r))))
+          (setq spkmiss T))
+        (setq g (1+ g)))
       (AP:EndCmd)
       (if hubmiss
         (princ (strcat "\n" hubnm " is not defined in this drawing. Hubs were skipped.")))
