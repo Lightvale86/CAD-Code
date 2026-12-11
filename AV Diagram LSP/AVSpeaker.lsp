@@ -273,15 +273,8 @@
 
 ;; 5A. Replaces the speaker's stored assignments with lst.
 ;; An empty lst clears them.
-(defun SP:SetAssignments (ename lst / d)
-  (regapp *SP:XDATA-APP*) ; returns nil if already registered, which is fine
-  (setq d (entget ename))
-  (entmod
-    (append d
-            (list (list -3 (cons *SP:XDATA-APP*
-                                 (apply 'append
-                                        (mapcar '(lambda (a) (mapcar '(lambda (s) (cons 1000 s)) a))
-                                                lst))))))))
+(defun SP:SetAssignments (ename lst)
+  (AP:PutXdata ename *SP:XDATA-APP* (apply 'append lst)))
 
 ;; 5B. Stores one assignment on the speaker. Any older assignment to the same
 ;; speaker input is replaced, so each input has at most one hub output.
