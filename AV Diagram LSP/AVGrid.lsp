@@ -257,7 +257,7 @@
                 (progn
                   (princ "\nCommand cancelled.")
                   (setq ok nil))
-                (setq groups (BG:Groups hubs cols))))))))))
+                (setq groups (BG:Groups hubs cols)))))))))
 
     ;; ---- Dialog 3: SPEAKER spots, one 2x2 per hub group ----
   ;;      Skipped when SPEAKER is not defined
