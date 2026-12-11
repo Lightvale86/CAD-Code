@@ -225,6 +225,6 @@
           (if (> (cadr hubResult) 0)
             (princ (strcat "\nSkipped " (itoa (cadr hubResult))
                            " row output(s): no free matching hub input."))))))
-    (princ "\nNo blocks selected."))
+    (if *AP:COMMON-LOADED* (princ "\nNo blocks selected.")))
 
   (princ))
