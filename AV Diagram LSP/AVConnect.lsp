@@ -22,6 +22,20 @@
 (setq *AP:ROW-TOL* 6.0) ; Max Y difference (inches) for blocks to count as one row
 
 ;; ----------------------------------------------------------------------------
+;; 2. AVCOMMON CHECK
+;; Loads AVCommon.lsp from the support path if needed. T when ready, else nil.
+;; ----------------------------------------------------------------------------
+(defun AC:CheckCommon (/ path)
+  (if (and (not *AP:COMMON-LOADED*)
+           (setq path (findfile "AVCommon.lsp")))
+    (load path nil))
+  (if *AP:COMMON-LOADED*
+    T
+    (progn
+      (princ "\nAVCONNECT needs AVCommon.lsp. Load it with APPLOAD and try again.")
+      nil)))
+
+;; ----------------------------------------------------------------------------
 ;; 3A. ROW GROUPING
 ;; ----------------------------------------------------------------------------
 ;; Sorts a list of items by the value at position idx, using pred ('< or '>).
@@ -162,31 +176,23 @@
 ;; ----------------------------------------------------------------------------
 (defun C:AVCONNECT ( / olderr doc space ss items rows total removed markStarted
                        hubs hubResult)
-  (setq olderr      *error*
-        doc         (vla-get-ActiveDocument (vlax-get-acad-object))
+  (setq doc         (vla-get-ActiveDocument (vlax-get-acad-object))
         space       (vla-get-ModelSpace doc)
         total       0)
 
-  (setq *error*
-         (lambda (msg)
-           (if markStarted (vla-EndUndoMark doc))
-           (setq *error* olderr)
-           (if (not (member msg '("Function cancelled" "quit / exit abort")))
-             (princ (strcat "\nAVCONNECT Error: " msg)))
-           (princ)))
-
-;; Prompt for selection (supports pre-selection); order does not matter
-  (if (setq ss (ssget "_I" '((0 . "INSERT"))))
-    (princ "\nUsing pre-selected blocks.")
-    (progn
-      (princ "\nSelect blocks to connect: ")
-      (setq ss (ssget '((0 . "INSERT"))))))
+;; Load check, then selection (supports pre-selection); order does not matter
+  (cond
+    ((not (AC:CheckCommon)))
+    ((setq ss (ssget "_I" '((0 . "INSERT"))))
+     (princ "\nUsing pre-selected blocks."))
+    (T
+     (princ "\nSelect blocks to connect: ")
+     (setq ss (ssget '((0 . "INSERT"))))))
   (sssetfirst nil nil)
 
   (if ss
     (progn
-      (vla-StartUndoMark doc)
-      (setq markStarted T)
+      (AP:StartCmd "AVCONNECT")
 
       (setq items (AP:BuildRowItems ss))
 
@@ -207,8 +213,7 @@
       (if hubs
         (setq hubResult (AP:ConnectHubs space rows hubs)))
 
-      (vla-EndUndoMark doc)
-      (setq markStarted nil)
+      (AP:EndCmd)
       (if (> removed 0)
         (princ (strcat "\nRemoved " (itoa removed) " old connection(s).")))
       (princ (strcat "\nRouted " (itoa total) " connection(s) across "
@@ -222,5 +227,4 @@
                            " row output(s): no free matching hub input."))))))
     (princ "\nNo blocks selected."))
 
-  (setq *error* olderr)
   (princ))
