@@ -5,7 +5,6 @@
 ;;; and routes a polyline from each block's
 ;;; OUT point to the IN point of its right-hand neighbor.
 ;;; ============================================================================
-(vl-load-com)
 
 ;; ----------------------------------------------------------------------------
 ;; 1. UNIFIED CONFIGURATION
@@ -172,13 +171,11 @@
   (list count skipped))
 
 ;; ----------------------------------------------------------------------------
-;; 6. MASTER COMMAND
+;; 4. MASTER COMMAND
 ;; ----------------------------------------------------------------------------
-(defun C:AVCONNECT ( / olderr doc space ss items rows total removed markStarted
+(defun C:AVCONNECT ( / olderr space ss items rows total removed markStarted
                        hubs hubResult)
-  (setq doc         (vla-get-ActiveDocument (vlax-get-acad-object))
-        space       (vla-get-ModelSpace doc)
-        total       0)
+  (setq total 0)
 
 ;; Load check, then selection (supports pre-selection); order does not matter
   (cond
@@ -193,7 +190,7 @@
   (if ss
     (progn
       (AP:StartCmd "AVCONNECT")
-
+      (setq space (vla-get-ModelSpace (vla-get-ActiveDocument (vlax-get-acad-object))))
       (setq items (AP:BuildRowItems ss))
 
 ;; Remove old AVCONNECT lines that touch any selected block, then redraw
