@@ -47,6 +47,7 @@
 ;; ----------------------------------------------------------------------------
 (defun SP:CommonLoaded ()
   (and AP:BuildBlockCache AP:CreateLWPolyline AP:TagLine AP:DeleteTaggedLines
+       AP:PutXdata AP:GetXdataStrings AP:DeleteTagged
        AP:ComputeOrthogonalRoute AP:ComputeClearRoute AP:BlockBoxes
        SP:SpeakerLayer *AP:HUB-NAMES* *AP:XDATA-APP* *AP:CLEARANCE*))
 
