@@ -187,45 +187,30 @@
   ;; ---- Dialog 2: one dropdown per block ----
   (if ok
     (progn
-      (setq dclFile (strcat (getenv "TEMP") "\\avgrid_blocks.dcl")
-            fileId  (open dclFile "w"))
-      (if (null fileId)
+      ;; DCL lines: one IN/OUT dropdown per block, then a Hub dropdown, per grid row
+      (setq lns (list "bg_blocks : dialog {"
+                      "  label = \"IN/OUT for Each Block\";"
+                      "  : column {")
+            i   0)
+      (repeat rows
+        (setq lns (append lns (list "    : row {"
+                                    (strcat "      : text { label = \"Row " (itoa (1+ i)) "\"; width = 7; }")))
+              j   0)
+        (repeat cols
+          (setq lns (append lns (list (strcat "      : popup_list { key = \"b_" (itoa i) "_" (itoa j)
+                                              "\"; edit_width = 14; }")))
+                j   (1+ j)))
+        (setq lns (append lns (list (strcat "      : popup_list { label = \"Hub:\"; key = \"h_" (itoa i)
+                                            "\"; edit_width = 16; }")
+                                    "    }"))
+              i   (1+ i)))
+      (setq dcl (AP:LoadTempDcl "avgrd" (append lns (list "  }" "  ok_cancel;" "}"))))
+      (if (null dcl)
+        (setq ok nil)
         (progn
-          (princ "\nCould not create temporary DCL file.")
-          (setq ok nil))
-        (progn
-          (write-line "bg_blocks : dialog {" fileId)
-          (write-line "  label = \"IN/OUT for Each Block\";" fileId)
-          (write-line "  : column {" fileId)
-          (setq i 0)
-          (repeat rows
-            (write-line "    : row {" fileId)
-            (write-line
-              (strcat "      : text { label = \"Row " (itoa (1+ i)) "\"; width = 7; }")
-              fileId)
-            (setq j 0)
-            (repeat cols
-              (write-line
-                (strcat "      : popup_list { key = \"b_" (itoa i) "_" (itoa j)
-                        "\"; edit_width = 14; }")
-                fileId)
-              (setq j (1+ j)))
-                        ;; Hub dropdown at the end of each row
-            (write-line
-              (strcat "      : popup_list { label = \"Hub:\"; key = \"h_" (itoa i)
-                      "\"; edit_width = 16; }")
-              fileId)
-            (write-line "    }" fileId)
-            (setq i (1+ i)))
-          (write-line "  }" fileId)
-          (write-line "  ok_cancel;" fileId)
-          (write-line "}" fileId)
-          (close fileId)
-
-          (setq dclId (load_dialog dclFile))
-          (if (not (new_dialog "bg_blocks" dclId))
+          (if (not (new_dialog "bg_blocks" (car dcl)))
             (progn
-              (unload_dialog dclId)
+              (AP:FreeTempDcl dcl)
               (princ "\nError loading DCL dialog.")
               (setq ok nil))
             (progn
@@ -270,7 +255,7 @@
               (action_tile "accept" acc)
               (action_tile "cancel" "(done_dialog 0)")
               (setq dclResult (start_dialog))
-              (unload_dialog dclId)
+              (AP:FreeTempDcl dcl)
               (if (/= dclResult 1)
                 (progn
                   (princ "\nCommand cancelled.")
