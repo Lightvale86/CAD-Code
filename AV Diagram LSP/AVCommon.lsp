@@ -27,11 +27,8 @@
 ;; Returns the layer for a signal type from *AP:TYPE-LAYERS*. Falls back to
 ;; the current layer if the type is not listed or the layer is not in the drawing.
 ;; ----------------------------------------------------------------------------
-(defun AP:LayerForType (sigType / layerName)
-  (setq layerName (cdr (assoc (strcase sigType) *AP:TYPE-LAYERS*)))
-  (if (and layerName (tblsearch "LAYER" layerName))
-    layerName
-    (getvar "CLAYER")))
+(defun AP:LayerForType (sigType)
+  (AP:LayerOrCurrent (cdr (assoc (strcase sigType) *AP:TYPE-LAYERS*))))
 
 ;; ----------------------------------------------------------------------------
 ;; 2. PORT EXTRACTION
@@ -97,7 +94,7 @@
       (setq i 0)
       (repeat (sslength ss)
         (setq obj (vlax-ename->vla-object (ssname ss i)))
-        (if (member (strcase (vla-get-EffectiveName obj)) names)
+        (if (AP:IsBlockNamed (ssname ss i) names)
           (progn
             (setq res (vl-catch-all-apply 'vla-GetBoundingBox (list obj 'minPt 'maxPt)))
             (if (not (vl-catch-all-error-p res))
