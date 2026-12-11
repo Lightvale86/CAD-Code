@@ -2,9 +2,9 @@
 ;;; Row numbers used by the block property table: 0=ORIGIN 1=HDMI IN 2=OPTICAL IN 3=CAT6 IN
 ;;; Needs AVCommon.lsp loaded (hub names and AP: block helpers).
 
-;; T when the AVCommon helpers AVGRID uses are loaded
+;; T when AVCommon.lsp has fully loaded
 (defun BG:CommonLoaded ()
-  (and AP:IsBlockNamed *AP:HUB-NAMES*))
+  *AP:COMMON-LOADED*)
 
 ;; Loads AVCommon.lsp from the support path if needed. T when ready, else nil
 (defun BG:CheckCommon (/ path)
@@ -77,7 +77,7 @@
 
 (defun c:AVGRID (/ inspt cols rows i j k xsp ysp names order vals acc
                       dclFile fileId dclId dclResult newent pt ok
-                      doc hubnm hubok hubmiss hc hubs hnames lowy
+                      olderr markStarted hubnm hubok hubmiss hc hubs hnames lowy
                       hubx spkok spkmiss sx r
                       spk spknames sv c)
 
@@ -372,7 +372,7 @@
             spkmiss nil
             i 0
             k 0)
-  (vla-startundomark doc)
+      (AP:StartCmd "AVGRID")
 
       (repeat rows
         ;; 2A. Hub column for this row: -1 = none, cols = right of the last block
@@ -443,7 +443,7 @@
                 (setq r (1+ r))))
             (setq spkmiss T)))
         (setq i (+ i 2)))
-      (vla-endundomark doc)
+      (AP:EndCmd)
       (if hubmiss
         (princ (strcat "\n" hubnm " is not defined in this drawing. Hubs were skipped.")))
       (if spkmiss
