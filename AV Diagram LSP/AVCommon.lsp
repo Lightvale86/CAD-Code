@@ -312,18 +312,10 @@
 ;;   1000 = source block handle
 ;;   1000 = target block handle
 ;; ----------------------------------------------------------------------------
-(defun AP:TagLine (pline srcHandle dstHandle ruleName / ename d)
+(defun AP:TagLine (pline srcHandle dstHandle ruleName)
   (if (and pline srcHandle dstHandle)
-    (progn
-      (regapp *AP:XDATA-APP*) ; returns nil if already registered, which is fine
-      (setq ename (handent (vla-get-Handle pline))
-            d     (entget ename))
-      (entmod
-        (append d
-                (list (list -3 (list *AP:XDATA-APP*
-                                     (cons 1000 ruleName)
-                                     (cons 1000 srcHandle)
-                                     (cons 1000 dstHandle)))))))))
+    (AP:PutXdata (vlax-vla-object->ename pline) *AP:XDATA-APP*
+                 (list ruleName srcHandle dstHandle))))
 
 ;; ----------------------------------------------------------------------------
 ;; 4B. OLD LINE CLEANUP
