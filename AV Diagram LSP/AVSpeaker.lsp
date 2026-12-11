@@ -346,7 +346,6 @@
         count 0)
   (foreach a (SP:GetAssignments spkEname)
     (if (and (setq hubE (AP:LiveEnt (car a)))
-             (entget hubE)
              (setq outPort (assoc (cadr a) (SP:HubOutputs hubE)))
              (setq inPort  (assoc (caddr a) ins)))
       (progn
@@ -409,7 +408,6 @@
               (repeat (sslength ss)
                 (setq ename (ssname ss i)
                       name  (AP:EffName ename))
-                      name  (strcase (vla-get-EffectiveName (vlax-ename->vla-object ename))))
                 (cond
                   ((member name *AP:HUB-NAMES*)     (setq hubs (cons ename hubs)))
                   ((member name *SP:SPEAKER-NAMES*) (setq spks (cons ename spks))))
