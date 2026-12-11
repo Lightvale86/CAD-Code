@@ -353,6 +353,41 @@
         (setq i (1+ i)))))
   removed)
 
+;; ----------------------------------------------------------------------------
+;; 4C. XDATA HELPERS
+;; Write, read and delete-by-tag for any xdata app name. Strings only (1000).
+;; Locals start with xd so they never hide a variable the caller's testFn uses.
+;; ----------------------------------------------------------------------------
+;; Replaces app's xdata on ename with strings. An empty list clears it.
+(defun AP:PutXdata (ename app strings)
+  (regapp app) ; returns nil if already registered, which is fine
+  (entmod
+    (append (entget ename)
+            (list (list -3 (cons app (mapcar '(lambda (s) (cons 1000 s)) strings)))))))
+
+;; Returns app's 1000 strings on ename in order, or nil when untagged.
+(defun AP:GetXdataStrings (ename app)
+  (mapcar 'cdr
+          (vl-remove-if-not '(lambda (g) (= (car g) 1000))
+                            (cdr (assoc app (cdr (assoc -3 (entget ename (list app)))))))))
+
+;; Deletes every polyline tagged under app whose string list makes testFn
+;; return non-nil. Locked-layer lines are skipped. Returns the number deleted.
+(defun AP:DeleteTagged (app testFn / xdSS xdI xdE xdN)
+  (setq xdN 0)
+  (if (setq xdSS (ssget "_X" (list '(0 . "LWPOLYLINE") (list -3 (list app)))))
+    (progn
+      (setq xdI 0)
+      (repeat (sslength xdSS)
+        (setq xdE (ssname xdSS xdI))
+        (if (and (apply testFn (list (AP:GetXdataStrings xdE app)))
+                 (not (vl-catch-all-error-p
+                        (vl-catch-all-apply 'vla-Delete
+                          (list (vlax-ename->vla-object xdE))))))
+          (setq xdN (1+ xdN)))
+        (setq xdI (1+ xdI)))))
+  xdN)
+
 ;; Layer for hub-to-speaker lines. Falls back to the current layer if missing.
 (setq *SP:LAYER* "IR - Speaker")
 
