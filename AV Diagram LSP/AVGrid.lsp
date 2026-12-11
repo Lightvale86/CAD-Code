@@ -256,6 +256,7 @@
   (if (and ok
            (tblsearch "BLOCK" "SPEAKERS")
            (vl-some '(lambda (h) (/= h 0)) hubs))
+        (progn
       ;; DCL lines: one boxed 2x2 per pair of rows; key s_N matches the order read in 2G
       (setq lns (list "bg_speakers : dialog {"
                       "  label = \"SPEAKERS for Each Grid\";"
