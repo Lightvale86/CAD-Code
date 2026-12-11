@@ -76,7 +76,7 @@
 )
 
 (defun c:AVGRID (/ inspt cols rows i j k xsp ysp names order vals acc
-                      dclFile fileId dclId dclResult newent pt ok
+                      dclFile fileId dclId dclResult newent pt ok dcl lns
                       olderr markStarted hubnm hubok hubmiss hc hubs hnames lowy
                       hubx spkok spkmiss sx r
                       spk spknames sv c)
@@ -281,51 +281,37 @@
   (if (and ok
            (tblsearch "BLOCK" "SPEAKERS")
            (vl-some '(lambda (h) (/= h 0)) hubs))
-    (progn
-      (setq dclFile (strcat (getenv "TEMP") "\\avgrid_speakers.dcl")
-            fileId  (open dclFile "w"))
-      (if (null fileId)
+      ;; DCL lines: one boxed 2x2 per pair of rows; key s_N matches the order read in 2G
+      (setq lns (list "bg_speakers : dialog {"
+                      "  label = \"SPEAKERS for Each Grid\";"
+                      "  : column {")
+            i   0)
+      (while (< i rows)
+        (setq lns (append lns (list (strcat "    : boxed_column { label = \""
+                                            (if (< (1+ i) rows)
+                                              (strcat "Rows " (itoa (1+ i)) "-" (itoa (+ i 2)))
+                                              (strcat "Row " (itoa (1+ i))))
+                                            "\";")))
+              r   0)
+        (repeat 2
+          (setq lns (append lns (list "      : row {"))
+                c   0)
+          (repeat 2
+            (setq lns (append lns (list (strcat "        : popup_list { key = \"s_"
+                                                (itoa (+ (* 2 i) (* 2 r) c))
+                                                "\"; edit_width = 20; }")))
+                  c   (1+ c)))
+          (setq lns (append lns (list "      }"))
+                r   (1+ r)))
+        (setq lns (append lns (list "    }"))
+              i   (+ i 2)))
+      (setq dcl (AP:LoadTempDcl "avgrd" (append lns (list "  }" "  ok_cancel;" "}"))))
+      (if (null dcl)
+        (setq ok nil)
         (progn
-          (princ "\nCould not create temporary DCL file.")
-          (setq ok nil))
-        (progn
-          (write-line "bg_speakers : dialog {" fileId)
-          (write-line "  label = \"SPEAKERS for Each Grid\";" fileId)
-          (write-line "  : column {" fileId)
-          ;; One boxed 2x2 per pair of rows; key s_N matches the order read in 2G
-          (setq i 0)
-          (while (< i rows)
-            (write-line
-              (strcat "    : boxed_column { label = \""
-                      (if (< (1+ i) rows)
-                        (strcat "Rows " (itoa (1+ i)) "-" (itoa (+ i 2)))
-                        (strcat "Row " (itoa (1+ i))))
-                      "\";")
-              fileId)
-            (setq r 0)
-            (repeat 2
-              (write-line "      : row {" fileId)
-              (setq c 0)
-              (repeat 2
-                (write-line
-                  (strcat "        : popup_list { key = \"s_"
-                          (itoa (+ (* 2 i) (* 2 r) c))
-                          "\"; edit_width = 20; }")
-                  fileId)
-                (setq c (1+ c)))
-              (write-line "      }" fileId)
-              (setq r (1+ r)))
-            (write-line "    }" fileId)
-            (setq i (+ i 2)))
-          (write-line "  }" fileId)
-          (write-line "  ok_cancel;" fileId)
-          (write-line "}" fileId)
-          (close fileId)
-
-          (setq dclId (load_dialog dclFile))
-          (if (not (new_dialog "bg_speakers" dclId))
+          (if (not (new_dialog "bg_speakers" (car dcl)))
             (progn
-              (unload_dialog dclId)
+              (AP:FreeTempDcl dcl)
               (princ "\nError loading DCL dialog.")
               (setq ok nil))
             (progn
@@ -355,7 +341,7 @@
               (action_tile "accept" acc)
               (action_tile "cancel" "(done_dialog 0)")
               (setq dclResult (start_dialog))
-              (unload_dialog dclId)
+              (AP:FreeTempDcl dcl)
               (if (/= dclResult 1)
                 (progn
                   (princ "\nCommand cancelled.")
