@@ -321,14 +321,14 @@
 ;; outPort and inPort are (NAME . WCS point). Returns the polyline or nil.
 (defun SP:DrawConnection (space hubEname outPort spkEname inPort
                           / hubH spkH routePts pline lane stub)
-  (setq hubH (cdr (assoc 5 (entget hubEname)))
-        spkH (cdr (assoc 5 (entget spkEname))))
+  (setq hubH (AP:Handle hubEname)
+        spkH (AP:Handle spkEname))
   (SP:DeleteInputLine spkH (car inPort))
-  ;; 6C. Lane spacing: each hub output gets its own stub length so the
+  ;; Lane spacing: each hub output gets its own stub length so the
   ;; vertical legs sit side by side instead of stacking on one X.
   (setq lane (vl-position (car outPort) (mapcar 'car (SP:HubOutputs hubEname)))
-    stub (+ *AP:STUB-LEN* (* (if lane lane 0) *SP:LANE-STEP*)))
-    (if (setq routePts (AP:ComputeClearRoute (cdr outPort) (cdr inPort) stub
+        stub (+ *AP:STUB-LEN* (* (if lane lane 0) *SP:LANE-STEP*)))
+  (if (setq routePts (AP:ComputeClearRoute (cdr outPort) (cdr inPort) stub
                                            (AP:BlockBoxes (append *SP:SPEAKER-NAMES* *AP:HUB-NAMES*))))
     (progn
       (setq pline (AP:CreateLWPolyline space routePts (SP:SpeakerLayer)))
@@ -341,11 +341,11 @@
 ;; its hub output or speaker input no longer exists (such as after a
 ;; visibility state change). Returns the number of lines drawn.
 (defun SP:RedrawSpeaker (space spkEname / spkH ins hubE outPort inPort keep count)
-  (setq spkH  (cdr (assoc 5 (entget spkEname)))
+  (setq spkH  (AP:Handle spkEname)
         ins   (SP:SpeakerInputs spkEname)
         count 0)
   (foreach a (SP:GetAssignments spkEname)
-    (if (and (setq hubE (handent (car a)))
+    (if (and (setq hubE (AP:LiveEnt (car a)))
              (entget hubE)
              (setq outPort (assoc (cadr a) (SP:HubOutputs hubE)))
              (setq inPort  (assoc (caddr a) ins)))
