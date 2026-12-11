@@ -32,7 +32,7 @@
 (defun BG:LowestY (/ ss n e y low)
   (setq ss (ssget "_X" (list '(0 . "INSERT")
                              (cons 2 (apply 'strcat
-                                            (cons "ROOM CONNECTIONS,SPEAKERS,`*U*"
+                                            (cons "ROOM CONNECTIONS,SPEAKER,`*U*"
                                                   (mapcar '(lambda (h) (strcat "," h)) *AP:HUB-NAMES*))))
                              (cons 410 (getvar "CTAB"))))
         n  0)
@@ -40,7 +40,7 @@
     (repeat (sslength ss)
       (setq e (ssname ss n)
             n (1+ n))
-      (if (AP:IsBlockNamed e (append '("ROOM CONNECTIONS" "SPEAKERS") *AP:HUB-NAMES*))
+      (if (AP:IsBlockNamed e (append '("ROOM CONNECTIONS" "SPEAKER") *AP:HUB-NAMES*))
         (progn
           (setq y (cadr (vlax-get (vlax-ename->vla-object e) 'InsertionPoint)))
           (if (or (null low) (< y low))
@@ -237,7 +237,7 @@
   ;; ---- Dialog 3: SPEAKERS spots, one 2x2 per pair of rows ----
   ;;      Skipped when SPEAKERS is not defined or no row has a hub
   (if (and ok
-           (tblsearch "BLOCK" "SPEAKERS")
+           (tblsearch "BLOCK" "SPEAKER")
            (vl-some '(lambda (h) (/= h 0)) hubs))
     (progn
       ;; DCL lines: one boxed 2x2 per pair of rows; key s_N matches the order read in 2G
@@ -355,7 +355,7 @@
         (setq i (1+ i)))
 
       ;; 2D. SPEAKERS: one 2x2 grid per pair of rows (an odd last row gets its own)
-      (setq spkok (tblsearch "BLOCK" "SPEAKERS")
+      (setq spkok (tblsearch "BLOCK" "SPEAKER")
             i     0)
       (while (< i rows)
         ;; 2E. Grid X follows the farthest-right hub in the pair
@@ -391,7 +391,7 @@
       (if hubmiss
         (princ (strcat "\n" hubnm " is not defined in this drawing. Hubs were skipped.")))
       (if spkmiss
-        (princ "\nSPEAKERS is not defined in this drawing. Speakers were skipped."))
+        (princ "\nSPEAKER is not defined in this drawing. Speakers were skipped."))
       (princ (strcat "\nBlock grid created: " (itoa cols) " column(s) x "
                      (itoa rows) " row(s)."))))
 
