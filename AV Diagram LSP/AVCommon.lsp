@@ -376,3 +376,29 @@
   (if (tblsearch "LAYER" *SP:LAYER*)
     *SP:LAYER*
     (getvar "CLAYER")))
+
+;; ----------------------------------------------------------------------------
+;; 6. SHARED ENTITY HELPERS
+;; Layer fallback, block names and handles used by every AV routine.
+;; ----------------------------------------------------------------------------
+;; Returns name if that layer is in the drawing, otherwise the current layer.
+(defun AP:LayerOrCurrent (name)
+  (if (and name (tblsearch "LAYER" name))
+    name
+    (getvar "CLAYER")))
+
+;; Effective block name of an INSERT ename, in capitals (works on dynamic blocks).
+(defun AP:EffName (ename)
+  (strcase (vla-get-EffectiveName (vlax-ename->vla-object ename))))
+
+;; T when the block's effective name is in names (an ALL CAPS list), else nil.
+(defun AP:IsBlockNamed (ename names)
+  (if (member (AP:EffName ename) names) T))
+
+;; Handle string of an ename.
+(defun AP:Handle (ename)
+  (cdr (assoc 5 (entget ename))))
+
+;; Ename for a saved handle, or nil when the handle is nil or the entity is deleted.
+(defun AP:LiveEnt (handle / e)
+  (if (and handle (setq e (handent handle)) (entget e)) e))
