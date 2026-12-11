@@ -1,15 +1,22 @@
-;; Holds AV common functions and constants used by the AVConnect/AVSpeaker LISP routines.
+;; Holds AV common functions and constants used by AVConnect, AVSpeaker and AVGrid.
+;; Sections are grouped by the commands that call them.
 
 (vl-load-com)
-(setq *AP:STUB-LEN* 12.0) ; Horizontal departure distance before 90-degree bend
-(setq *AP:CLEARANCE* 6.0) ; Gap (inches) kept between a rerouted line and any block it goes around
-(setq *AP:LANE-CLR* 3.0) ; Gap (inches) kept between a line and the top or bottom of a block it runs above or below
-(setq *AP:XDATA-APP* "AVCONNECT") ; Xdata application name used to tag AVCONNECT lines
 
+;; ----------------------------------------------------------------------------
+;; 1. SETTINGS
+;; Globals read by the AV commands, grouped by who reads them.
+;; ----------------------------------------------------------------------------
+;; AVConnect, AVSpeaker and AVGrid
 ;; Block names (effective name, ALL CAPS) that count as multi-input hubs.
 ;; Hubs are kept out of rows; each row's last block connects to the nearest one.
 (setq *AP:HUB-NAMES* '("SAVANT SIPA125SM-10"))
 
+;; AVConnect and AVSpeaker
+(setq *AP:STUB-LEN* 12.0) ; Horizontal departure distance before 90-degree bend
+
+;; AVConnect only
+(setq *AP:XDATA-APP* "AVCONNECT") ; Xdata application name used to tag AVCONNECT lines
 ;; Signal type -> layer. The type is the start of the port name
 ;; ("CAT6 OUT" -> "CAT6"). Types not listed here, or layers missing from
 ;; the drawing, use the current layer.
@@ -22,16 +29,45 @@
    )
 )
 
-;; ----------------------------------------------------------------------------
-;; 1. SIGNAL TYPE LAYER LOOKUP
-;; Returns the layer for a signal type from *AP:TYPE-LAYERS*. Falls back to
-;; the current layer if the type is not listed or the layer is not in the drawing.
-;; ----------------------------------------------------------------------------
-(defun AP:LayerForType (sigType)
-  (AP:LayerOrCurrent (cdr (assoc (strcase sigType) *AP:TYPE-LAYERS*))))
+;; AVSpeaker only
+(setq *AP:CLEARANCE* 6.0) ; Gap (inches) kept between a rerouted line and any block it goes around
+(setq *AP:LANE-CLR* 3.0) ; Gap (inches) kept between a line and the top or bottom of a block it runs above or below
+;; Layer for hub-to-speaker lines. Falls back to the current layer if missing.
+(setq *SP:LAYER* "IR - Speaker")
 
 ;; ----------------------------------------------------------------------------
-;; 2. PORT EXTRACTION
+;; 2. SHARED BY ALL AV COMMANDS
+;; Layer fallback, block names and handles. Called by AVConnect, AVSpeaker,
+;; AVGrid and the sections below.
+;; ----------------------------------------------------------------------------
+;; Returns name if that layer is in the drawing, otherwise the current layer.
+(defun AP:LayerOrCurrent (name)
+  (if (and name (tblsearch "LAYER" name))
+    name
+    (getvar "CLAYER")))
+
+;; Effective block name of an INSERT ename, in capitals (works on dynamic blocks).
+(defun AP:EffName (ename)
+  (strcase (vla-get-EffectiveName (vlax-ename->vla-object ename))))
+
+;; T when the block's effective name is in names (an ALL CAPS list), else nil.
+(defun AP:IsBlockNamed (ename names)
+  (if (member (AP:EffName ename) names) T))
+
+;; Handle string of an ename.
+(defun AP:Handle (ename)
+  (cdr (assoc 5 (entget ename))))
+
+;; Ename for a saved handle, or nil when the handle is nil or the entity is deleted.
+(defun AP:LiveEnt (handle / e)
+  (if (and handle (setq e (handent handle)) (entget e)) e))
+
+;; ----------------------------------------------------------------------------
+;; 3. SHARED BY AVCONNECT AND AVSPEAKER
+;; ----------------------------------------------------------------------------
+
+;; ----------------------------------------------------------------------------
+;; 3A. PORT EXTRACTION
 ;; Reads one block's P_ attributes as ports at their WCS positions.
 ;; Returns that block's (NAME . WCS point) list.
 ;; ----------------------------------------------------------------------------
@@ -60,8 +96,25 @@
   (reverse ports))
 
 ;; ----------------------------------------------------------------------------
-;; 3. GEOMETRY ROUTING ENGINE
+;; 3B. ACTIVE-X POLYLINE GENERATOR
+;; ----------------------------------------------------------------------------
+(defun AP:CreateLWPolyline (space pts layerName / flatPts sa pline)
+  (if pts
+    (progn
+;; Flatten 3D WCS points into 2D X/Y safearray required by AddLightWeightPolyline
+      (setq flatPts (apply 'append (mapcar '(lambda (p) (list (car p) (cadr p))) pts)))
+      (setq sa (vlax-make-safearray vlax-vbDouble (cons 0 (1- (length flatPts)))))
+      (vlax-safearray-fill sa flatPts)
+      
+      (setq pline (vla-AddLightWeightPolyline space sa))
+      (vla-put-Layer pline layerName)
+      (vla-put-Color pline acByLayer)
+      pline)))
+
+;; ----------------------------------------------------------------------------
+;; 3C. ORTHOGONAL ROUTE
 ;; Calculates horizontal exit stub and 90-degree orthogonal turn coordinates.
+;; AVSpeaker reaches it through 5H as the fallback route.
 ;; ----------------------------------------------------------------------------
 (defun AP:ComputeOrthogonalRoute (pt1 pt2 stubLen / stubPt cornerPt)
   (cond
@@ -83,7 +136,91 @@
      (list pt1 stubPt cornerPt pt2))))
 
 ;; ----------------------------------------------------------------------------
-;; 3A. BLOCK OUTLINES
+;; 3D. XDATA HELPERS
+;; Write, read and delete-by-tag for any xdata app name. Strings only (1000).
+;; Locals start with xd so they never hide a variable the caller's testFn uses.
+;; ----------------------------------------------------------------------------
+;; Replaces app's xdata on ename with strings. An empty list clears it.
+(defun AP:PutXdata (ename app strings)
+  (regapp app) ; returns nil if already registered, which is fine
+  (entmod
+    (append (entget ename)
+            (list (list -3 (cons app (mapcar '(lambda (s) (cons 1000 s)) strings)))))))
+
+;; Returns app's 1000 strings on ename in order, or nil when untagged.
+(defun AP:GetXdataStrings (ename app)
+  (mapcar 'cdr
+          (vl-remove-if-not '(lambda (g) (= (car g) 1000))
+                            (cdr (assoc app (cdr (assoc -3 (entget ename (list app)))))))))
+
+;; Deletes every polyline tagged under app whose string list makes testFn
+;; return non-nil. Locked-layer lines are skipped. Returns the number deleted.
+(defun AP:DeleteTagged (xdApp xdTest / xdSS xdI xdE xdN)
+  (setq xdN 0)
+  (if (setq xdSS (ssget "_X" (list '(0 . "LWPOLYLINE") (list -3 (list xdApp)))))
+    (progn
+      (setq xdI 0)
+      (repeat (sslength xdSS)
+        (setq xdE (ssname xdSS xdI))
+        (if (and (apply xdTest (list (AP:GetXdataStrings xdE xdApp)))
+                 (not (vl-catch-all-error-p
+                        (vl-catch-all-apply 'vla-Delete
+                          (list (vlax-ename->vla-object xdE))))))
+          (setq xdN (1+ xdN)))
+        (setq xdI (1+ xdI)))))
+  xdN)
+
+;; ----------------------------------------------------------------------------
+;; 4. AVCONNECT ONLY
+;; ----------------------------------------------------------------------------
+
+;; ----------------------------------------------------------------------------
+;; 4A. SIGNAL TYPE LAYER LOOKUP
+;; Returns the layer for a signal type from *AP:TYPE-LAYERS*. Falls back to
+;; the current layer if the type is not listed or the layer is not in the drawing.
+;; ----------------------------------------------------------------------------
+(defun AP:LayerForType (sigType)
+  (AP:LayerOrCurrent (cdr (assoc (strcase sigType) *AP:TYPE-LAYERS*))))
+
+;; ----------------------------------------------------------------------------
+;; 4B. LINE TAGGING
+;; Attaches xdata to a polyline so later runs can recognize it.
+;; Tag layout under *AP:XDATA-APP*:
+;;   1000 = rule name (e.g. "CAT6 OUT>CAT6 IN")
+;;   1000 = source block handle
+;;   1000 = target block handle
+;; ----------------------------------------------------------------------------
+(defun AP:TagLine (pline srcHandle dstHandle ruleName)
+  (if (and pline srcHandle dstHandle)
+    (AP:PutXdata (vlax-vla-object->ename pline) *AP:XDATA-APP*
+                 (list ruleName srcHandle dstHandle))))
+
+;; ----------------------------------------------------------------------------
+;; 4C. OLD LINE CLEANUP
+;; Deletes every polyline tagged by AVCONNECT whose source or target block
+;; handle is in the handles list. Untagged lines are never selected.
+;; Lines on locked layers are skipped. Returns the number deleted.
+;; ----------------------------------------------------------------------------
+(defun AP:DeleteTaggedLines (handles)
+  (if handles
+    (AP:DeleteTagged *AP:XDATA-APP*
+                     '(lambda (vals) ; vals = (rule source target)
+                        (or (member (cadr vals) handles) (member (caddr vals) handles))))
+    0))
+
+;; ----------------------------------------------------------------------------
+;; 5. AVSPEAKER ONLY
+;; ----------------------------------------------------------------------------
+
+;; ----------------------------------------------------------------------------
+;; 5A. SPEAKER LAYER LOOKUP
+;; Returns *SP:LAYER* if it is in the drawing, otherwise the current layer.
+;; ----------------------------------------------------------------------------
+(defun SP:SpeakerLayer ()
+  (AP:LayerOrCurrent *SP:LAYER*))
+
+;; ----------------------------------------------------------------------------
+;; 5B. BLOCK OUTLINES
 ;; Returns the bounding box of every model space block whose effective name
 ;; (ALL CAPS) is in names, as ((minX minY) (maxX maxY)) in WCS.
 ;; Blocks whose box cannot be read are skipped.
@@ -107,7 +244,7 @@
   boxes)
 
 ;; ----------------------------------------------------------------------------
-;; 3B. BOX LOOKUP AND HIT TEST
+;; 5C. BOX LOOKUP AND HIT TEST
 ;; AP:BoxAt returns the box that holds pt (the port's own block), or nil.
 ;; AP:SegHitsBox is T when a horizontal or vertical segment passes through
 ;; a box or touches its edge. Running along an edge counts as a hit.
@@ -127,7 +264,7 @@
        (>= (max (cadr p) (cadr q)) (- (cadar b) 1e-6))))
 
 ;; ----------------------------------------------------------------------------
-;; 3C. ROUTE CLEARANCE CHECK
+;; 5D. ROUTE CLEARANCE CHECK
 ;; T when no leg of the route passes through a box. The first leg may cross
 ;; the source block and the last leg the target block, since the ports sit there.
 ;; ----------------------------------------------------------------------------
@@ -146,7 +283,7 @@
   ok)
 
 ;; ----------------------------------------------------------------------------
-;; 3D. ROUTE POINT CLEANUP
+;; 5E. ROUTE POINT CLEANUP
 ;; Drops repeated points and middle points on a straight run, so the
 ;; polyline only keeps its real corners.
 ;; ----------------------------------------------------------------------------
@@ -172,7 +309,7 @@
   (reverse res))
 
 ;; ----------------------------------------------------------------------------
-;; 3E. PORT EXIT SIDE AND STUB
+;; 5F. PORT EXIT SIDE AND STUB
 ;; AP:PortSide: 1 when the port sits right of its block's center, -1 when
 ;; left. A centered port, or one with no box, faces toward towardX.
 ;; AP:StubX: X of the stub end, moved out past the port's own block by clr
@@ -194,7 +331,7 @@
     (T (min x (- (caar box) clr)))))
 
 ;; ----------------------------------------------------------------------------
-;; 3F. VERTICAL LEG PUSH
+;; 5G. VERTICAL LEG PUSH
 ;; Moves a vertical leg at x (running from ya to yb) past any box it passes
 ;; through, clr beyond that box's edge in the side direction. Returns the new X.
 ;; ----------------------------------------------------------------------------
@@ -212,7 +349,7 @@
   x)
 
 ;; ----------------------------------------------------------------------------
-;; 3G. BLOCK-AWARE ROUTE
+;; 5H. BLOCK-AWARE ROUTE
 ;; Same job as AP:ComputeOrthogonalRoute, but keeps every leg out of the blocks in boxes. Route: source stub, vertical, horizontal lane, vertical,
 ;; then into the target. Lanes are tried in order: target height, source height, then *AP:LANE-CLR* above or below each block, shortest detour first.
 ;; stubLen (the output's lane stub) is used on the source side only. The target side tries the base *AP:STUB-LEN* stub, then *AP:CLEARANCE* off the block,
@@ -284,116 +421,3 @@
      (if route
        route
        (AP:ComputeOrthogonalRoute pt1 pt2 stubLen)))))
-
-;; ----------------------------------------------------------------------------
-;; 4. ACTIVE-X POLYLINE GENERATOR
-;; ----------------------------------------------------------------------------
-(defun AP:CreateLWPolyline (space pts layerName / flatPts sa pline)
-  (if pts
-    (progn
-;; Flatten 3D WCS points into 2D X/Y safearray required by AddLightWeightPolyline
-      (setq flatPts (apply 'append (mapcar '(lambda (p) (list (car p) (cadr p))) pts)))
-      (setq sa (vlax-make-safearray vlax-vbDouble (cons 0 (1- (length flatPts)))))
-      (vlax-safearray-fill sa flatPts)
-      
-      (setq pline (vla-AddLightWeightPolyline space sa))
-      (vla-put-Layer pline layerName)
-      (vla-put-Color pline acByLayer)
-      pline)))
-
-;; ----------------------------------------------------------------------------
-;; 4A. LINE TAGGING
-;; Attaches xdata to a polyline so later runs can recognize it.
-;; Tag layout under *AP:XDATA-APP*:
-;;   1000 = rule name (e.g. "CAT6 OUT>CAT6 IN")
-;;   1000 = source block handle
-;;   1000 = target block handle
-;; ----------------------------------------------------------------------------
-(defun AP:TagLine (pline srcHandle dstHandle ruleName)
-  (if (and pline srcHandle dstHandle)
-    (AP:PutXdata (vlax-vla-object->ename pline) *AP:XDATA-APP*
-                 (list ruleName srcHandle dstHandle))))
-
-;; ----------------------------------------------------------------------------
-;; 4B. OLD LINE CLEANUP
-;; Deletes every polyline tagged by AVCONNECT whose source or target block
-;; handle is in the handles list. Untagged lines are never selected.
-;; Lines on locked layers are skipped. Returns the number deleted.
-;; ----------------------------------------------------------------------------
-(defun AP:DeleteTaggedLines (handles)
-  (if handles
-    (AP:DeleteTagged *AP:XDATA-APP*
-                     '(lambda (vals) ; vals = (rule source target)
-                        (or (member (cadr vals) handles) (member (caddr vals) handles))))
-    0))
-
-;; ----------------------------------------------------------------------------
-;; 4C. XDATA HELPERS
-;; Write, read and delete-by-tag for any xdata app name. Strings only (1000).
-;; Locals start with xd so they never hide a variable the caller's testFn uses.
-;; ----------------------------------------------------------------------------
-;; Replaces app's xdata on ename with strings. An empty list clears it.
-(defun AP:PutXdata (ename app strings)
-  (regapp app) ; returns nil if already registered, which is fine
-  (entmod
-    (append (entget ename)
-            (list (list -3 (cons app (mapcar '(lambda (s) (cons 1000 s)) strings)))))))
-
-;; Returns app's 1000 strings on ename in order, or nil when untagged.
-(defun AP:GetXdataStrings (ename app)
-  (mapcar 'cdr
-          (vl-remove-if-not '(lambda (g) (= (car g) 1000))
-                            (cdr (assoc app (cdr (assoc -3 (entget ename (list app)))))))))
-
-;; Deletes every polyline tagged under app whose string list makes testFn
-;; return non-nil. Locked-layer lines are skipped. Returns the number deleted.
-(defun AP:DeleteTagged (xdApp xdTest / xdSS xdI xdE xdN)
-  (setq xdN 0)
-  (if (setq xdSS (ssget "_X" (list '(0 . "LWPOLYLINE") (list -3 (list xdApp)))))
-    (progn
-      (setq xdI 0)
-      (repeat (sslength xdSS)
-        (setq xdE (ssname xdSS xdI))
-        (if (and (apply xdTest (list (AP:GetXdataStrings xdE xdApp)))
-                 (not (vl-catch-all-error-p
-                        (vl-catch-all-apply 'vla-Delete
-                          (list (vlax-ename->vla-object xdE))))))
-          (setq xdN (1+ xdN)))
-        (setq xdI (1+ xdI)))))
-  xdN)
-
-;; Layer for hub-to-speaker lines. Falls back to the current layer if missing.
-(setq *SP:LAYER* "IR - Speaker")
-
-;; ----------------------------------------------------------------------------
-;; 5. SPEAKER LAYER LOOKUP
-;; Returns *SP:LAYER* if it is in the drawing, otherwise the current layer.
-;; ----------------------------------------------------------------------------
-(defun SP:SpeakerLayer ()
-  (AP:LayerOrCurrent *SP:LAYER*))
-
-;; ----------------------------------------------------------------------------
-;; 6. SHARED ENTITY HELPERS
-;; Layer fallback, block names and handles used by every AV routine.
-;; ----------------------------------------------------------------------------
-;; Returns name if that layer is in the drawing, otherwise the current layer.
-(defun AP:LayerOrCurrent (name)
-  (if (and name (tblsearch "LAYER" name))
-    name
-    (getvar "CLAYER")))
-
-;; Effective block name of an INSERT ename, in capitals (works on dynamic blocks).
-(defun AP:EffName (ename)
-  (strcase (vla-get-EffectiveName (vlax-ename->vla-object ename))))
-
-;; T when the block's effective name is in names (an ALL CAPS list), else nil.
-(defun AP:IsBlockNamed (ename names)
-  (if (member (AP:EffName ename) names) T))
-
-;; Handle string of an ename.
-(defun AP:Handle (ename)
-  (cdr (assoc 5 (entget ename))))
-
-;; Ename for a saved handle, or nil when the handle is nil or the entity is deleted.
-(defun AP:LiveEnt (handle / e)
-  (if (and handle (setq e (handent handle)) (entget e)) e))
