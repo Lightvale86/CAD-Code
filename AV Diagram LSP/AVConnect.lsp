@@ -160,7 +160,8 @@
                         bestPort port
                         bestDist dist)))))
           (if (and bestPort
-                   (setq routePts (AP:ComputeOrthogonalRoute srcPt (cdr bestPort) *AP:STUB-LEN*)))
+                   ;; Stub stops halfway to the hub when the gap is under 2 stubs
+                   (setq routePts (AP:ComputeOrthogonalRoute srcPt (cdr bestPort) (min *AP:STUB-LEN* (/ (abs (- (cadr bestPort) (car srcPt))) 2.0)))))
             (progn
               (setq pline    (AP:CreateLWPolyline space routePts (AP:LayerForType sigType))
                     ruleName (strcat srcName ">" (car bestPort))
