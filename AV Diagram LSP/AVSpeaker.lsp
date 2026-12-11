@@ -46,10 +46,10 @@
 ;; Returns T when they are ready, otherwise prints a message and returns nil.
 ;; ----------------------------------------------------------------------------
 (defun SP:CommonLoaded ()
-  (and AP:BuildBlockCache AP:CreateLWPolyline AP:TagLine AP:DeleteTaggedLines
+  (and AP:BuildBlockCache AP:CreateLWPolyline AP:BlockBoxes AP:ComputeClearRoute
        AP:PutXdata AP:GetXdataStrings AP:DeleteTagged
-       AP:ComputeOrthogonalRoute AP:ComputeClearRoute AP:BlockBoxes
-       SP:SpeakerLayer *AP:HUB-NAMES* *AP:XDATA-APP* *AP:CLEARANCE*))
+       AP:EffName AP:IsBlockNamed AP:Handle AP:LiveEnt AP:LayerOrCurrent
+       SP:SpeakerLayer *AP:HUB-NAMES* *AP:STUB-LEN*))
 
 (defun SP:CheckCommon (/ path)
   (if (and (not (SP:CommonLoaded))
