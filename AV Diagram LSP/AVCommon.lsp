@@ -373,9 +373,7 @@
 ;; Returns *SP:LAYER* if it is in the drawing, otherwise the current layer.
 ;; ----------------------------------------------------------------------------
 (defun SP:SpeakerLayer ()
-  (if (tblsearch "LAYER" *SP:LAYER*)
-    *SP:LAYER*
-    (getvar "CLAYER")))
+  (AP:LayerOrCurrent *SP:LAYER*))
 
 ;; ----------------------------------------------------------------------------
 ;; 6. SHARED ENTITY HELPERS
