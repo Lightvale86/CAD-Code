@@ -64,6 +64,22 @@
       (vlax-vla-object->ename obj)))
 )
 
+;; Hub groups from the Hub dropdowns: list of (first-row row-count hub-column), rows 0-based.
+;; Row 1 list: End of row, Replace Block 2...; other rows: Same hub as above, End of row, Replace Block 1...
+(defun BG:Groups (hubs cols / i hc grps)
+  (setq i 0)
+  (foreach h hubs
+    (setq hc (cond ((= i 0) (if (= h 0) cols h))
+                   ((= h 0) nil)              ; same hub as above
+                   ((= h 1) cols)             ; end of row
+                   (T (- h 2))))              ; replace block (h - 1)
+    (if hc
+      (setq grps (cons (list i 1 hc) grps))
+      ;; Join the group above: one more row
+      (setq grps (cons (list (caar grps) (1+ (cadar grps)) (caddar grps)) (cdr grps))))
+    (setq i (1+ i)))
+  (reverse grps)
+)
 (defun c:AVGRID (/ inspt cols rows i j k xsp ysp names order vals acc
                       dclResult newent ok dcl lns
                       hubnm hubok hubmiss hc hubs hnames lowy
