@@ -1,19 +1,33 @@
 ;;; AVGRID - grid of ROOM CONNECTIONS-style blocks with a per-block IN/OUT choice
 ;;; Row numbers used by the block property table: 0=ORIGIN 1=HDMI IN 2=OPTICAL IN 3=CAT6 IN
+;;; Needs AVCommon.lsp loaded (hub names and AP: block helpers).
+
+;; T when the AVCommon helpers AVGRID uses are loaded
+(defun BG:CommonLoaded ()
+  (and AP:IsBlockNamed *AP:HUB-NAMES*))
+
+;; Loads AVCommon.lsp from the support path if needed. T when ready, else nil
+(defun BG:CheckCommon (/ path)
+  (if (and (not (BG:CommonLoaded))
+           (setq path (findfile "AVCommon.lsp")))
+    (load path nil))
+  (if (BG:CommonLoaded)
+    T
+    (progn
+      (princ "\nAVGRID needs AVCommon.lsp. Load it with APPLOAD and try again.")
+      nil)))
 
 ;; Set the IN/OUT block property table parameter of a block reference by row number
-(defun BG:SetState (ent idx / obj prop)
-  (vl-load-com)
+(defun BG:SetState (ent idx / obj)
   (setq obj (vlax-ename->vla-object ent))
   (foreach prop (vlax-safearray->list
                   (vlax-variant-value (vla-getdynamicblockproperties obj)))
     (if (= (strcase (vla-get-propertyname prop)) "IN/OUT")
       (vla-put-value prop (vlax-make-variant idx vlax-vbinteger))))
-  (princ)
 )
 
 ;; Fill a popup_list tile and select an item
-(defun BG:Fill (key names sel / n)
+(defun BG:Fill (key names sel)
   (start_list key)
   (foreach n names (add_list n))
   (end_list)
@@ -21,7 +35,7 @@
 )
 
 ;; Lowest Y of any ROOM CONNECTIONS, hub (*AP:HUB-NAMES*) or SPEAKERS in the current space (nil if none)
-(defun BG:LowestY (/ ss n obj nm y low)
+(defun BG:LowestY (/ ss n e y low)
   (setq ss (ssget "_X" (list '(0 . "INSERT")
                              (cons 2 (apply 'strcat
                                             (cons "ROOM CONNECTIONS,SPEAKERS,`*U*"
@@ -30,12 +44,11 @@
         n  0)
   (if ss
     (repeat (sslength ss)
-      (setq obj (vlax-ename->vla-object (ssname ss n))
-            nm  (strcase (vla-get-effectivename obj))
-            n   (1+ n))
-      (if (member nm (append '("ROOM CONNECTIONS" "SPEAKERS") *AP:HUB-NAMES*))
+      (setq e (ssname ss n)
+            n (1+ n))
+      (if (AP:IsBlockNamed e (append '("ROOM CONNECTIONS" "SPEAKERS") *AP:HUB-NAMES*))
         (progn
-          (setq y (cadr (vlax-get obj 'InsertionPoint)))
+          (setq y (cadr (vlax-get (vlax-ename->vla-object e) 'InsertionPoint)))
           (if (or (null low) (< y low))
             (setq low y))))))
   low
@@ -54,14 +67,12 @@
 )
 
 ;; Set the SPEAKER COMBOS visibility state of a block reference by state name
-(defun BG:SetVis (ent state / obj prop)
-  (vl-load-com)
+(defun BG:SetVis (ent state / obj)
   (setq obj (vlax-ename->vla-object ent))
   (foreach prop (vlax-safearray->list
                   (vlax-variant-value (vla-getdynamicblockproperties obj)))
     (if (= (strcase (vla-get-propertyname prop)) "SPEAKER COMBOS")
       (vla-put-value prop (vlax-make-variant state vlax-vbstring))))
-  (princ)
 )
 
 (defun c:AVGRID (/ inspt cols rows i j k xsp ysp names order vals acc
@@ -79,8 +90,10 @@
         spknames '("SPEAKER IN" "SUB IN" "LEFT/RIGHT IN" "LEFT/RIGHT/SUB IN")
         ok T)
 
-  ;; ---- Units check ----
-  (if (/= (getvar "INSUNITS") 1)
+  ;; ---- AVCommon and units checks ----
+  (if (not (BG:CheckCommon))
+    (setq ok nil))
+  (if (and ok (/= (getvar "INSUNITS") 1))
     (progn
       (princ "\nINSUNITS must be set to 1 (inches) to use this command.")
       (setq ok nil)))
