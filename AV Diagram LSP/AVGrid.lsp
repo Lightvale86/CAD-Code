@@ -66,8 +66,6 @@
                       hubx spkok spkmiss sx r
                       spk spknames sv c)
 
-  (vl-load-com)
-
   ;; Fixed settings (INSUNITS 1 = inches): 8'-0" across, 4'-6" down
   (setq xsp 96.0
         ysp 54.0
