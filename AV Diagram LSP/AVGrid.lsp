@@ -238,22 +238,21 @@
                   (princ "\nCommand cancelled.")
                   (setq ok nil)))))))))
 
-  ;; ---- Dialog 3: SPEAKERS spots, one 2x2 per pair of rows ----
-  ;;      Skipped when SPEAKERS is not defined or no row has a hub
-  (if (and ok
-           (tblsearch "BLOCK" "SPEAKER")
-           (vl-some '(lambda (h) (/= h 0)) hubs))
+    ;; ---- Dialog 3: SPEAKER spots, one 2x2 per hub group ----
+  ;;      Skipped when SPEAKER is not defined
+  (if (and ok groups (tblsearch "BLOCK" "SPEAKER"))
     (progn
-      ;; DCL lines: one boxed 2x2 per pair of rows; key s_N matches the order read in 2G
+      ;; DCL lines: one boxed 2x2 per group; key s_N matches the order read in 2E
       (setq lns (list "bg_speakers : dialog {"
-                      "  label = \"SPEAKERS for Each Grid\";"
+                      "  label = \"SPEAKER for Each Hub\";"
                       "  : column {")
-            i   0)
-      (while (< i rows)
+            g   0)
+      (foreach grp groups
         (setq lns (append lns (list (strcat "    : boxed_column { label = \""
-                                            (if (< (1+ i) rows)
-                                              (strcat "Rows " (itoa (1+ i)) "-" (itoa (+ i 2)))
-                                              (strcat "Row " (itoa (1+ i))))
+                                            (if (> (cadr grp) 1)
+                                              (strcat "Rows " (itoa (1+ (car grp)))
+                                                      "-" (itoa (+ (car grp) (cadr grp))))
+                                              (strcat "Row " (itoa (1+ (car grp)))))
                                             "\";")))
               r   0)
         (repeat 2
@@ -261,13 +260,13 @@
                 c   0)
           (repeat 2
             (setq lns (append lns (list (strcat "        : popup_list { key = \"s_"
-                                                (itoa (+ (* 2 i) (* 2 r) c))
+                                                (itoa (+ (* 4 g) (* 2 r) c))
                                                 "\"; edit_width = 20; }")))
                   c   (1+ c)))
           (setq lns (append lns (list "      }"))
                 r   (1+ r)))
         (setq lns (append lns (list "    }"))
-              i   (+ i 2)))
+              g   (1+ g)))
       (setq dcl (AP:LoadTempDcl "avgrd" (append lns (list "  }" "  ok_cancel;" "}"))))
       (if (null dcl)
         (setq ok nil)
@@ -278,26 +277,16 @@
               (princ "\nError loading DCL dialog.")
               (setq ok nil))
             (progn
-              ;; Every spot starts on Empty; a pair of rows with no hub at all is greyed out
-              (setq i 0)
-              (while (< i rows)
-                (setq r 0)
-                (repeat 2
-                  (setq c 0)
-                  (repeat 2
-                    (setq k (+ (* 2 i) (* 2 r) c))
-                    (BG:Fill (strcat "s_" (itoa k)) (cons "Empty" spknames) 0)
-                    (if (and (= (nth i hubs) 0)
-                             (or (>= (1+ i) rows) (= (nth (1+ i) hubs) 0)))
-                      (mode_tile (strcat "s_" (itoa k)) 1))
-                    (setq c (1+ c)))
-                  (setq r (1+ r)))
-                (setq i (+ i 2)))
+              ;; Every spot starts on Empty
+              (setq k 0)
+              (repeat (* 4 (length groups))
+                (BG:Fill (strcat "s_" (itoa k)) (cons "Empty" spknames) 0)
+                (setq k (1+ k)))
 
               ;; Accept action reads every spot in order
               (setq acc "(progn (setq spk (list ")
               (setq k 0)
-              (repeat (* 2 (+ rows (rem rows 2)))
+              (repeat (* 4 (length groups))
                 (setq acc (strcat acc "(atoi (get_tile \"s_" (itoa k) "\")) ")
                       k   (1+ k)))
               (setq acc (strcat acc ")) (done_dialog 1))"))
