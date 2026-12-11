@@ -409,7 +409,6 @@
                 (T (setq made (SP:ConnectDialog space hub outs spks))))))
           (princ (strcat "\nConnected " (itoa made) " speaker input(s)."))))
 
-      (vla-EndUndoMark doc)
-      (setq markStarted nil)))
+      (AP:EndCmd)))
 
   (princ))
