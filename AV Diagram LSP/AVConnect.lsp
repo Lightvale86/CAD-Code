@@ -43,7 +43,7 @@
     (setq ename (ssname ss i)
           obj   (vlax-ename->vla-object ename))
     ;; Hubs are static blocks, so let them through by name
-    (setq isHub (if (member (strcase (vla-get-EffectiveName obj)) *AP:HUB-NAMES*) T))
+    (setq isHub (AP:IsBlockNamed ename *AP:HUB-NAMES*))
     (if (or isHub (= :vlax-true (vla-get-IsDynamicBlock obj)))
       (setq d     (entget ename)
             ip    (trans (cdr (assoc 10 d)) (cdr (assoc 210 d)) 0)
@@ -55,7 +55,7 @@
 
 ;; Groups items into rows by insertion Y (within tol of the row's top block),
 ;; then sorts each row left to right by insertion X. Rows run top to bottom.
-(defun AP:GroupRows (items tol / sorted rows row refY itm)
+(defun AP:GroupRows (items tol / sorted rows row refY)
   (setq sorted (AP:SortItems items 1 '>))
   (foreach itm sorted
     (if (and row (<= (abs (- (cadr itm) refY)) tol))
@@ -160,7 +160,7 @@
 ;; ----------------------------------------------------------------------------
 ;; 6. MASTER COMMAND
 ;; ----------------------------------------------------------------------------
-(defun C:AVCONNECT ( / olderr doc space ss items rows rule row total removed markStarted
+(defun C:AVCONNECT ( / olderr doc space ss items rows total removed markStarted
                        hubs hubResult)
   (setq olderr      *error*
         doc         (vla-get-ActiveDocument (vlax-get-acad-object))
