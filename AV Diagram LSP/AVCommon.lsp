@@ -2,7 +2,7 @@
 ;; Sections are grouped by the commands that call them.
 
 (vl-load-com)
-
+(setq *AP:COMMON-LOADED* nil) ; set to T on the last line once the file loads
 ;; ----------------------------------------------------------------------------
 ;; 1. SETTINGS
 ;; Globals read by the AV commands, grouped by who reads them.
@@ -61,6 +61,37 @@
 ;; Ename for a saved handle, or nil when the handle is nil or the entity is deleted.
 (defun AP:LiveEnt (handle / e)
   (if (and handle (setq e (handent handle)) (entget e)) e))
+
+;; ----------------------------------------------------------------------------
+;; 2A. COMMAND START AND END
+;; Shared error handler and undo mark. The calling command must declare
+;; olderr and markStarted as locals; these helpers set and read them.
+;; ----------------------------------------------------------------------------
+;; Saves *error*, installs AP:CmdError and starts an undo mark.
+(defun AP:StartCmd (cmdName)
+  (setq olderr   *error*
+        *AP:CMD* cmdName
+        *error*  AP:CmdError)
+  (vla-StartUndoMark (vla-get-ActiveDocument (vlax-get-acad-object)))
+  (setq markStarted T))
+
+;; Ends the open undo mark, restores *error*, and prints the error unless cancelled.
+(defun AP:CmdError (msg)
+  (if markStarted
+    (vla-EndUndoMark (vla-get-ActiveDocument (vlax-get-acad-object))))
+  (setq markStarted nil
+        *error*     olderr)
+  (if (not (member msg '("Function cancelled" "quit / exit abort")))
+    (princ (strcat "\n" *AP:CMD* " Error: " msg)))
+  (princ))
+
+;; Ends the undo mark and restores *error*. Does nothing if AP:StartCmd never ran.
+(defun AP:EndCmd ()
+  (if markStarted
+    (progn
+      (vla-EndUndoMark (vla-get-ActiveDocument (vlax-get-acad-object)))
+      (setq markStarted nil
+            *error*     olderr))))
 
 ;; ----------------------------------------------------------------------------
 ;; 3. SHARED BY AVCONNECT AND AVSPEAKER
@@ -421,3 +452,6 @@
      (if route
        route
        (AP:ComputeOrthogonalRoute pt1 pt2 stubLen)))))
+
+;; Last line: set only when the whole file has loaded
+(setq *AP:COMMON-LOADED* T)
