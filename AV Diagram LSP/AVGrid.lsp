@@ -28,11 +28,11 @@
   (set_tile key (itoa sel))
 )
 
-;; Lowest Y of any ROOM CONNECTIONS, hub (*AP:HUB-NAMES*) or SPEAKERS in the current space (nil if none)
-(defun BG:LowestY (/ ss n e y low)
+;; Lowest bottom edge (Y) of any ROOMS, hub (*AP:HUB-NAMES*) or SPEAKER in the current space (nil if none)
+(defun BG:LowestY (/ ss n e y low res minPt maxPt)
   (setq ss (ssget "_X" (list '(0 . "INSERT")
                              (cons 2 (apply 'strcat
-                                            (cons "ROOM CONNECTIONS,SPEAKER,`*U*"
+                                            (cons "ROOMS,SPEAKER,`*U*"
                                                   (mapcar '(lambda (h) (strcat "," h)) *AP:HUB-NAMES*))))
                              (cons 410 (getvar "CTAB"))))
         n  0)
@@ -40,10 +40,14 @@
     (repeat (sslength ss)
       (setq e (ssname ss n)
             n (1+ n))
-      (if (AP:IsBlockNamed e (append '("ROOM CONNECTIONS" "SPEAKER") *AP:HUB-NAMES*))
+      (if (AP:IsBlockNamed e (append '("ROOMS" "SPEAKER") *AP:HUB-NAMES*))
         (progn
-          (setq y (cadr (vlax-get (vlax-ename->vla-object e) 'InsertionPoint)))
-          (if (or (null low) (< y low))
+          ;; Bounding box bottom, so the next grid clears a tall hub (nil if it fails)
+          (setq res (vl-catch-all-apply 'vla-GetBoundingBox
+                                        (list (vlax-ename->vla-object e) 'minPt 'maxPt))
+                y   (if (not (vl-catch-all-error-p res))
+                      (cadr (vlax-safearray->list minPt))))
+          (if (and y (or (null low) (< y low)))
             (setq low y))))))
   low
 )
@@ -88,7 +92,7 @@
         (princ "\nROOMS is not defined in this drawing.")
         (setq ok nil))
       (progn
-        ;; Start at 0,0, or one row below the lowest existing grid block
+        ;; Start at 0,0, or ysp below the lowest edge of any existing grid block
         (setq lowy (BG:LowestY))
         (setq inspt (if lowy
                       (list 0.0 (- lowy ysp) 0.0)
