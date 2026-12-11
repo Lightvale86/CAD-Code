@@ -94,6 +94,33 @@
             *error*     olderr))))
 
 ;; ----------------------------------------------------------------------------
+;; 2B. TEMP DIALOG FILES
+;; AP:LoadTempDcl writes lines to a unique temp .dcl and loads it. Returns
+;; (id . path), or nil after a message. AP:FreeTempDcl unloads and deletes it.
+;; ----------------------------------------------------------------------------
+(defun AP:LoadTempDcl (prefix lines / path f id)
+  (setq path (vl-filename-mktemp prefix nil ".dcl"))
+  (if (setq f (open path "w"))
+    (progn
+      (foreach ln lines (write-line ln f))
+      (close f)
+      (setq id (load_dialog path))))
+  (cond
+    ((and id (> id 0)) (cons id path))
+    (T
+     (vl-file-delete path)
+     (princ "\nCould not create the dialog file.")
+     nil)))
+
+;; Does nothing when dcl is nil, so callers can always call it.
+(defun AP:FreeTempDcl (dcl)
+  (if dcl
+    (progn
+      (unload_dialog (car dcl))
+      (vl-file-delete (cdr dcl))))
+  nil)
+
+;; ----------------------------------------------------------------------------
 ;; 3. SHARED BY AVCONNECT AND AVSPEAKER
 ;; ----------------------------------------------------------------------------
 
