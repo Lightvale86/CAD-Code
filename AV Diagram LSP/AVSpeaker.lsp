@@ -149,7 +149,7 @@
                           (setq lbl (SP:GetAttrib h *SP:HUB-TAG*))
                           (strcat (itoa (setq n (1+ n))) ". "
                                   (if (= lbl "")
-                                    (strcase (vla-get-EffectiveName (vlax-ename->vla-object h)))
+                                    (AP:EffName h)
                                     lbl)))
                        hubs)
         pick   (SP:PickFromList "Connection hub" labels))
@@ -162,7 +162,7 @@
 (defun SP:ConnectDialog (space hub outs spks / rows hubH dclFile f dcl res
                          outSel rowSel outPort row inPort made)
   (setq rows (SP:BuildRows spks)
-        hubH (cdr (assoc 5 (entget hub)))
+        hubH (AP:Handle hub)
         outSel "0" made 0 res 2)
   (if (null rows)
     (princ "\nNo inputs found on the selected speakers' visibility states.")
@@ -295,7 +295,7 @@
       (progn
         (foreach a all
           (if (not (member a keep))
-            (SP:DeleteInputLine (cdr (assoc 5 (entget s))) (caddr a))))
+            (SP:DeleteInputLine (AP:Handle s) (caddr a))))
         (SP:SetAssignments s keep)))))
 
 ;; ----------------------------------------------------------------------------
