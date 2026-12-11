@@ -364,7 +364,7 @@
 ;; Redraw: select speakers to redraw their saved connections after moves.
 ;; ----------------------------------------------------------------------------
 (defun C:AVSPEAKER ( / olderr doc space markStarted mode hub hubs spks outs
-                       ss i ename obj name made redrawn)
+                       ss i ename name made redrawn)
   (setq olderr *error*
         doc    (vla-get-ActiveDocument (vlax-get-acad-object))
         space  (vla-get-ModelSpace doc))
@@ -393,9 +393,8 @@
             (progn
               (setq i 0)
               (repeat (sslength ss)
-                (setq ename (ssname ss i)
-                      obj   (vlax-ename->vla-object ename))
-                (if (member (strcase (vla-get-EffectiveName obj)) *SP:SPEAKER-NAMES*)
+                (setq ename (ssname ss i))
+                (if (AP:IsBlockNamed ename *SP:SPEAKER-NAMES*)
                   (setq redrawn (+ redrawn (SP:RedrawSpeaker space ename))))
                 (setq i (1+ i)))))
           (princ (strcat "\nRedrew " (itoa redrawn) " speaker connection(s).")))
@@ -409,6 +408,7 @@
               (setq i 0)
               (repeat (sslength ss)
                 (setq ename (ssname ss i)
+                      name  (AP:EffName ename))
                       name  (strcase (vla-get-EffectiveName (vlax-ename->vla-object ename))))
                 (cond
                   ((member name *AP:HUB-NAMES*)     (setq hubs (cons ename hubs)))
