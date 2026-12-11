@@ -350,13 +350,8 @@
                                            (AP:BlockBoxes (append *SP:SPEAKER-NAMES* *AP:HUB-NAMES*))))
     (progn
       (setq pline (AP:CreateLWPolyline space routePts (SP:SpeakerLayer)))
-      (regapp *SP:XDATA-APP*)
-      (entmod
-        (append (entget (vlax-vla-object->ename pline))
-                (list (list -3 (list *SP:XDATA-APP*
-                                     (cons 1000 (strcat (car outPort) ">" (car inPort)))
-                                     (cons 1000 hubH)
-                                     (cons 1000 spkH))))))
+      (AP:PutXdata (vlax-vla-object->ename pline) *SP:XDATA-APP*
+                   (list (strcat (car outPort) ">" (car inPort)) hubH spkH))
       pline)))
 
 ;; 6B. Redraws every stored assignment on one speaker, e.g. after blocks move.
