@@ -76,7 +76,7 @@
 )
 
 (defun c:AVGRID (/ inspt cols rows i j k xsp ysp names order vals acc
-                      dclFile fileId dclId dclResult newent pt ok dcl lns
+                      dclResult newent pt ok dcl lns
                       olderr markStarted hubnm hubok hubmiss hc hubs hnames lowy
                       hubx spkok spkmiss sx r
                       spk spknames sv c)
@@ -114,46 +114,36 @@
   ;; ---- Dialog 1: grid size and starting order ----
   (if ok
     (progn
-      (setq dclFile (strcat (getenv "TEMP") "\\avgrid_main.dcl")
-            fileId  (open dclFile "w"))
-      (if (null fileId)
+      ;; DCL lines: grid size boxes, then one Starting Order dropdown per block type
+      (setq lns (list "bg_main : dialog {"
+                      "  label = \"Block Grid Array Settings\";"
+                      "  : boxed_column {"
+                      "    label = \"Grid Size\";"
+                      "    : edit_box {"
+                      "      label = \"Number of Columns:\";"
+                      "      key = \"cols\";"
+                      "      edit_width = 8;"
+                      "    }"
+                      "    : edit_box {"
+                      "      label = \"Number of Rows:\";"
+                      "      key = \"rows\";"
+                      "      edit_width = 8;"
+                      "    }"
+                      "  }"
+                      "  : boxed_column {"
+                      "    label = \"Starting Order (each row, left to right)\";")
+            k   0)
+      (repeat 4
+        (setq lns (append lns (list (strcat "    : popup_list { label = \"Block " (itoa (1+ k))
+                                            ":\"; key = \"o" (itoa k) "\"; edit_width = 16; }")))
+              k   (1+ k)))
+      (setq dcl (AP:LoadTempDcl "avgrd" (append lns (list "  }" "  ok_cancel;" "}"))))
+      (if (null dcl)
+        (setq ok nil)
         (progn
-          (princ "\nCould not create temporary DCL file.")
-          (setq ok nil))
-        (progn
-          (write-line "bg_main : dialog {" fileId)
-          (write-line "  label = \"Block Grid Array Settings\";" fileId)
-          (write-line "  : boxed_column {" fileId)
-          (write-line "    label = \"Grid Size\";" fileId)
-          (write-line "    : edit_box {" fileId)
-          (write-line "      label = \"Number of Columns:\";" fileId)
-          (write-line "      key = \"cols\";" fileId)
-          (write-line "      edit_width = 8;" fileId)
-          (write-line "    }" fileId)
-          (write-line "    : edit_box {" fileId)
-          (write-line "      label = \"Number of Rows:\";" fileId)
-          (write-line "      key = \"rows\";" fileId)
-          (write-line "      edit_width = 8;" fileId)
-          (write-line "    }" fileId)
-          (write-line "  }" fileId)
-          (write-line "  : boxed_column {" fileId)
-          (write-line "    label = \"Starting Order (each row, left to right)\";" fileId)
-          (setq k 0)
-          (repeat 4
-            (write-line
-              (strcat "    : popup_list { label = \"Block " (itoa (1+ k))
-                      ":\"; key = \"o" (itoa k) "\"; edit_width = 16; }")
-              fileId)
-            (setq k (1+ k)))
-          (write-line "  }" fileId)
-          (write-line "  ok_cancel;" fileId)
-          (write-line "}" fileId)
-          (close fileId)
-
-          (setq dclId (load_dialog dclFile))
-          (if (not (new_dialog "bg_main" dclId))
+          (if (not (new_dialog "bg_main" (car dcl)))
             (progn
-              (unload_dialog dclId)
+              (AP:FreeTempDcl dcl)
               (princ "\nError loading DCL dialog.")
               (setq ok nil))
             (progn
@@ -175,7 +165,7 @@
                   "(done_dialog 1))"))
               (action_tile "cancel" "(done_dialog 0)")
               (setq dclResult (start_dialog))
-              (unload_dialog dclId)
+              (AP:FreeTempDcl dcl)
               (cond
                 ((/= dclResult 1)
                  (princ "\nCommand cancelled.")
