@@ -2,28 +2,22 @@
 ;;; Row numbers used by the block property table: 0=ORIGIN 1=HDMI IN 2=OPTICAL IN 3=CAT6 IN
 ;;; Needs AVCommon.lsp loaded (hub names and AP: block helpers).
 
-;; T when AVCommon.lsp has fully loaded
-(defun BG:CommonLoaded ()
-  *AP:COMMON-LOADED*)
-
 ;; Loads AVCommon.lsp from the support path if needed. T when ready, else nil
 (defun BG:CheckCommon (/ path)
-  (if (and (not (BG:CommonLoaded))
+  (if (and (not *AP:COMMON-LOADED*)
            (setq path (findfile "AVCommon.lsp")))
     (load path nil))
-  (if (BG:CommonLoaded)
+  (if *AP:COMMON-LOADED*
     T
     (progn
       (princ "\nAVGRID needs AVCommon.lsp. Load it with APPLOAD and try again.")
       nil)))
 
-;; Set the IN/OUT block property table parameter of a block reference by row number
-(defun BG:SetState (ent idx / obj)
-  (setq obj (vlax-ename->vla-object ent))
-  (foreach prop (vlax-safearray->list
-                  (vlax-variant-value (vla-getdynamicblockproperties obj)))
-    (if (= (strcase (vla-get-propertyname prop)) "IN/OUT")
-      (vla-put-value prop (vlax-make-variant idx vlax-vbinteger))))
+;; Set a dynamic block property by name, keeping the property's own value type
+(defun BG:SetDynProp (ent propName value)
+  (foreach prop (vlax-invoke (vlax-ename->vla-object ent) 'GetDynamicBlockProperties)
+    (if (= (strcase (vla-get-propertyname prop)) (strcase propName))
+      (vla-put-value prop (vlax-make-variant value (vlax-variant-type (vla-get-value prop))))))
 )
 
 ;; Fill a popup_list tile and select an item
@@ -64,15 +58,6 @@
                   (vla-get-modelspace doc))
             obj (vla-insertblock spc (vlax-3d-point pt) name 1.0 1.0 1.0 0.0))
       (vlax-vla-object->ename obj)))
-)
-
-;; Set the SPEAKER COMBOS visibility state of a block reference by state name
-(defun BG:SetVis (ent state / obj)
-  (setq obj (vlax-ename->vla-object ent))
-  (foreach prop (vlax-safearray->list
-                  (vlax-variant-value (vla-getdynamicblockproperties obj)))
-    (if (= (strcase (vla-get-propertyname prop)) "SPEAKER COMBOS")
-      (vla-put-value prop (vlax-make-variant state vlax-vbstring))))
 )
 
 (defun c:AVGRID (/ inspt cols rows i j k xsp ysp names order vals acc
@@ -256,7 +241,7 @@
   (if (and ok
            (tblsearch "BLOCK" "SPEAKERS")
            (vl-some '(lambda (h) (/= h 0)) hubs))
-        (progn
+    (progn
       ;; DCL lines: one boxed 2x2 per pair of rows; key s_N matches the order read in 2G
       (setq lns (list "bg_speakers : dialog {"
                       "  label = \"SPEAKERS for Each Grid\";"
@@ -352,7 +337,7 @@
                              (caddr inspt))
                     newent (BG:InsertBlk "ROOM CONNECTIONS" pt))
               (if newent
-                (BG:SetState newent (nth k vals)))))
+                (BG:SetDynProp newent "IN/OUT" (nth k vals)))))
           (setq k (1+ k)
                 j (1+ j)))
 
@@ -399,7 +384,7 @@
                                                        (- (cadr inspt) (* (+ i r) ysp))
                                                        (caddr inspt))))
                       (if newent
-                        (BG:SetVis newent (nth (1- sv) spknames)))))
+                        (BG:SetDynProp newent "SPEAKER COMBOS" (nth (1- sv) spknames)))))
                   (setq c (1+ c)))
                 (setq r (1+ r))))
             (setq spkmiss T)))
