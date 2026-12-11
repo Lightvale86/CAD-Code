@@ -377,7 +377,7 @@
                   (setq sv (nth (+ (* 2 i) (* 2 r) c) spk))
                   (if (and sv (> sv 0))
                     (progn
-                      (setq newent (BG:InsertBlk "SPEAKERS"
+                      (setq newent (BG:InsertBlk "SPEAKER"
                                                  (list (+ sx dx)
                                                        (- (cadr inspt) (* (+ i r) ysp))
                                                        (caddr inspt))))
