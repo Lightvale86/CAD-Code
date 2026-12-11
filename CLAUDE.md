@@ -44,7 +44,15 @@
    What changed: one or two sentences.
    Quick test: how to check it in AutoCAD.
    Push as: "Change #, Step #"
-
+4. Grouping small edits into one step:
+   1. When a change has several small edits in the same file (one to about ten lines each), send them as one step instead of separate steps.
+   2. Split the step into parts labeled Part A, Part B, Part C, each with its own code block, so each part can be copied and pasted on its own.
+   3. Order the parts from the bottom of the file up, and say so in "Where it goes", so the line numbers in later parts stay correct.
+   4. Each part starts with one line: the function or section name, the exact line numbers, and whether to replace those lines or insert after a line.
+   5. Each code block holds only the lines for that part, never the surrounding code.
+   6. "What changed", "Quick test" and "Push as" are written once for the whole step, not per part.
+   7. A large edit (a new function or a block of more than about ten lines) stays its own step.
+   
 ## Coding conventions
 1. Declare every setq variable as local unless it must be global.
 2. Keep comments and headers short; use as few lines as possible.
