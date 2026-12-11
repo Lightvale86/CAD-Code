@@ -262,10 +262,8 @@
 (setq *SP:XDATA-APP* "AVSPEAKER") ; Xdata application name for speaker assignments
 
 ;; Returns the speaker's assignments as a list of (hubHandle output input).
-(defun SP:GetAssignments (ename / xd vals res)
-  (setq xd   (cdr (assoc *SP:XDATA-APP*
-                         (cdr (assoc -3 (entget ename (list *SP:XDATA-APP*))))))
-        vals (mapcar 'cdr (vl-remove-if-not '(lambda (g) (= (car g) 1000)) xd)))
+(defun SP:GetAssignments (ename / vals res)
+  (setq vals (AP:GetXdataStrings ename *SP:XDATA-APP*))
   (while (>= (length vals) 3)
     (setq res  (cons (list (car vals) (cadr vals) (caddr vals)) res)
           vals (cdddr vals)))
