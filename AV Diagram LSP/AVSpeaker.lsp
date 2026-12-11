@@ -13,7 +13,6 @@
 ;; 1. CONFIGURATION
 ;; ----------------------------------------------------------------------------
 ;; Block names (effective name, ALL CAPS) that count as speakers.
-
 (setq *SP:SPEAKER-NAMES* '("SPEAKERS"))
 
 ;; Hub ports whose names match this pattern count as outputs
@@ -350,7 +349,7 @@
 ;; Redraw: select speakers to redraw their saved connections after moves.
 ;; ----------------------------------------------------------------------------
 (defun C:AVSPEAKER ( / olderr doc space markStarted mode hub hubs spks outs
-                       ss i ename name made redrawn)
+                       ss i ename name made redrawn boxes)
   (setq doc   (vla-get-ActiveDocument (vlax-get-acad-object))
         space (vla-get-ModelSpace doc))
   (if (SP:CheckCommon)
