@@ -63,7 +63,6 @@
             obj (vla-insertblock spc (vlax-3d-point pt) name 1.0 1.0 1.0 0.0))
       (vlax-vla-object->ename obj)))
 )
-
 ;; Hub groups from the Hub dropdowns: list of (first-row row-count hub-column), rows 0-based.
 ;; Row 1 list: End of row, Replace Block 2...; other rows: Same hub as above, End of row, Replace Block 1...
 (defun BG:Groups (hubs cols / i hc grps)
@@ -80,6 +79,7 @@
     (setq i (1+ i)))
   (reverse grps)
 )
+
 (defun c:AVGRID (/ inspt cols rows i j k xsp ysp names order vals acc
                       dclResult newent ok dcl lns
                       hubnm hubok hubmiss hc hubs hnames lowy
