@@ -62,18 +62,15 @@
 ;; 3. LIST PICKER DIALOG
 ;; Writes a one-list DCL to a temp file and shows it. Returns the selected item or nil.
 ;; ----------------------------------------------------------------------------
-(defun SP:PickFromList (title items / dclFile f dcl res sel)
+(defun SP:PickFromList (title items / dcl res sel)
   (if items
     (progn
-      (setq dclFile (vl-filename-mktemp "avspk" nil ".dcl")
-            f       (open dclFile "w"))
-      (write-line (strcat "sp_pick : dialog { label = \"" title "\";") f)
-      (write-line "  : list_box { key = \"lst\"; width = 40; height = 12; allow_accept = true; }" f)
-      (write-line "  ok_cancel;" f)
-      (write-line "}" f)
-      (close f)
-      (setq dcl (load_dialog dclFile))
-      (if (and (> dcl 0) (new_dialog "sp_pick" dcl))
+      (setq dcl (AP:LoadTempDcl "avspk"
+                  (list (strcat "sp_pick : dialog { label = \"" title "\";")
+                        "  : list_box { key = \"lst\"; width = 40; height = 12; allow_accept = true; }"
+                        "  ok_cancel;"
+                        "}")))
+      (if (and dcl (new_dialog "sp_pick" (car dcl)))
         (progn
           (start_list "lst")
           (mapcar 'add_list items)
@@ -83,8 +80,7 @@
           (action_tile "accept" "(setq sel (get_tile \"lst\")) (done_dialog 1)")
           (action_tile "cancel" "(done_dialog 0)")
           (setq res (start_dialog))))
-      (if (> dcl 0) (unload_dialog dcl))
-      (vl-file-delete dclFile)
+      (AP:FreeTempDcl dcl)
       (if (and (= res 1) sel (/= sel ""))
         (nth (atoi sel) items)))))
 
