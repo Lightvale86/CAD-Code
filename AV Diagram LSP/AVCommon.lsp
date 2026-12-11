@@ -331,27 +331,12 @@
 ;; handle is in the handles list. Untagged lines are never selected.
 ;; Lines on locked layers are skipped. Returns the number deleted.
 ;; ----------------------------------------------------------------------------
-(defun AP:DeleteTaggedLines (handles / tagged i ename xd vals src dst removed)
-  (setq removed 0)
-  (if (and handles
-           (setq tagged (ssget "_X" (list '(0 . "LWPOLYLINE")
-                                          (list -3 (list *AP:XDATA-APP*))))))
-    (progn
-      (setq i 0)
-      (repeat (sslength tagged)
-        (setq ename (ssname tagged i)
-              xd    (cdr (assoc *AP:XDATA-APP*
-                                (cdr (assoc -3 (entget ename (list *AP:XDATA-APP*))))))
-              vals  (mapcar 'cdr (vl-remove-if-not '(lambda (g) (= (car g) 1000)) xd))
-              src   (cadr vals)   ; vals = (rule source target)
-              dst   (caddr vals))
-        (if (and (or (member src handles) (member dst handles))
-                 (not (vl-catch-all-error-p
-                        (vl-catch-all-apply 'vla-Delete
-                          (list (vlax-ename->vla-object ename))))))
-          (setq removed (1+ removed)))
-        (setq i (1+ i)))))
-  removed)
+(defun AP:DeleteTaggedLines (handles)
+  (if handles
+    (AP:DeleteTagged *AP:XDATA-APP*
+                     '(lambda (vals) ; vals = (rule source target)
+                        (or (member (cadr vals) handles) (member (caddr vals) handles))))
+    0))
 
 ;; ----------------------------------------------------------------------------
 ;; 4C. XDATA HELPERS
