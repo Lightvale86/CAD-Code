@@ -65,11 +65,10 @@
 )
 
 (defun c:AVGRID (/ inspt cols rows i j k xsp ysp names order vals acc
-                      dclResult newent pt ok dcl lns
-                      olderr markStarted hubnm hubok hubmiss hc hubs hnames lowy
-                      hubx spkok spkmiss sx r
+                      dclResult newent ok dcl lns
+                      hubnm hubok hubmiss hc hubs hnames lowy
+                      spkok spkmiss sx r g gy grp groups
                       spk spknames sv c)
-
   ;; Fixed settings (INSUNITS 1 = inches): 3'-6" across, 2'-1" down
   (setq xsp 42.0
         ysp 25.0
@@ -181,7 +180,7 @@
                                             "\"; edit_width = 16; }")
                                     "    }"))
               i   (1+ i)))
-      (setq dcl (AP:LoadTempDcl "avgrd" (append lns (list "  }" "  ok_cancel;" "}"))))
+      (setq dcl (AP:LoadTempDcl "avgrd" (append lns (list "  }" "  ok_cancel_err;" "}"))))
       (if (null dcl)
         (setq ok nil)
         (progn
@@ -202,15 +201,16 @@
                   (setq j (1+ j)))
                 (setq i (1+ i)))
 
-              ;; Fill each row's Hub dropdown (row 1 can't replace Block 1)
+              ;; Fill each row's Hub dropdown. Row 1 always starts a hub (can't replace Block 1);
+              ;; other rows join the hub above or start one. Rows 5, 9, ... default to a new hub
               (setq i 0)
               (repeat rows
-                (setq hnames (list "None" "End of row")
+                (setq hnames (if (= i 0) (list "End of row") (list "Same hub as above" "End of row"))
                       j      (if (= i 0) 2 1))
                 (while (<= j cols)
                   (setq hnames (append hnames (list (strcat "Replace Block " (itoa j))))
                         j      (1+ j)))
-                (BG:Fill (strcat "h_" (itoa i)) hnames 0)
+                (BG:Fill (strcat "h_" (itoa i)) hnames (if (and (> i 0) (= (rem i 4) 0)) 1 0))
                 (setq i (1+ i)))
               
               ;; Accept action reads every dropdown, row by row
@@ -228,7 +228,11 @@
               (repeat rows
                 (setq acc (strcat acc "(atoi (get_tile \"h_" (itoa i) "\")) ")
                       i   (1+ i)))
-              (setq acc (strcat acc ")) (done_dialog 1))"))
+              ;; OK only when no hub has more than 4 rows
+              (setq acc (strcat acc ")) (if (vl-some '(lambda (g) (> (cadr g) 4)) (BG:Groups hubs "
+                                    (itoa cols) "))"
+                                    " (set_tile \"error\" \"A hub can have at most 4 rows. Start a new hub on the 5th row.\")"
+                                    " (done_dialog 1)))"))
               (action_tile "accept" acc)
               (action_tile "cancel" "(done_dialog 0)")
               (setq dclResult (start_dialog))
@@ -236,7 +240,8 @@
               (if (/= dclResult 1)
                 (progn
                   (princ "\nCommand cancelled.")
-                  (setq ok nil)))))))))
+                  (setq ok nil))
+                (setq groups (BG:Groups hubs cols))))))))))
 
     ;; ---- Dialog 3: SPEAKER spots, one 2x2 per hub group ----
   ;;      Skipped when SPEAKER is not defined
