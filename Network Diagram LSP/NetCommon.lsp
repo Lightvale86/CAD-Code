@@ -241,6 +241,26 @@
        (<= (min (cadr p) (cadr q)) (+ (cadadr b) 1e-6))
        (>= (max (cadr p) (cadr q)) (- (cadar b) 1e-6))))
 
+;; T when two horizontal (or two vertical) segments lie on the same line and share a run longer than 0.01.
+;; Crossing or touching end to end is not an overlap.
+(defun NT:SegsOverlap (p q r s)
+  (cond
+    ((and (equal (cadr p) (cadr q) 1e-6) (equal (cadr r) (cadr s) 1e-6) (equal (cadr p) (cadr r) 1e-6))
+     (> (- (min (max (car p) (car q)) (max (car r) (car s)))
+           (max (min (car p) (car q)) (min (car r) (car s))))
+        0.01))
+    ((and (equal (car p) (car q) 1e-6) (equal (car r) (car s) 1e-6) (equal (car p) (car r) 1e-6))
+     (> (- (min (max (cadr p) (cadr q)) (max (cadr r) (cadr s)))
+           (max (min (cadr p) (cadr q)) (min (cadr r) (cadr s))))
+        0.01))))
+
+;; T when segment p-q overlaps any leg of route (a point list).
+(defun NT:RouteOverlaps (p q route / hit)
+  (while (and (not hit) (cdr route))
+    (setq hit   (NT:SegsOverlap p q (car route) (cadr route))
+          route (cdr route)))
+  hit)
+
 ;; ----------------------------------------------------------------------------
 ;; 4C. ROUTE CLEARANCE CHECK
 ;; T when no leg of the route passes through a box. The first leg may cross
