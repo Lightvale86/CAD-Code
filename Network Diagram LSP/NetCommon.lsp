@@ -222,6 +222,26 @@
         (setq i (1+ i)))))
   boxes)
 
+;; Box of one INSERT's visible geometry, as ((minX minY) (maxX maxY)) in WCS, or nil.
+;; A dynamic block's own box includes parts hidden by its visibility state, so it is measured from
+;; a temporary exploded copy (attribute definitions skipped). Other blocks use GetBoundingBox.
+(defun NT:VisibleBox (ename / obj parts lo hi mn mx)
+  (setq obj (vlax-ename->vla-object ename))
+  (if (= :vlax-true (vla-get-IsDynamicBlock obj))
+    (setq parts (vl-catch-all-apply 'vlax-invoke (list obj 'Explode))))
+  (if (vl-catch-all-error-p parts) (setq parts nil))
+  ;; Measure the exploded parts, or the block itself when it was not exploded
+  (foreach p (cond ((vl-remove-if '(lambda (o) (= (vla-get-ObjectName o) "AcDbAttributeDefinition")) parts))
+                   (T (list obj)))
+    (if (not (vl-catch-all-error-p (vl-catch-all-apply 'vla-GetBoundingBox (list p 'mn 'mx))))
+      (setq mn (vlax-safearray->list mn)
+            mx (vlax-safearray->list mx)
+            lo (if lo (list (min (car lo) (car mn)) (min (cadr lo) (cadr mn))) (list (car mn) (cadr mn)))
+            hi (if hi (list (max (car hi) (car mx)) (max (cadr hi) (cadr mx))) (list (car mx) (cadr mx))))))
+  ;; Remove the temporary copies
+  (foreach p parts (vl-catch-all-apply 'vla-Delete (list p)))
+  (if lo (list lo hi)))
+
 ;; ----------------------------------------------------------------------------
 ;; 4B. BOX LOOKUP AND HIT TEST
 ;; NT:BoxAt returns the box that holds pt (the port's own block), or nil.
