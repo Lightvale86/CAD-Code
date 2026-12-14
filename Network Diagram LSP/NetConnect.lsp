@@ -68,4 +68,22 @@
     (list (strcase name) (NT:Handle ename) ports
           (cadr (vlax-safearray->list minPt)) (cadr (vlax-safearray->list maxPt)))))
 
+;; ----------------------------------------------------------------------------
+;; 3B. DEVICE READING
+;; Item per DEVICE: (SWITCH port netPt handle layer label). SWITCH in caps
+;; ("" when blank), port 0 when blank or not a number, netPt nil when the
+;; block has no P_NETWORK point. Step 3C reports these as skipped.
+;; ----------------------------------------------------------------------------
+(defun NC:DeviceItem (ename / obj sw port)
+  (setq obj  (vlax-ename->vla-object ename)
+        sw   (NC:GetAtt obj "NET_SWITCH")
+        port (NC:GetAtt obj "NET_PORT"))
+  (list (if sw (strcase sw) "")
+        ;; One or two digits only, so "12A" or "" become 0
+        (if (and port (wcmatch port "#,##")) (atoi port) 0)
+        (cdr (assoc "NETWORK" (NT:BuildBlockCache ename)))
+        (NT:Handle ename)
+        (vla-get-Layer obj)
+        (NC:GetAtt obj "EQUIP_NAME")))
+
 (princ)
