@@ -66,4 +66,24 @@
        (progn
          (princ (strcat "\nCould not read the Excel file: " (vl-catch-all-error-message res)))
          nil)
-       res))))
+       res)))
+;; ----------------------------------------------------------------------------
+;; 2. BLOCK INSERT
+;; KP:InsertWithAtts inserts a block at a UCS point (scale 1, rotation 0) in the current
+;; space and fills attributes from (("TAG" . "value") ...). Returns the ename or nil.
+;; ----------------------------------------------------------------------------
+(defun KP:InsertWithAtts (name pt atts / doc spc obj up pair)
+  (if (not (tblsearch "BLOCK" name))
+    (progn (princ (strcat "\nBlock not in drawing: " name)) nil)
+    (progn
+      (setq doc (vla-get-ActiveDocument (vlax-get-acad-object))
+            spc (if (= (getvar "CVPORT") 1) (vla-get-PaperSpace doc) (vla-get-ModelSpace doc))
+            obj (vla-InsertBlock spc (vlax-3d-point (trans pt 1 0)) name 1.0 1.0 1.0 0.0)
+            ;; Uppercase tags once so matching ignores case
+            up  (mapcar '(lambda (p) (cons (strcase (car p)) (cdr p))) atts))
+      ;; Tags not in atts keep the block's default value
+      (if (= :vlax-true (vla-get-HasAttributes obj))
+        (foreach att (vlax-invoke obj 'GetAttributes)
+          (if (setq pair (assoc (strcase (vla-get-TagString att)) up))
+            (vla-put-TextString att (cdr pair)))))
+      (vlax-vla-object->ename obj)))))
