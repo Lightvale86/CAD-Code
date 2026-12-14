@@ -399,3 +399,15 @@
      (if route
        route
        (NT:ComputeOrthogonalRoute pt1 pt2 stubLen)))))
+
+;; ----------------------------------------------------------------------------
+;; 5. NETGRID AND NETCONNECT INPUT
+;; ----------------------------------------------------------------------------
+
+;; ----------------------------------------------------------------------------
+;; 5A. TYPE LAYER LOOKUP
+;; Returns the layer for a sheet Type (NET, POE) from *NT:TYPE-LAYERS*. Falls back
+;; to the current layer if the type is not listed or the layer is not in the drawing.
+;; ----------------------------------------------------------------------------
+(defun NT:LayerForType (netType)
+  (NT:LayerOrCurrent (cdr (assoc (strcase (if netType netType "")) *NT:TYPE-LAYERS*))))
