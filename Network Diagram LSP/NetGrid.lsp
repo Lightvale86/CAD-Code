@@ -104,3 +104,21 @@
         (vla-put-Value p (vlax-make-variant state vlax-vbString))
         (setq done T))))
   done)
+
+;; ----------------------------------------------------------------------------
+;; 4B. PLACE SWITCHES
+;; Stacks one SWITCH per item of NG:SwitchList down from 0,0,0. Returns the count.
+;; ----------------------------------------------------------------------------
+(defun NG:PlaceSwitches (sws / y nm obj)
+  (setq y 0.0)
+  (foreach s sws
+    (setq nm  (cadr s)
+          obj (NG:Insert *NT:SWITCH-NAME* (list 0.0 y 0.0) nil))
+    (if (not (NG:SetVis obj (caddr s)))
+      (princ (strcat "\nNETGRID: no visibility state \"" (caddr s) "\" on switch " nm)))
+    (NG:SetAtts obj (list (cons "EQUIP_DESIG" (cadddr s))
+                          (cons "EQUIP_NAME_8" nm)  (cons "EQUIP_NAME_16" nm)
+                          (cons "EQUIP_NAME_24" nm) (cons "EQUIP_NAME_48" nm)))
+    ;; Outline height is 6N+12; the next switch starts one gap below it
+    (setq y (- y (+ (* 6 (atoi (caddr s))) 12) *NG:SW-GAP*)))
+  (length sws))
