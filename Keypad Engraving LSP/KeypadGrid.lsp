@@ -57,3 +57,32 @@
               atts (cons (cons tag (if pos (nth pos row) "")) atts)
               i    (1+ i)))
       (list name (reverse atts)))))
+
+;; ----------------------------------------------------------------------------
+;; 3. COLUMNS DIALOG
+;; KG:AskCols asks for the number of columns (default 10). Returns it, or nil on cancel.
+;; ----------------------------------------------------------------------------
+(defun KG:AskCols (/ path f id res cols)
+  ;; Write the dialog to a temp DCL file
+  (setq path (vl-filename-mktemp "kpgrid" nil ".dcl")
+        f    (open path "w"))
+  (foreach ln '("kg_cols : dialog {"
+                "  label = \"Keypad Grid\";"
+                "  : edit_box { label = \"Number of Columns:\"; key = \"cols\"; edit_width = 8; }"
+                "  ok_cancel_err;"
+                "}")
+    (write-line ln f))
+  (close f)
+  (setq id (load_dialog path))
+  (if (and (> id 0) (new_dialog "kg_cols" id))
+    (progn
+      (set_tile "cols" "10")
+      ;; OK only with a whole number of 1 or more
+      (action_tile "accept"
+        "(if (> (setq cols (atoi (get_tile \"cols\"))) 0) (done_dialog 1) (set_tile \"error\" \"Enter a whole number of 1 or more.\"))")
+      (action_tile "cancel" "(done_dialog 0)")
+      (setq res (start_dialog)))
+    (princ "\nError loading DCL dialog."))
+  (if (> id 0) (unload_dialog id))
+  (vl-file-delete path)
+  (if (= res 1) cols))
