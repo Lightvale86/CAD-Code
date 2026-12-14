@@ -137,15 +137,19 @@
                         (cons "NET_SWITCH" (nth 1 r)) (cons "NET_PORT" (itoa (nth 2 r)))))
   obj)
 
-(defun NG:PlaceColumn1 (rows / x i)
-  (setq x (+ *NG:SW-W* *NG:COL-GAP*) i 0)
+(defun NG:PlaceColumn1 (rows tops / x y0 y i n sw nextY)
+  ;; Each switch's devices start level with its top, or one step below the last device if lower
+  (setq x (+ *NG:SW-W* *NG:COL-GAP*) i 0 n 0 nextY 0.0)
   (foreach r rows
+    (if (/= (strcase (nth 1 r)) sw)
+      (setq sw (strcase (nth 1 r))
+            y0 (min (cond ((cdr (assoc sw tops))) (0.0)) nextY)
+            i  0))
     ;; Even rows in sub-column A, odd rows in B; B sits half a step lower
-    (NG:PlaceDevice r (list (+ x (* (rem i 2) *NG:SUB-GAP*))
-                            (- (+ (* (/ i 2) *NG:DEV-STEP*) (* (rem i 2) 0.5 *NG:DEV-STEP*)))
-                            0.0))
-    (setq i (1+ i)))
-  i)
+    (setq y (- y0 (* (/ i 2) *NG:DEV-STEP*) (* (rem i 2) 0.5 *NG:DEV-STEP*)))
+    (NG:PlaceDevice r (list (+ x (* (rem i 2) *NG:SUB-GAP*)) y 0.0))
+    (setq i (1+ i) n (1+ n) nextY (- y *NG:DEV-STEP*)))
+  n)
 
 ;; ----------------------------------------------------------------------------
 ;; 4D. PLACE DEVICES (COLUMN 2)
