@@ -93,3 +93,101 @@
       (vla-EndUndoMark (vla-get-ActiveDocument (vlax-get-acad-object)))
       (setq markStarted nil
             *error*     olderr))))
+
+;; ----------------------------------------------------------------------------
+;; 3. SHARED BY NETGRID AND NETCONNECT
+;; ----------------------------------------------------------------------------
+
+;; ----------------------------------------------------------------------------
+;; 3A. PORT EXTRACTION
+;; Reads one block's P_ attributes as ports at their WCS positions.
+;; Returns that block's (NAME . WCS point) list. A SWITCH returns all 48 ports
+;; in every visibility state; callers drop ports above the state.
+;; ----------------------------------------------------------------------------
+(defun NT:BuildBlockCache (ename / obj att tag ad pt ports)
+  (setq obj (vlax-ename->vla-object ename))
+  ;; P_ tags are ports (P_PORT_OUT_1 -> "PORT OUT 1")
+  (if (= :vlax-true (vla-get-HasAttributes obj))
+    (foreach att (vlax-invoke obj 'GetAttributes)
+      (setq tag (strcase (vla-get-TagString att)))
+      (if (wcmatch tag "P_*")
+        (setq ad (entget (vlax-vla-object->ename att))
+              ;; Left/baseline uses the insertion point; other justifications use the alignment point
+              pt (cdr (assoc (if (and (member (cdr (assoc 72 ad)) '(nil 0))
+                                      (member (cdr (assoc 74 ad)) '(nil 0))) 10 11) ad))
+              ports (cons (cons (vl-string-translate "_" " " (substr tag 3))
+                                (trans pt (cdr (assoc 210 ad)) 0))
+                          ports)))))
+  (reverse ports))
+
+;; ----------------------------------------------------------------------------
+;; 3B. ACTIVE-X POLYLINE GENERATOR
+;; ----------------------------------------------------------------------------
+(defun NT:CreateLWPolyline (space pts layerName / flatPts sa pline)
+  (if pts
+    (progn
+      ;; Flatten 3D WCS points into 2D X/Y safearray required by AddLightWeightPolyline
+      (setq flatPts (apply 'append (mapcar '(lambda (p) (list (car p) (cadr p))) pts)))
+      (setq sa (vlax-make-safearray vlax-vbDouble (cons 0 (1- (length flatPts)))))
+      (vlax-safearray-fill sa flatPts)
+      (setq pline (vla-AddLightWeightPolyline space sa))
+      (vla-put-Layer pline layerName)
+      (vla-put-Color pline acByLayer)
+      pline)))
+
+;; ----------------------------------------------------------------------------
+;; 3C. ORTHOGONAL ROUTE
+;; Calculates horizontal exit stub and 90-degree orthogonal turn coordinates.
+;; NT:ComputeClearRoute (4G) uses it as the fallback route.
+;; ----------------------------------------------------------------------------
+(defun NT:ComputeOrthogonalRoute (pt1 pt2 stubLen / stubPt cornerPt)
+  (cond
+    ;; Same point: nothing to draw
+    ((equal pt1 pt2 1e-6) nil)
+    ;; Level points: straight two-point line
+    ((equal (cadr pt1) (cadr pt2) 1e-6)
+     (list pt1 pt2))
+    ;; Different heights: horizontal stub, then 90-degree turn
+    (T
+     (setq stubPt (list (if (> (car pt2) (car pt1))
+                          (+ (car pt1) stubLen)
+                          (- (car pt1) stubLen))
+                        (cadr pt1)
+                        (caddr pt1)))
+     (setq cornerPt (list (car stubPt) (cadr pt2) (caddr stubPt)))
+     (list pt1 stubPt cornerPt pt2))))
+
+;; ----------------------------------------------------------------------------
+;; 3D. XDATA HELPERS
+;; Write, read and delete-by-tag for any xdata app name. Strings only (1000).
+;; Locals start with xd so they never hide a variable the caller's testFn uses.
+;; ----------------------------------------------------------------------------
+;; Replaces app's xdata on ename with strings. An empty list clears it.
+(defun NT:PutXdata (ename app strings)
+  (regapp app) ; returns nil if already registered, which is fine
+  (entmod
+    (append (entget ename)
+            (list (list -3 (cons app (mapcar '(lambda (s) (cons 1000 s)) strings)))))))
+
+;; Returns app's 1000 strings on ename in order, or nil when untagged.
+(defun NT:GetXdataStrings (ename app)
+  (mapcar 'cdr
+          (vl-remove-if-not '(lambda (g) (= (car g) 1000))
+                            (cdr (assoc app (cdr (assoc -3 (entget ename (list app)))))))))
+
+;; Deletes every polyline tagged under app whose string list makes testFn
+;; return non-nil. Locked-layer lines are skipped. Returns the number deleted.
+(defun NT:DeleteTagged (xdApp xdTest / xdSS xdI xdE xdN)
+  (setq xdN 0)
+  (if (setq xdSS (ssget "_X" (list '(0 . "LWPOLYLINE") (list -3 (list xdApp)))))
+    (progn
+      (setq xdI 0)
+      (repeat (sslength xdSS)
+        (setq xdE (ssname xdSS xdI))
+        (if (and (apply xdTest (list (NT:GetXdataStrings xdE xdApp)))
+                 (not (vl-catch-all-error-p
+                        (vl-catch-all-apply 'vla-Delete
+                          (list (vlax-ename->vla-object xdE))))))
+          (setq xdN (1+ xdN)))
+        (setq xdI (1+ xdI)))))
+  xdN)
