@@ -87,3 +87,20 @@
           (if (setq pair (assoc (strcase (vla-get-TagString att)) up))
             (vla-put-TextString att (cdr pair)))))
       (vlax-vla-object->ename obj)))))
+;; ----------------------------------------------------------------------------
+;; 3. GRID POINTS
+;; KP:GridPoints returns n insertion points from base, left to right then down.
+;; nil cols/xsp/ysp use the defaults: 10 columns, 20" across, 24" down.
+;; ----------------------------------------------------------------------------
+(defun KP:GridPoints (base n cols xsp ysp / i pts)
+  (setq cols (if (and cols (> cols 0)) (fix cols) 10)
+        xsp  (if xsp xsp 20.0)
+        ysp  (if ysp ysp 24.0)
+        i    0)
+  (repeat n
+    (setq pts (cons (list (+ (car base) (* (rem i cols) xsp))
+                          (- (cadr base) (* (/ i cols) ysp))
+                          (if (caddr base) (caddr base) 0.0))
+                    pts)
+          i   (1+ i)))
+  (reverse pts))
