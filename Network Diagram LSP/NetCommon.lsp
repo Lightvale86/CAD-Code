@@ -411,3 +411,82 @@
 ;; ----------------------------------------------------------------------------
 (defun NT:LayerForType (netType)
   (NT:LayerOrCurrent (cdr (assoc (strcase (if netType netType "")) *NT:TYPE-LAYERS*))))
+
+;; ----------------------------------------------------------------------------
+;; 5B. DEVICE LIST READER
+;; NT:ReadDeviceList picks an xlsx, reads its *NT:SHEET-NAME* sheet (columns A-G
+;; from row 2) through Excel and returns one list per row, in sheet order:
+;;   (rowNum switch port label model room type swModel)
+;; port is an integer or nil, type is in capitals, the rest are trimmed strings
+;; ("" when empty). Stops at the first row with Switch and Label both empty.
+;; Returns nil on cancel or error. Excel is always closed and released.
+;; ----------------------------------------------------------------------------
+;; One cell variant as a trimmed string. Whole numbers lose the ".0".
+(defun NT:CellStr (v)
+  (setq v (vlax-variant-value v))
+  (cond
+    ((= (type v) 'STR) (vl-string-trim " \t" v))
+    ((and (numberp v) (< (abs v) 2147483647) (equal v (fix v) 1e-9)) (itoa (fix v)))
+    ((numberp v) (vl-princ-to-string v))
+    (T "")))
+
+;; Port text as a positive integer, or nil when it is blank or not a whole number.
+(defun NT:PortNum (s / n)
+  (if (and (setq n (distof s 2)) (> n 0) (equal n (fix n) 1e-9)) (fix n)))
+
+;; Row r, columns A-G, as a list of 7 strings (one COM call per row).
+(defun NT:ReadRow (ws r)
+  (mapcar 'NT:CellStr
+          (car (vlax-safearray->list
+                 (vlax-variant-value
+                   (vlax-get-property
+                     (vlax-get-property ws 'Range (strcat "A" (itoa r) ":G" (itoa r)))
+                     'Value2))))))
+
+;; Checks the headers, then reads data rows until the stop row.
+(defun NT:ReadRows (ws / r cells rows)
+  (if (not (equal (mapcar 'strcase (NT:ReadRow ws 1)) *NT:HEADERS*))
+    (princ "\nWarning: row 1 headers don't match Switch, Port, Label, Model, Room, Type, Switch Model. Reading A-G anyway."))
+  (setq r 2)
+  (while (not (and (= (nth 0 (setq cells (NT:ReadRow ws r))) "") (= (nth 2 cells) "")))
+    (setq rows (cons (list r (nth 0 cells) (NT:PortNum (nth 1 cells)) (nth 2 cells)
+                           (nth 3 cells) (nth 4 cells) (strcase (nth 5 cells)) (nth 6 cells))
+                     rows)
+          r    (1+ r)))
+  (if (not rows) (princ "\nNo device rows found."))
+  (reverse rows))
+
+(defun NT:ReadDeviceList (/ path xl wb ws res)
+  (if (setq path (getfiled "Select device list" "" "xlsx" 0))
+    (if (not (setq xl (vlax-create-object "Excel.Application")))
+      (princ "\nCould not start Excel.")
+      (progn
+        ;; Own Excel instance, so quitting it never closes the user's workbooks
+        (vlax-put-property xl 'DisplayAlerts :vlax-false)
+        (setq wb (vl-catch-all-apply 'vlax-invoke-method
+                   (list (vlax-get-property xl 'Workbooks) 'Open path 0 :vlax-true)))
+        (cond
+          ((vl-catch-all-error-p wb)
+           (setq wb nil)
+           (princ (strcat "\nCould not open " path)))
+          ((vl-catch-all-error-p
+             (setq ws (vl-catch-all-apply 'vlax-get-property
+                        (list (vlax-get-property wb 'Worksheets) 'Item *NT:SHEET-NAME*))))
+           (setq ws nil)
+           (princ (strcat "\nNo sheet named " *NT:SHEET-NAME* " in that file.")))
+          (T
+           (setq res (vl-catch-all-apply 'NT:ReadRows (list ws)))
+           (if (vl-catch-all-error-p res)
+             (progn
+               (princ (strcat "\nError reading the device list: " (vl-catch-all-error-message res)))
+               (setq res nil)))))
+        ;; Close without saving, quit and release in reverse order
+        (if ws (vlax-release-object ws))
+        (if wb
+          (progn
+            (vl-catch-all-apply 'vlax-invoke-method (list wb 'Close :vlax-false))
+            (vlax-release-object wb)))
+        (vl-catch-all-apply 'vlax-invoke-method (list xl 'Quit))
+        (vlax-release-object xl)
+        (gc))))
+  res)
