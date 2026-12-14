@@ -204,6 +204,7 @@
      (setq tops (NG:PlaceSwitches (NG:SwitchList good))
            nSw  (length tops)
            n1   (NG:PlaceColumn1 (vl-remove-if-not '(lambda (r) (= (nth 5 r) "")) good) tops)
+           n2   (NG:PlaceColumn2 (vl-remove-if '(lambda (r) (= (nth 5 r) "")) good) n1)))
      (NT:EndCmd)
      (princ (strcat "\nPlaced " (itoa nSw) " switch(es), " (itoa n1)
                     " device(s) without a room and " (itoa n2) " room device(s)."))
