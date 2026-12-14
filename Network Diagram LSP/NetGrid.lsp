@@ -114,7 +114,7 @@
   (foreach s sws
     (setq nm  (cadr s)
           obj (NG:Insert *NT:SWITCH-NAME* (list (/ *NG:SW-W* 2.0) y 0.0) nil))
-        (setq tops (cons (cons (car s) y) tops))
+    (setq tops (cons (cons (car s) y) tops))
     (if (not (NG:SetVis obj (caddr s)))
       (princ (strcat "\nNETGRID: no visibility state \"" (caddr s) "\" on switch " nm)))
     (NG:SetAtts obj (list (cons "EQUIP_DESIG" (cadddr s))
