@@ -76,3 +76,31 @@
   ;; Swap the highest port for its state
   (mapcar '(lambda (s) (list (car s) (cadr s) (NG:StateFor (caddr s)) (cadddr s)))
           (reverse sws)))
+
+;; ----------------------------------------------------------------------------
+;; 4A. INSERT HELPERS
+;; Insert a block in model space, fill attributes by tag, set the visibility state.
+;; ----------------------------------------------------------------------------
+(defun NG:Insert (name pt layer / obj)
+  (setq obj (vla-InsertBlock
+              (vla-get-ModelSpace (vla-get-ActiveDocument (vlax-get-acad-object)))
+              (vlax-3d-point pt) name 1.0 1.0 1.0 0.0))
+  (if layer (vla-put-Layer obj layer))
+  obj)
+
+;; pairs: (("TAG" . "value") ...). Tags not in the block are ignored.
+(defun NG:SetAtts (obj pairs / hit)
+  (foreach a (vlax-invoke obj 'GetAttributes)
+    (if (setq hit (assoc (strcase (vla-get-TagString a)) pairs))
+      (vla-put-TextString a (cdr hit)))))
+
+;; Sets the first dynamic property that allows state as a value (the visibility list)
+(defun NG:SetVis (obj state / done)
+  (foreach p (vlax-invoke obj 'GetDynamicBlockProperties)
+    (if (and (not done)
+             (= (vla-get-ReadOnly p) :vlax-false)
+             (member state (vlax-get p 'AllowedValues)))
+      (progn
+        (vla-put-Value p (vlax-make-variant state vlax-vbString))
+        (setq done T))))
+  done)
