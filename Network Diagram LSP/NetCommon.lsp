@@ -8,7 +8,7 @@
 ;; Globals read by the network commands, grouped by who reads them.
 ;; ----------------------------------------------------------------------------
 ;; NetGrid and NetConnect
-(setq *NT:SWITCH-NAME* "SWITCH") ; Switch block effective name (ALL CAPS)
+(setq *NT:SWITCH-NAME* "NETWORK SWITCH") ; Switch block effective name (ALL CAPS)
 (setq *NT:DEVICE-NAME* "DEVICE") ; Device block effective name (ALL CAPS)
 ;; Sheet Type -> layer. Types not listed, or layers missing from the drawing, use the current layer.
 (setq *NT:TYPE-LAYERS*
