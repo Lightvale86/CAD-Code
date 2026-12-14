@@ -24,7 +24,7 @@
 (setq *NT:HEADERS* '("SWITCH" "PORT" "LABEL" "MODEL" "ROOM" "TYPE" "SWITCH MODEL"))
 
 ;; NetConnect only
-(setq *NT:STUB-LEN* 12.0) ; Horizontal departure distance before 90-degree bend
+(setq *NT:STUB-LEN* 6.0) ; Horizontal departure distance before 90-degree bend
 (setq *NT:LANE-STEP* 6.0) ; Extra stub length per line so each line gets its own vertical lane
 (setq *NT:CLEARANCE* 6.0) ; Gap (inches) kept between a rerouted line and any block it goes around
 (setq *NT:LANE-CLR* 3.0) ; Gap (inches) kept between a line and the top or bottom of a block it runs above or below
