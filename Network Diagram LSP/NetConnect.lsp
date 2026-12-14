@@ -9,7 +9,6 @@
 ;; 1. SETTINGS
 ;; Shared settings (block names, stub, lane step, xdata app) are in NetCommon.lsp.
 ;; ----------------------------------------------------------------------------
-(setq *NC:FAR-DIST* 24.0) ; A device more than this (inches) past the switch's top or bottom uses the far lane band
 (setq *NC:LANE-TRIES* 4) ; Lanes outward a pair tries when its lane would touch another line
 
 ;; ----------------------------------------------------------------------------
@@ -131,20 +130,12 @@
 
 ;; ----------------------------------------------------------------------------
 ;; 4A. LANE ORDER
-;; Near lines (device within *NC:FAR-DIST* of the switch's top or bottom) get
-;; lanes counted per switch. Far lines share one band past the widest near band.
-;; In each band, lines going down turn lowest port first and lines going up turn
-;; highest port first, so they nest instead of crossing (like the 1100 example).
+;; Each switch's lines going down turn lowest port first and lines going up turn
+;; highest port first, so the farthest device takes the innermost lane and lines nest instead of crossing (like the 1100 example).
 ;; ----------------------------------------------------------------------------
 ;; Sorts prs by (fn pr) with pred, keeping equal keys (vl-sort-i).
 (defun NC:SortBy (prs fn pred)
   (mapcar '(lambda (n) (nth n prs)) (vl-sort-i (mapcar fn prs) pred)))
-
-;; T when the device is more than *NC:FAR-DIST* past its switch's top or bottom.
-(defun NC:IsFar (pr / y sw)
-  (setq y  (cadr (cadr pr))
-        sw (nth 7 pr))
-  (or (< y (- (nth 3 sw) *NC:FAR-DIST*)) (> y (+ (nth 4 sw) *NC:FAR-DIST*))))
 
 ;; Lines going down (lowest port first), then lines going up (highest port first).
 (defun NC:LaneOrder (prs / down up)
