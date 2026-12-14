@@ -122,5 +122,73 @@
                               (nth 3 d) (car port) (cadr d) (car sws))
                         pairs))))
   (list (reverse pairs) (reverse skipped)))
+;; ----------------------------------------------------------------------------
+;; 4. LINE DRAWING
+;; ----------------------------------------------------------------------------
+
+;; ----------------------------------------------------------------------------
+;; 4A. LANE ORDER
+;; Near lines (device within *NC:FAR-DIST* of the switch's top or bottom) get
+;; lanes counted per switch. Far lines share one band past the widest near band.
+;; In each band, lines going down turn lowest port first and lines going up turn
+;; highest port first, so they nest instead of crossing (like the 1100 example).
+;; ----------------------------------------------------------------------------
+;; Sorts prs by (fn pr) with pred, keeping equal keys (vl-sort-i).
+(defun NC:SortBy (prs fn pred)
+  (mapcar '(lambda (n) (nth n prs)) (vl-sort-i (mapcar fn prs) pred)))
+
+;; T when the device is more than *NC:FAR-DIST* past its switch's top or bottom.
+(defun NC:IsFar (pr / y sw)
+  (setq y  (cadr (cadr pr))
+        sw (nth 7 pr))
+  (or (< y (- (nth 3 sw) *NC:FAR-DIST*)) (> y (+ (nth 4 sw) *NC:FAR-DIST*))))
+
+;; Lines going down (lowest port first), then lines going up (highest port first).
+(defun NC:LaneOrder (prs / down up)
+  (foreach pr prs
+    (if (< (cadr (cadr pr)) (cadr (car pr)))
+      (setq down (cons pr down))
+      (setq up (cons pr up))))
+  (append (NC:SortBy down '(lambda (p) (cadr (car p))) '<)
+          (NC:SortBy up   '(lambda (p) (cadr (car p))) '>)))
+
+;; ----------------------------------------------------------------------------
+;; 4B. DRAWING
+;; Routes each pair around SWITCH and DEVICE outlines with its lane's stub, on
+;; the device's layer, tagged (portName>NETWORK swHandle devHandle).
+;; ----------------------------------------------------------------------------
+;; Draws one pair in lane idx (0 = first). Returns the polyline or nil.
+(defun NC:DrawOne (space pr idx boxes / pts pline)
+  (if (setq pts (NT:ComputeClearRoute (car pr) (cadr pr)
+                                      (+ *NT:STUB-LEN* (* idx *NT:LANE-STEP*)) boxes))
+    (progn
+      (setq pline (NT:CreateLWPolyline space pts (nth 2 pr)))
+      (NT:PutXdata (vlax-vla-object->ename pline) *NT:XDATA-APP*
+                   (list (strcat (nth 5 pr) ">NETWORK") (nth 3 pr) (nth 4 pr)))
+      pline)))
+
+;; Draws every pair. Returns the number drawn.
+(defun NC:DrawPairs (space pairs / boxes near far sws sw grp idx nearMax count)
+  (setq boxes   (NT:BlockBoxes (list *NT:SWITCH-NAME* *NT:DEVICE-NAME*))
+        far     (vl-remove-if-not 'NC:IsFar pairs)
+        near    (vl-remove-if 'NC:IsFar pairs)
+        nearMax 0
+        count   0)
+  (foreach p near
+    (if (not (member (nth 3 p) sws)) (setq sws (cons (nth 3 p) sws))))
+  ;; Near band: lanes restart at each switch
+  (foreach sw sws
+    (setq grp     (NC:LaneOrder (vl-remove-if-not '(lambda (p) (= (nth 3 p) sw)) near))
+          nearMax (max nearMax (length grp))
+          idx     0)
+    (foreach pr grp
+      (if (NC:DrawOne space pr idx boxes) (setq count (1+ count)))
+      (setq idx (1+ idx))))
+  ;; Far band: one count for all switches, starting past the widest near band
+  (setq idx nearMax)
+  (foreach pr (NC:LaneOrder far)
+    (if (NC:DrawOne space pr idx boxes) (setq count (1+ count)))
+    (setq idx (1+ idx)))
+  count)
 
 (princ)
