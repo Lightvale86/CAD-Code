@@ -10,6 +10,7 @@
 ;; Shared settings (block names, stub, lane step, xdata app) are in NetCommon.lsp.
 ;; ----------------------------------------------------------------------------
 (setq *NC:FAR-DIST* 24.0) ; A device more than this (inches) past the switch's top or bottom uses the far lane band
+(setq *NC:LANE-TRIES* 4) ; Lanes outward a pair tries when its lane would touch another line
 
 ;; ----------------------------------------------------------------------------
 ;; 2. NETCOMMON CHECK
@@ -248,10 +249,17 @@
 
       (if (> removed 0)
         (princ (strcat "\nRemoved " (itoa removed) " old line(s).")))
-      (princ (strcat "\nDrew " (itoa drawn) " line(s) from " (itoa (length switches))
+      ;; drawn = (count unroutedPairs)
+      (princ (strcat "\nDrew " (itoa (car drawn)) " line(s) from " (itoa (length switches))
                      " switch(es) to " (itoa (length devices)) " device(s)."))
-      (if (< drawn (length (car res)))
-        (princ (strcat "\n" (itoa (- (length (car res)) drawn)) " pair(s) could not be routed.")))
+      (if (cadr drawn)
+        (progn
+          (princ (strcat "\nCould not route " (itoa (length (cadr drawn)))
+                         " pair(s) without touching another line or block:"))
+          (foreach pr (cadr drawn)
+            (princ (strcat "\n  " (car (nth 7 pr)) " " (nth 5 pr) " > "
+                           (NC:Label (car (vl-remove-if-not '(lambda (d) (= (nth 3 d) (nth 4 pr)))
+                                                            devices))))))))
       (if (> unnamed 0)
         (princ (strcat "\nIgnored " (itoa unnamed) " switch(es) with no EQUIP_NAME or no readable outline.")))
       (if (cadr res)
