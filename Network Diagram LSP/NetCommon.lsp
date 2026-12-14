@@ -191,3 +191,211 @@
           (setq xdN (1+ xdN)))
         (setq xdI (1+ xdI)))))
   xdN)
+
+;; ----------------------------------------------------------------------------
+;; 4. BLOCK-AWARE ROUTING
+;; Copied from AVCommon 5B-5H. Used by NetConnect.
+;; ----------------------------------------------------------------------------
+
+;; ----------------------------------------------------------------------------
+;; 4A. BLOCK OUTLINES
+;; Returns the bounding box of every model space block whose effective name
+;; (ALL CAPS) is in names, as ((minX minY) (maxX maxY)) in WCS.
+;; Blocks whose box cannot be read are skipped.
+;; ----------------------------------------------------------------------------
+(defun NT:BlockBoxes (names / ss i obj res minPt maxPt boxes)
+  (if (setq ss (ssget "_X" '((0 . "INSERT") (410 . "Model"))))
+    (progn
+      (setq i 0)
+      (repeat (sslength ss)
+        (if (NT:IsBlockNamed (ssname ss i) names)
+          (progn
+            (setq obj (vlax-ename->vla-object (ssname ss i)))
+            (setq res (vl-catch-all-apply 'vla-GetBoundingBox (list obj 'minPt 'maxPt)))
+            (if (not (vl-catch-all-error-p res))
+              (setq minPt (vlax-safearray->list minPt)
+                    maxPt (vlax-safearray->list maxPt)
+                    boxes (cons (list (list (car minPt) (cadr minPt))
+                                      (list (car maxPt) (cadr maxPt)))
+                                boxes)))))
+        (setq i (1+ i)))))
+  boxes)
+
+;; ----------------------------------------------------------------------------
+;; 4B. BOX LOOKUP AND HIT TEST
+;; NT:BoxAt returns the box that holds pt (the port's own block), or nil.
+;; NT:SegHitsBox is T when a horizontal or vertical segment passes through
+;; a box or touches its edge. Running along an edge counts as a hit.
+;; ----------------------------------------------------------------------------
+(defun NT:BoxAt (pt boxes / hit)
+  (foreach b boxes
+    (if (and (not hit)
+             (<= (- (caar b) 0.01) (car pt) (+ (caadr b) 0.01))
+             (<= (- (cadar b) 0.01) (cadr pt) (+ (cadadr b) 0.01)))
+      (setq hit b)))
+  hit)
+
+(defun NT:SegHitsBox (p q b)
+  (and (<= (min (car p) (car q))   (+ (caadr b) 1e-6))
+       (>= (max (car p) (car q))   (- (caar b) 1e-6))
+       (<= (min (cadr p) (cadr q)) (+ (cadadr b) 1e-6))
+       (>= (max (cadr p) (cadr q)) (- (cadar b) 1e-6))))
+
+;; ----------------------------------------------------------------------------
+;; 4C. ROUTE CLEARANCE CHECK
+;; T when no leg of the route passes through a box. The first leg may cross
+;; the source block and the last leg the target block, since the ports sit there.
+;; ----------------------------------------------------------------------------
+(defun NT:RouteClear (pts boxes srcBox dstBox / lastLeg n ok)
+  (setq ok      T
+        n       0
+        lastLeg (- (length pts) 2))
+  (while (and ok (<= n lastLeg))
+    (foreach b boxes
+      (if (and ok
+               (not (and (= n 0) (equal b srcBox)))
+               (not (and (= n lastLeg) (equal b dstBox)))
+               (NT:SegHitsBox (nth n pts) (nth (1+ n) pts) b))
+        (setq ok nil)))
+    (setq n (1+ n)))
+  ok)
+
+;; ----------------------------------------------------------------------------
+;; 4D. ROUTE POINT CLEANUP
+;; Drops repeated points and middle points on a straight run, so the
+;; polyline only keeps its real corners.
+;; ----------------------------------------------------------------------------
+(defun NT:CleanPts (pts / dedup res a b c)
+  (foreach p pts
+    (if (not (and dedup (equal p (car dedup) 1e-6)))
+      (setq dedup (cons p dedup))))
+  (setq dedup (reverse dedup)
+        res   (list (car dedup)))
+  (while (cdr dedup)
+    (setq a (car res)
+          b (cadr dedup)
+          c (caddr dedup))
+    (if (not (and c
+                  (or (and (equal (car a) (car b) 1e-6)
+                           (equal (car b) (car c) 1e-6)
+                           (<= (min (cadr a) (cadr c)) (cadr b) (max (cadr a) (cadr c))))
+                      (and (equal (cadr a) (cadr b) 1e-6)
+                           (equal (cadr b) (cadr c) 1e-6)
+                           (<= (min (car a) (car c)) (car b) (max (car a) (car c)))))))
+      (setq res (cons b res)))
+    (setq dedup (cdr dedup)))
+  (reverse res))
+
+;; ----------------------------------------------------------------------------
+;; 4E. PORT EXIT SIDE AND STUB
+;; NT:PortSide: 1 when the port sits right of its block's center, -1 when
+;; left. A centered port, or one with no box, faces toward towardX.
+;; NT:StubX: X of the stub end, moved out past the port's own block by clr
+;; when the normal stub would stop inside it.
+;; ----------------------------------------------------------------------------
+(defun NT:PortSide (pt box towardX / cx)
+  (if box (setq cx (/ (+ (caar box) (caadr box)) 2.0)))
+  (cond
+    ((and box (> (car pt) (+ cx 1e-6))) 1)
+    ((and box (< (car pt) (- cx 1e-6))) -1)
+    ((>= towardX (car pt)) 1)
+    (T -1)))
+
+(defun NT:StubX (pt box side stubLen clr / x)
+  (setq x (+ (car pt) (* side stubLen)))
+  (cond
+    ((not box) x)
+    ((= side 1) (max x (+ (caadr box) clr)))
+    (T (min x (- (caar box) clr)))))
+
+;; ----------------------------------------------------------------------------
+;; 4F. VERTICAL LEG PUSH
+;; Moves a vertical leg at x (running from ya to yb) past any box it passes
+;; through, clr beyond that box's edge in the side direction. Returns the new X.
+;; ----------------------------------------------------------------------------
+(defun NT:PushX (x ya yb side boxes clr / moved tries)
+  (setq moved T
+        tries 0)
+  (while (and moved (<= tries (length boxes)))
+    (setq moved nil)
+    (foreach b boxes
+      (if (and (not moved)
+               (NT:SegHitsBox (list x ya) (list x yb) b))
+        (setq x     (if (= side 1) (+ (caadr b) clr) (- (caar b) clr))
+              moved T)))
+    (setq tries (1+ tries)))
+  x)
+
+;; ----------------------------------------------------------------------------
+;; 4G. BLOCK-AWARE ROUTE
+;; Same job as NT:ComputeOrthogonalRoute, but keeps every leg out of the blocks in boxes. Route: source stub, vertical, horizontal lane, vertical,
+;; then into the target. Lanes are tried in order: target height, source height, then *NT:LANE-CLR* above or below each block, shortest detour first.
+;; stubLen (the output's lane stub) is used on the source side only. The target side tries the base *NT:STUB-LEN* stub, then *NT:CLEARANCE* off the block,
+;; so a long lane stub can't land the last leg inside a neighboring block. Falls back to NT:ComputeOrthogonalRoute when no clear route is found.
+;; ----------------------------------------------------------------------------
+(defun NT:ComputeClearRoute (pt1 pt2 stubLen boxes / clr z y1 y2 srcBox dstBox
+                                  sSide dSide dEdge edges lanes ly sx exList pts route)
+  (setq clr *NT:CLEARANCE*
+        z   (caddr pt1)
+        y1  (cadr pt1)
+        y2  (cadr pt2))
+  (cond
+    ((equal pt1 pt2 1e-6) nil)
+    ((not boxes) (NT:ComputeOrthogonalRoute pt1 pt2 stubLen))
+    (T
+     (setq srcBox (NT:BoxAt pt1 boxes)
+           dstBox (NT:BoxAt pt2 boxes)
+           sSide  (NT:PortSide pt1 srcBox (car pt2))
+           dSide  (NT:PortSide pt2 dstBox (car pt1))
+           ;; Target port on its block's edge: -1 bottom, 1 top, nil for a side port
+           dEdge  (cond
+                    ((not dstBox) nil)
+                    ((equal y2 (cadar dstBox) 0.01) -1)
+                    ((equal y2 (cadadr dstBox) 0.01) 1)))
+     ;; Level ports facing each other: try a straight line first
+     (if (and (not dEdge)
+              (equal y1 y2 1e-6)
+              (> (* sSide (- (car pt2) (car pt1))) 0)
+              (> (* dSide (- (car pt1) (car pt2))) 0)
+              (NT:RouteClear (list pt1 pt2) boxes srcBox dstBox))
+       (setq route (list pt1 pt2)))
+     ;; Lane heights just above and below each block, shortest detour first
+     (foreach b boxes
+       (setq edges (cons (- (cadar b) *NT:LANE-CLR*) (cons (+ (cadadr b) *NT:LANE-CLR*) edges))))
+     (setq lanes (append (list y2 y1)
+                         (vl-sort edges
+                                  '(lambda (e1 e2)
+                                     (< (+ (abs (- e1 y1)) (abs (- e1 y2)))
+                                        (+ (abs (- e2 y1)) (abs (- e2 y2))))))))
+           ;; Top or bottom edge port: keep only lanes on the open side of the port
+     (if dEdge
+       (setq lanes (vl-remove-if-not
+                     '(lambda (l) (> (* dEdge (- l y2)) 1e-6))
+                     lanes)))
+     (while (and (not route) lanes)
+       (setq ly     (car lanes)
+             lanes  (cdr lanes)
+             sx     (NT:PushX (NT:StubX pt1 srcBox sSide stubLen clr)
+                              y1 ly sSide boxes clr)
+             exList (if dEdge
+                      ;; Top or bottom edge port: last leg goes straight up or down into it
+                      (list (car pt2))
+                      (mapcar '(lambda (s)
+                                 (NT:PushX (NT:StubX pt2 dstBox dSide s clr)
+                                           y2 ly dSide boxes clr))
+                              (list *NT:STUB-LEN* 0.0))))
+       ;; At target height, try one shared vertical leg first (the old route shape)
+       (if (and (not dEdge)
+                (equal ly y2 1e-6)
+                (> (* dSide (- sx (car pt2))) 0))
+         (setq exList (cons sx exList)))
+       (foreach ex exList
+         (if (not route)
+           (progn
+             (setq pts (NT:CleanPts (list pt1 (list sx y1 z) (list sx ly z)
+                                          (list ex ly z) (list ex y2 z) pt2)))
+             (if (NT:RouteClear pts boxes srcBox dstBox)
+               (setq route pts))))))
+     (if route
+       route
+       (NT:ComputeOrthogonalRoute pt1 pt2 stubLen)))))
