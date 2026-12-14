@@ -258,9 +258,9 @@
   hit)
 
 ;; ----------------------------------------------------------------------------
+;; 4C. ROUTE CLEARANCE CHECK
 ;; T when no leg passes through a box or crosses or touches a route in drawn. The first
 ;; leg may cross the source block and the last leg the target block, since the ports sit there.
-;; the source block and the last leg the target block, since the ports sit there.
 ;; ----------------------------------------------------------------------------
 (defun NT:RouteClear (pts boxes srcBox dstBox drawn / lastLeg n ok)
   (setq ok      T
@@ -273,7 +273,7 @@
                (not (and (= n lastLeg) (equal b dstBox)))
                (NT:SegHitsBox (nth n pts) (nth (1+ n) pts) b))
         (setq ok nil)))
-      ;; Reject a leg that crosses, touches or runs along an already drawn line
+    ;; Reject a leg that crosses, touches or runs along an already drawn line
     (foreach d drawn
       (if (and ok (NT:RouteOverlaps (nth n pts) (nth (1+ n) pts) d)) (setq ok nil)))
     (setq n (1+ n)))
