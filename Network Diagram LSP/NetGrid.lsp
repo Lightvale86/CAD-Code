@@ -113,7 +113,7 @@
   (setq y 0.0)
   (foreach s sws
     (setq nm  (cadr s)
-          obj (NG:Insert *NT:SWITCH-NAME* (list 0.0 y 0.0) nil))
+          obj (NG:Insert *NT:SWITCH-NAME* (list (/ *NG:SW-W* 2.0) y 0.0) nil))
     (if (not (NG:SetVis obj (caddr s)))
       (princ (strcat "\nNETGRID: no visibility state \"" (caddr s) "\" on switch " nm)))
     (NG:SetAtts obj (list (cons "EQUIP_DESIG" (cadddr s))
@@ -130,7 +130,7 @@
 ;; ----------------------------------------------------------------------------
 (defun NG:PlaceDevice (r pt / obj)
   ;; Layer from Type: NET -> NETWORK, POE -> POE (current layer if missing)
-  (setq obj (NG:Insert *NT:DEVICE-NAME* pt (NT:LayerForType (nth 6 r))))
+  (setq obj (NG:Insert *NT:DEVICE-NAME* (list (+ (car pt) (/ *NG:DEV-W* 2.0)) (cadr pt) 0.0) (NT:LayerForType (nth 6 r))))
   (NG:SetAtts obj (list (cons "EQUIP_NAME" (nth 3 r)) (cons "EQUIP_DESIG" (nth 4 r))
                         (cons "NET_SWITCH" (nth 1 r)) (cons "NET_PORT" (itoa (nth 2 r)))))
   obj)
