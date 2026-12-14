@@ -35,3 +35,25 @@
       (if (and y (or (null low) (< y low)))
         (setq low y))))
   low)
+
+;; ----------------------------------------------------------------------------
+;; 2. ROW TO BLOCK
+;; KG:RowToBlock turns one sheet row into (block-name atts) using the headers.
+;; BUTTONS picks KEYPAD (n BUTTON); BUTTON_1..n fill the tags, missing ones get "". nil = skip.
+;; ----------------------------------------------------------------------------
+(defun KG:RowToBlock (hdrs row / up pos cnt name i tag atts)
+  ;; Uppercase headers once so matching ignores case
+  (setq up  (mapcar 'strcase hdrs)
+        pos (vl-position "BUTTONS" up)
+        cnt (if pos (nth pos row)))
+  (if (and (member cnt '("2" "3" "4"))
+           (tblsearch "BLOCK" (setq name (strcat "KEYPAD (" cnt " BUTTON)"))))
+    (progn
+      (setq i 1)
+      (repeat (atoi cnt)
+        (setq tag  (strcat "BUTTON_" (itoa i))
+              pos  (vl-position tag up)
+              ;; No column for this tag = blank
+              atts (cons (cons tag (if pos (nth pos row) "")) atts)
+              i    (1+ i)))
+      (list name (reverse atts)))))
