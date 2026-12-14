@@ -194,6 +194,8 @@
     (setq idx (1+ idx)))
   count)
 
+;; ----------------------------------------------------------------------------
+;; 4C. OLD LINE CLEANUP
 ;; Deletes NETCONNECT lines whose device handle is in handles or whose device is
 ;; gone, so lines to unselected devices stay. Locked layers skipped. Returns count.
 ;; ----------------------------------------------------------------------------
