@@ -122,3 +122,25 @@
     ;; Outline height is 6N+12; the next switch starts one gap below it
     (setq y (- y (+ (* 6 (atoi (caddr s))) 12) *NG:SW-GAP*)))
   (length sws))
+
+;; ----------------------------------------------------------------------------
+;; 4C. PLACE DEVICES (COLUMN 1)
+;; NG:PlaceDevice inserts one DEVICE for a sheet row. NG:PlaceColumn1 places the
+;; no-room rows in two sub-columns, the second half a step lower. Returns count.
+;; ----------------------------------------------------------------------------
+(defun NG:PlaceDevice (r pt / obj)
+  ;; Layer from Type: NET -> NETWORK, POE -> POE (current layer if missing)
+  (setq obj (NG:Insert *NT:DEVICE-NAME* pt (NT:LayerForType (nth 6 r))))
+  (NG:SetAtts obj (list (cons "EQUIP_NAME" (nth 3 r)) (cons "EQUIP_DESIG" (nth 4 r))
+                        (cons "NET_SWITCH" (nth 1 r)) (cons "NET_PORT" (itoa (nth 2 r)))))
+  obj)
+
+(defun NG:PlaceColumn1 (rows / x i)
+  (setq x (+ *NG:SW-W* *NG:COL-GAP*) i 0)
+  (foreach r rows
+    ;; Even rows in sub-column A, odd rows in B; B sits half a step lower
+    (NG:PlaceDevice r (list (+ x (* (rem i 2) *NG:SUB-GAP*))
+                            (- (+ (* (/ i 2) *NG:DEV-STEP*) (* (rem i 2) 0.5 *NG:DEV-STEP*)))
+                            0.0))
+    (setq i (1+ i)))
+  i)
