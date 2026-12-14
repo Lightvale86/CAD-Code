@@ -24,6 +24,7 @@
     (progn
       (princ "\nNETCONNECT needs NetCommon.lsp. Load it with APPLOAD and try again.")
       nil)))
+
 ;; ----------------------------------------------------------------------------
 ;; 3. BLOCK READING
 ;; Reads the selected SWITCH and DEVICE inserts into lists used for pairing.
@@ -122,6 +123,7 @@
                               (nth 3 d) (car port) (cadr d) (car sws))
                         pairs))))
   (list (reverse pairs) (reverse skipped)))
+
 ;; ----------------------------------------------------------------------------
 ;; 4. LINE DRAWING
 ;; ----------------------------------------------------------------------------
@@ -178,28 +180,28 @@
     (if (not (member (nth 3 p) sws)) (setq sws (cons (nth 3 p) sws))))
   ;; Near band: lanes restart at each switch
   (foreach sw sws
-    (setq grp     (NC:LaneOrder (vl-remove-if-not '(lambda (p) (= (nth 3 p) sw)) near))
-          nearMax (max nearMax (length grp))
-          idx     0)
+    (setq grp (NC:LaneOrder (vl-remove-if-not '(lambda (p) (= (nth 3 p) sw)) near))
+          idx 0)
     (foreach pr grp
       (if (NC:DrawOne space pr idx boxes) (setq count (1+ count)))
-      (setq idx (1+ idx))))
+      ;; A level line is drawn straight, so it doesn't use up a lane
+      (if (not (equal (cadr (car pr)) (cadr (cadr pr)) 1e-6)) (setq idx (1+ idx))))
+    (setq nearMax (max nearMax idx)))
   ;; Far band: one count for all switches, starting past the widest near band
   (setq idx nearMax)
   (foreach pr (NC:LaneOrder far)
     (if (NC:DrawOne space pr idx boxes) (setq count (1+ count)))
     (setq idx (1+ idx)))
   count)
-;; ----------------------------------------------------------------------------
-;; 4C. OLD LINE CLEANUP
-;; Deletes NETCONNECT lines whose switch or device handle is in handles.
-;; Locked-layer lines are skipped. Returns the number deleted.
+
+;; Deletes NETCONNECT lines whose device handle is in handles or whose device is
+;; gone, so lines to unselected devices stay. Locked layers skipped. Returns count.
 ;; ----------------------------------------------------------------------------
 (defun NC:DeleteOldLines (handles)
   (if handles
     (NT:DeleteTagged *NT:XDATA-APP*
                      '(lambda (vals) ; vals = (rule switch device)
-                        (or (member (cadr vals) handles) (member (caddr vals) handles))))
+                        (or (member (caddr vals) handles) (not (NT:LiveEnt (caddr vals))))))
     0))
 
 ;; ----------------------------------------------------------------------------
@@ -229,7 +231,6 @@
               i (1+ i))
         (cond
           ((NT:IsBlockNamed e (list *NT:SWITCH-NAME*))
-           (setq hs (cons (NT:Handle e) hs))
            (if (setq x (NC:SwitchItem e))
              (setq switches (cons x switches))
              (setq unnamed (1+ unnamed))))
@@ -250,7 +251,7 @@
       (if (< drawn (length (car res)))
         (princ (strcat "\n" (itoa (- (length (car res)) drawn)) " pair(s) could not be routed.")))
       (if (> unnamed 0)
-        (princ (strcat "\nIgnored " (itoa unnamed) " switch(es) with no EQUIP_NAME.")))
+        (princ (strcat "\nIgnored " (itoa unnamed) " switch(es) with no EQUIP_NAME or no readable outline.")))
       (if (cadr res)
         (progn
           (princ (strcat "\nSkipped " (itoa (length (cadr res))) " device(s):"))
