@@ -200,25 +200,18 @@
 
 ;; ----------------------------------------------------------------------------
 ;; 4A. BLOCK OUTLINES
-;; Returns the bounding box of every model space block whose effective name
+;; Returns the visible-geometry box (NT:VisibleBox) of every model space block whose effective name
 ;; (ALL CAPS) is in names, as ((minX minY) (maxX maxY)) in WCS.
 ;; Blocks whose box cannot be read are skipped.
 ;; ----------------------------------------------------------------------------
-(defun NT:BlockBoxes (names / ss i obj res minPt maxPt boxes)
+(defun NT:BlockBoxes (names / ss i b boxes)
   (if (setq ss (ssget "_X" '((0 . "INSERT") (410 . "Model"))))
     (progn
       (setq i 0)
       (repeat (sslength ss)
-        (if (NT:IsBlockNamed (ssname ss i) names)
-          (progn
-            (setq obj (vlax-ename->vla-object (ssname ss i)))
-            (setq res (vl-catch-all-apply 'vla-GetBoundingBox (list obj 'minPt 'maxPt)))
-            (if (not (vl-catch-all-error-p res))
-              (setq minPt (vlax-safearray->list minPt)
-                    maxPt (vlax-safearray->list maxPt)
-                    boxes (cons (list (list (car minPt) (cadr minPt))
-                                      (list (car maxPt) (cadr maxPt)))
-                                boxes)))))
+        (if (and (NT:IsBlockNamed (ssname ss i) names)
+                 (setq b (NT:VisibleBox (ssname ss i))))
+          (setq boxes (cons b boxes)))
         (setq i (1+ i)))))
   boxes)
 
