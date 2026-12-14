@@ -54,3 +54,25 @@
       (setq bad (cons (cons (car r) why) bad))
       (setq good (cons r good) seen (cons key seen))))
   (cons (reverse good) (reverse bad)))
+
+;; ----------------------------------------------------------------------------
+;; 3B. SWITCH LIST
+;; One item per switch in order of first appearance: (KEY name state model).
+;; ----------------------------------------------------------------------------
+;; Visibility state name for the highest port used
+(defun NG:StateFor (n)
+  (cond ((<= n 8) "8") ((<= n 16) "16") ((<= n 24) "24") (T "48")))
+
+(defun NG:SwitchList (rows / sws key hit)
+  ;; Build (KEY name maxPort model); first non-empty Switch Model wins
+  (foreach r rows
+    (setq key (strcase (nth 1 r)))
+    (if (setq hit (assoc key sws))
+      (setq sws (subst (list key (cadr hit)
+                             (max (caddr hit) (nth 2 r))
+                             (if (= (cadddr hit) "") (nth 7 r) (cadddr hit)))
+                       hit sws))
+      (setq sws (cons (list key (nth 1 r) (nth 2 r) (nth 7 r)) sws))))
+  ;; Swap the highest port for its state
+  (mapcar '(lambda (s) (list (car s) (cadr s) (NG:StateFor (caddr s)) (cadddr s)))
+          (reverse sws)))
