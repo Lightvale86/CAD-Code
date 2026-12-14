@@ -66,7 +66,8 @@
        (progn
          (princ (strcat "\nCould not read the Excel file: " (vl-catch-all-error-message res)))
          nil)
-       res)))
+       res))))
+
 ;; ----------------------------------------------------------------------------
 ;; 2. BLOCK INSERT
 ;; KP:InsertWithAtts inserts a block at a UCS point (scale 1, rotation 0) in the current
@@ -86,7 +87,8 @@
         (foreach att (vlax-invoke obj 'GetAttributes)
           (if (setq pair (assoc (strcase (vla-get-TagString att)) up))
             (vla-put-TextString att (cdr pair)))))
-      (vlax-vla-object->ename obj)))))
+      (vlax-vla-object->ename obj))))
+
 ;; ----------------------------------------------------------------------------
 ;; 3. GRID POINTS
 ;; KP:GridPoints returns n insertion points from base, left to right then down.
