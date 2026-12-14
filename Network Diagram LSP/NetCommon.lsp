@@ -490,3 +490,6 @@
         (vlax-release-object xl)
         (gc))))
   res)
+
+;; Last line: set only when the whole file has loaded
+(setq *NT:COMMON-LOADED* T)
