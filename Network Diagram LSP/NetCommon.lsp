@@ -25,7 +25,8 @@
 
 ;; NetConnect only
 (setq *NT:STUB-LEN* 6.0) ; Horizontal departure distance before 90-degree bend
-(setq *NT:LANE-STEP* 6.0) ; Extra stub length per line so each line gets its own vertical lane
+(setq *NT:LANE-STEP* 6.0) ; Spacing between vertical lanes, and between stepped lane heights when a run is taken
+(setq *NT:LANE-COUNT* 4) ; Stepped lane heights tried above and below each normal lane (4 x 6" = up to 24" away)
 (setq *NT:CLEARANCE* 6.0) ; Gap (inches) kept between a rerouted line and any block it goes around
 (setq *NT:LANE-CLR* 3.0) ; Gap (inches) kept between a line and the top or bottom of a block it runs above or below
 (setq *NT:XDATA-APP* "NETCONNECT") ; Xdata application name used to tag NETCONNECT lines
@@ -138,7 +139,7 @@
 ;; ----------------------------------------------------------------------------
 ;; 3C. ORTHOGONAL ROUTE
 ;; Calculates horizontal exit stub and 90-degree orthogonal turn coordinates.
-;; NT:ComputeClearRoute (4G) uses it as the fallback route.
+;; Used by NT:ComputeClearRoute (4G) only when there are no blocks to route around.
 ;; ----------------------------------------------------------------------------
 (defun NT:ComputeOrthogonalRoute (pt1 pt2 stubLen / stubPt cornerPt)
   (cond
@@ -242,17 +243,12 @@
        (>= (max (cadr p) (cadr q)) (- (cadar b) 1e-6))))
 
 ;; T when two horizontal (or two vertical) segments lie on the same line and share a run longer than 0.01.
-;; Crossing or touching end to end is not an overlap.
+;; T when two horizontal or vertical segments cross, touch or share a run (0.01 tolerance).
 (defun NT:SegsOverlap (p q r s)
-  (cond
-    ((and (equal (cadr p) (cadr q) 1e-6) (equal (cadr r) (cadr s) 1e-6) (equal (cadr p) (cadr r) 1e-6))
-     (> (- (min (max (car p) (car q)) (max (car r) (car s)))
-           (max (min (car p) (car q)) (min (car r) (car s))))
-        0.01))
-    ((and (equal (car p) (car q) 1e-6) (equal (car r) (car s) 1e-6) (equal (car p) (car r) 1e-6))
-     (> (- (min (max (cadr p) (cadr q)) (max (cadr r) (cadr s)))
-           (max (min (cadr p) (cadr q)) (min (cadr r) (cadr s))))
-        0.01))))
+  (and (<= (max (min (car p) (car q)) (min (car r) (car s)))
+           (+ (min (max (car p) (car q)) (max (car r) (car s))) 0.01))
+       (<= (max (min (cadr p) (cadr q)) (min (cadr r) (cadr s)))
+           (+ (min (max (cadr p) (cadr q)) (max (cadr r) (cadr s))) 0.01))))
 
 ;; T when segment p-q overlaps any leg of route (a point list).
 (defun NT:RouteOverlaps (p q route / hit)
@@ -262,11 +258,11 @@
   hit)
 
 ;; ----------------------------------------------------------------------------
-;; 4C. ROUTE CLEARANCE CHECK
-;; T when no leg of the route passes through a box. The first leg may cross
+;; T when no leg passes through a box or crosses or touches a route in drawn. The first
+;; leg may cross the source block and the last leg the target block, since the ports sit there.
 ;; the source block and the last leg the target block, since the ports sit there.
 ;; ----------------------------------------------------------------------------
-(defun NT:RouteClear (pts boxes srcBox dstBox / lastLeg n ok)
+(defun NT:RouteClear (pts boxes srcBox dstBox drawn / lastLeg n ok)
   (setq ok      T
         n       0
         lastLeg (- (length pts) 2))
@@ -277,6 +273,9 @@
                (not (and (= n lastLeg) (equal b dstBox)))
                (NT:SegHitsBox (nth n pts) (nth (1+ n) pts) b))
         (setq ok nil)))
+      ;; Reject a leg that crosses, touches or runs along an already drawn line
+    (foreach d drawn
+      (if (and ok (NT:RouteOverlaps (nth n pts) (nth (1+ n) pts) d)) (setq ok nil)))
     (setq n (1+ n)))
   ok)
 
