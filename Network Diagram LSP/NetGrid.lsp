@@ -131,6 +131,8 @@
 (defun NG:PlaceDevice (r pt / obj)
   ;; Layer from Type: NET -> NETWORK, POE -> POE (current layer if missing)
   (setq obj (NG:Insert *NT:DEVICE-NAME* (list (+ (car pt) (/ *NG:DEV-W* 2.0)) (cadr pt) 0.0) (NT:LayerForType (nth 6 r))))
+    ;; NET inserts white (P_NETWORK is ByBlock); POE stays ByLayer so its text shows orange
+  (if (= (strcase (nth 6 r)) "NET") (vla-put-Color obj 7))
   (NG:SetAtts obj (list (cons "EQUIP_NAME" (nth 3 r)) (cons "EQUIP_DESIG" (nth 4 r))
                         (cons "NET_SWITCH" (nth 1 r)) (cons "NET_PORT" (itoa (nth 2 r)))))
   obj)
