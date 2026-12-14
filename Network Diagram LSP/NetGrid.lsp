@@ -174,3 +174,32 @@
       (setq y (- y rowH *NG:GROUP-GAP-Y*) rowH 0.0 col 0)
       (setq col 1)))
   n)
+
+;; ----------------------------------------------------------------------------
+;; 5. MASTER COMMAND
+;; Reads the sheet, skips bad rows, places switches and both device columns
+;; inside one undo mark, then lists the skipped rows.
+;; ----------------------------------------------------------------------------
+(defun C:NETGRID (/ olderr markStarted rows chk good bad nSw n1 n2)
+  (cond
+    ((not (NG:CheckCommon)))
+    ((not (and (tblsearch "BLOCK" *NT:SWITCH-NAME*) (tblsearch "BLOCK" *NT:DEVICE-NAME*)))
+     (princ (strcat "\nNETGRID needs the " *NT:SWITCH-NAME* " and "
+                    *NT:DEVICE-NAME* " blocks in this drawing.")))
+    ((not (setq rows (NT:ReadDeviceList)))
+     (princ "\nNo device list read."))
+    (T
+     (setq chk (NG:CheckRows rows) good (car chk) bad (cdr chk))
+     (NT:StartCmd "NETGRID")
+     ;; Blank Room -> column 1, filled Room -> column 2
+     (setq nSw (NG:PlaceSwitches (NG:SwitchList good))
+           n1  (NG:PlaceColumn1 (vl-remove-if-not '(lambda (r) (= (nth 5 r) "")) good))
+           n2  (NG:PlaceColumn2 (vl-remove-if '(lambda (r) (= (nth 5 r) "")) good)))
+     (NT:EndCmd)
+     (princ (strcat "\nPlaced " (itoa nSw) " switch(es), " (itoa n1)
+                    " device(s) without a room and " (itoa n2) " room device(s)."))
+     (if bad
+       (progn
+         (princ (strcat "\nSkipped " (itoa (length bad)) " row(s):"))
+         (foreach b bad (princ (strcat "\n  Row " (itoa (car b)) ": " (cdr b))))))))
+  (princ))
