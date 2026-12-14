@@ -328,13 +328,13 @@
 
 ;; ----------------------------------------------------------------------------
 ;; 4G. BLOCK-AWARE ROUTE
-;; Same job as NT:ComputeOrthogonalRoute, but keeps every leg out of the blocks in boxes. Route: source stub, vertical, horizontal lane, vertical,
-;; then into the target. Lanes are tried in order: target height, source height, then *NT:LANE-CLR* above or below each block, shortest detour first.
-;; stubLen (the output's lane stub) is used on the source side only. The target side tries the base *NT:STUB-LEN* stub, then *NT:CLEARANCE* off the block,
-;; so a long lane stub can't land the last leg inside a neighboring block. Falls back to NT:ComputeOrthogonalRoute when no clear route is found.
+;; Keeps every leg out of the blocks in boxes and off the lines in drawn (list of earlier routes' point lists). Route: source stub,
+;; vertical, horizontal lane, vertical, then into the target. Lanes: target height, source height, *NT:LANE-CLR* above or below each
+;; block, then each of those moved up and down by *NT:LANE-STEP* (up to *NT:LANE-COUNT* times), shortest detour first.
+;; stubLen is used on the source side only; the target side tries *NT:STUB-LEN*, then *NT:CLEARANCE* off the block. Returns nil when no clear route is found.
 ;; ----------------------------------------------------------------------------
-(defun NT:ComputeClearRoute (pt1 pt2 stubLen boxes / clr z y1 y2 srcBox dstBox
-                                  sSide dSide dEdge edges lanes ly sx exList pts route)
+(defun NT:ComputeClearRoute (pt1 pt2 stubLen boxes drawn / clr z y1 y2 srcBox dstBox sSide dSide
+                                  dEdge edges extra k byDetour lanes ly sx exList pts route)
   (setq clr *NT:CLEARANCE*
         z   (caddr pt1)
         y1  (cadr pt1)
@@ -357,17 +357,22 @@
               (equal y1 y2 1e-6)
               (> (* sSide (- (car pt2) (car pt1))) 0)
               (> (* dSide (- (car pt1) (car pt2))) 0)
-              (NT:RouteClear (list pt1 pt2) boxes srcBox dstBox))
+              (NT:RouteClear (list pt1 pt2) boxes srcBox dstBox drawn))
        (setq route (list pt1 pt2)))
-     ;; Lane heights just above and below each block, shortest detour first
+     ;; Lane heights just above and below each block
      (foreach b boxes
        (setq edges (cons (- (cadar b) *NT:LANE-CLR*) (cons (+ (cadadr b) *NT:LANE-CLR*) edges))))
-     (setq lanes (append (list y2 y1)
-                         (vl-sort edges
-                                  '(lambda (e1 e2)
-                                     (< (+ (abs (- e1 y1)) (abs (- e1 y2)))
-                                        (+ (abs (- e2 y1)) (abs (- e2 y2))))))))
-           ;; Top or bottom edge port: keep only lanes on the open side of the port
+     ;; Stepped copies of every base lane, used when the base heights are taken
+     (setq k 1)
+     (repeat *NT:LANE-COUNT*
+       (foreach l (cons y2 (cons y1 edges))
+         (setq extra (cons (+ l (* k *NT:LANE-STEP*)) (cons (- l (* k *NT:LANE-STEP*)) extra))))
+       (setq k (1+ k)))
+     (setq byDetour (function (lambda (e1 e2)
+                                (< (+ (abs (- e1 y1)) (abs (- e1 y2)))
+                                   (+ (abs (- e2 y1)) (abs (- e2 y2))))))
+           lanes    (append (list y2 y1) (vl-sort edges byDetour) (vl-sort extra byDetour)))
+     ;; Top or bottom edge port: keep only lanes on the open side of the port
      (if dEdge
        (setq lanes (vl-remove-if-not
                      '(lambda (l) (> (* dEdge (- l y2)) 1e-6))
@@ -394,11 +399,9 @@
            (progn
              (setq pts (NT:CleanPts (list pt1 (list sx y1 z) (list sx ly z)
                                           (list ex ly z) (list ex y2 z) pt2)))
-             (if (NT:RouteClear pts boxes srcBox dstBox)
+             (if (NT:RouteClear pts boxes srcBox dstBox drawn)
                (setq route pts))))))
-     (if route
-       route
-       (NT:ComputeOrthogonalRoute pt1 pt2 stubLen)))))
+     route)))
 
 ;; ----------------------------------------------------------------------------
 ;; 5. NETGRID AND NETCONNECT INPUT
