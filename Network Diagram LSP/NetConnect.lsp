@@ -86,4 +86,41 @@
         (vla-get-Layer obj)
         (NC:GetAtt obj "EQUIP_NAME")))
 
+;; ----------------------------------------------------------------------------
+;; 3C. PAIRING
+;; Matches each device to PORT OUT n on the selected switch named by NET_SWITCH.
+;; Returns (pairs skipped). Pair: (portPt netPt layer swHandle devHandle
+;; portName portNum swItem). skipped = "LABEL: reason" strings.
+;; ----------------------------------------------------------------------------
+;; Device's EQUIP_NAME, or "DEVICE <handle>" when blank.
+(defun NC:Label (d)
+  (if (and (nth 5 d) (/= (nth 5 d) "")) (nth 5 d) (strcat "DEVICE " (nth 3 d))))
+
+(defun NC:PairDevices (switches devices / d key keys sws port why pairs skipped)
+  ;; Count each SWITCH|port so a port claimed by two devices skips both
+  (foreach d devices
+    (setq key  (strcat (car d) "|" (itoa (cadr d)))
+          keys (if (assoc key keys)
+                 (subst (cons key (1+ (cdr (assoc key keys)))) (assoc key keys) keys)
+                 (cons (cons key 1) keys))))
+  (foreach d devices
+    (setq sws  (vl-remove-if-not '(lambda (s) (= (car s) (car d))) switches)
+          port (if (= (length sws) 1)
+                 (assoc (strcat "PORT OUT " (itoa (cadr d))) (caddr (car sws))))
+          why  (cond
+                 ((not (caddr d)) "no NETWORK point")
+                 ((= (car d) "") "NET_SWITCH is blank")
+                 ((= (cadr d) 0) "NET_PORT is blank or not a number")
+                 ((not sws) (strcat "switch " (car d) " is not selected"))
+                 ((cdr sws) (strcat "more than one selected switch is named " (car d)))
+                 ((not port) (strcat "port " (itoa (cadr d)) " is not shown on " (car d)))
+                 ((> (cdr (assoc (strcat (car d) "|" (itoa (cadr d))) keys)) 1)
+                  (strcat "port " (itoa (cadr d)) " of " (car d) " is used by more than one device"))))
+    (if why
+      (setq skipped (cons (strcat (NC:Label d) ": " why) skipped))
+      (setq pairs (cons (list (cdr port) (caddr d) (nth 4 d) (cadr (car sws))
+                              (nth 3 d) (car port) (cadr d) (car sws))
+                        pairs))))
+  (list (reverse pairs) (reverse skipped)))
+
 (princ)
