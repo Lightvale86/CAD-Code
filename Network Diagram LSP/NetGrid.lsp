@@ -107,13 +107,14 @@
 
 ;; ----------------------------------------------------------------------------
 ;; 4B. PLACE SWITCHES
-;; Stacks one SWITCH per item of NG:SwitchList down from 0,0,0. Returns the count.
+;; Stacks one SWITCH per item of NG:SwitchList down from 0,0,0. Returns ((KEY . topY) ...).
 ;; ----------------------------------------------------------------------------
-(defun NG:PlaceSwitches (sws / y nm obj)
+(defun NG:PlaceSwitches (sws / y nm obj tops)
   (setq y 0.0)
   (foreach s sws
     (setq nm  (cadr s)
           obj (NG:Insert *NT:SWITCH-NAME* (list (/ *NG:SW-W* 2.0) y 0.0) nil))
+        (setq tops (cons (cons (car s) y) tops))
     (if (not (NG:SetVis obj (caddr s)))
       (princ (strcat "\nNETGRID: no visibility state \"" (caddr s) "\" on switch " nm)))
     (NG:SetAtts obj (list (cons "EQUIP_DESIG" (cadddr s))
@@ -121,7 +122,7 @@
                           (cons "EQUIP_NAME_24" nm) (cons "EQUIP_NAME_48" nm)))
     ;; Outline height is 6N+12; the next switch starts one gap below it
     (setq y (- y (+ (* 6 (atoi (caddr s))) 12) *NG:SW-GAP*)))
-  (length sws))
+  (reverse tops))
 
 ;; ----------------------------------------------------------------------------
 ;; 4C. PLACE DEVICES (COLUMN 1)
@@ -188,7 +189,7 @@
 ;; Reads the sheet, skips bad rows, places switches and both device columns
 ;; inside one undo mark, then lists the skipped rows.
 ;; ----------------------------------------------------------------------------
-(defun C:NETGRID (/ olderr markStarted rows chk good bad nSw n1 n2)
+(defun C:NETGRID (/ olderr markStarted rows chk good bad tops nSw n1 n2)
   (cond
     ((not (NG:CheckCommon)))
     ((not (and (tblsearch "BLOCK" *NT:SWITCH-NAME*) (tblsearch "BLOCK" *NT:DEVICE-NAME*)))
@@ -200,9 +201,9 @@
      (setq chk (NG:CheckRows rows) good (car chk) bad (cdr chk))
      (NT:StartCmd "NETGRID")
      ;; Blank Room -> column 1, filled Room -> column 2
-     (setq nSw (NG:PlaceSwitches (NG:SwitchList good))
-           n1  (NG:PlaceColumn1 (vl-remove-if-not '(lambda (r) (= (nth 5 r) "")) good))
-           n2  (NG:PlaceColumn2 (vl-remove-if '(lambda (r) (= (nth 5 r) "")) good) n1)))
+     (setq tops (NG:PlaceSwitches (NG:SwitchList good))
+           nSw  (length tops)
+           n1   (NG:PlaceColumn1 (vl-remove-if-not '(lambda (r) (= (nth 5 r) "")) good) tops)
      (NT:EndCmd)
      (princ (strcat "\nPlaced " (itoa nSw) " switch(es), " (itoa n1)
                     " device(s) without a room and " (itoa n2) " room device(s)."))
