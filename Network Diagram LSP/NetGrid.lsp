@@ -144,3 +144,33 @@
                             0.0))
     (setq i (1+ i)))
   i)
+
+;; ----------------------------------------------------------------------------
+;; 4D. PLACE DEVICES (COLUMN 2)
+;; Groups room rows by Room (first appearance, sheet order inside) and places
+;; the groups two wide; the taller group of a pair sets the row height.
+;; ----------------------------------------------------------------------------
+(defun NG:GroupRooms (rows / groups key hit)
+  (foreach r rows
+    (setq key (strcase (nth 5 r)))
+    (if (setq hit (assoc key groups))
+      (setq groups (subst (cons key (cons r (cdr hit))) hit groups))
+      (setq groups (cons (list key r) groups))))
+  (reverse (mapcar '(lambda (g) (reverse (cdr g))) groups)))
+
+(defun NG:PlaceColumn2 (rows / x0 y col rowH k n)
+  ;; Column 2 starts one gap right of column 1's second sub-column
+  (setq x0 (+ *NG:SW-W* *NG:COL-GAP* *NG:SUB-GAP* *NG:DEV-W* *NG:COL-GAP*)
+        y 0.0 col 0 rowH 0.0 n 0)
+  (foreach g (NG:GroupRooms rows)
+    (setq k 0)
+    (foreach r g
+      (NG:PlaceDevice r (list (+ x0 (* col (+ *NG:DEV-W* *NG:GROUP-GAP-X*)))
+                              (- y (* k *NG:DEV-STEP*)) 0.0))
+      (setq k (1+ k) n (1+ n)))
+    (setq rowH (max rowH (+ (* (1- k) *NG:DEV-STEP*) *NG:DEV-H*)))
+    ;; After the right-hand group, drop to the next row of groups
+    (if (= col 1)
+      (setq y (- y rowH *NG:GROUP-GAP-Y*) rowH 0.0 col 0)
+      (setq col 1)))
+  n)
