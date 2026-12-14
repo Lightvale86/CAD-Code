@@ -158,9 +158,11 @@
       (setq groups (cons (list key r) groups))))
   (reverse (mapcar '(lambda (g) (reverse (cdr g))) groups)))
 
-(defun NG:PlaceColumn2 (rows / x0 y col rowH k n)
-  ;; Column 2 starts one gap right of column 1's second sub-column
-  (setq x0 (+ *NG:SW-W* *NG:COL-GAP* *NG:SUB-GAP* *NG:DEV-W* *NG:COL-GAP*)
+(defun NG:PlaceColumn2 (rows n1 / x0 y col rowH k n)
+  ;; Column 2 starts one gap right of column 1, or right of the switches if column 1 is empty
+  (setq x0 (if (> n1 0)
+             (+ *NG:SW-W* *NG:COL-GAP* *NG:SUB-GAP* *NG:DEV-W* *NG:COL-GAP*)
+             (+ *NG:SW-W* *NG:COL-GAP*))
         y 0.0 col 0 rowH 0.0 n 0)
   (foreach g (NG:GroupRooms rows)
     (setq k 0)
@@ -194,7 +196,7 @@
      ;; Blank Room -> column 1, filled Room -> column 2
      (setq nSw (NG:PlaceSwitches (NG:SwitchList good))
            n1  (NG:PlaceColumn1 (vl-remove-if-not '(lambda (r) (= (nth 5 r) "")) good))
-           n2  (NG:PlaceColumn2 (vl-remove-if '(lambda (r) (= (nth 5 r) "")) good)))
+           n2  (NG:PlaceColumn2 (vl-remove-if '(lambda (r) (= (nth 5 r) "")) good) n1)))
      (NT:EndCmd)
      (princ (strcat "\nPlaced " (itoa nSw) " switch(es), " (itoa n1)
                     " device(s) without a room and " (itoa n2) " room device(s)."))
