@@ -190,5 +190,72 @@
     (if (NC:DrawOne space pr idx boxes) (setq count (1+ count)))
     (setq idx (1+ idx)))
   count)
+;; ----------------------------------------------------------------------------
+;; 4C. OLD LINE CLEANUP
+;; Deletes NETCONNECT lines whose switch or device handle is in handles.
+;; Locked-layer lines are skipped. Returns the number deleted.
+;; ----------------------------------------------------------------------------
+(defun NC:DeleteOldLines (handles)
+  (if handles
+    (NT:DeleteTagged *NT:XDATA-APP*
+                     '(lambda (vals) ; vals = (rule switch device)
+                        (or (member (cadr vals) handles) (member (caddr vals) handles))))
+    0))
+
+;; ----------------------------------------------------------------------------
+;; 5. MASTER COMMAND
+;; ----------------------------------------------------------------------------
+(defun C:NETCONNECT ( / olderr markStarted space ss i e x hs switches devices
+                        unnamed removed res drawn)
+  ;; Load check, then selection (supports pre-selection)
+  (cond
+    ((not (NC:CheckCommon)))
+    ((setq ss (ssget "_I" '((0 . "INSERT"))))
+     (princ "\nUsing pre-selected blocks."))
+    (T
+     (princ "\nSelect switches and devices to connect: ")
+     (setq ss (ssget '((0 . "INSERT"))))))
+  (sssetfirst nil nil)
+
+  (if ss
+    (progn
+      (NT:StartCmd "NETCONNECT")
+      (setq space   (vla-get-ModelSpace (vla-get-ActiveDocument (vlax-get-acad-object)))
+            i       0
+            unnamed 0)
+      ;; Sort the selection into switch and device items; other blocks are ignored
+      (repeat (sslength ss)
+        (setq e (ssname ss i)
+              i (1+ i))
+        (cond
+          ((NT:IsBlockNamed e (list *NT:SWITCH-NAME*))
+           (setq hs (cons (NT:Handle e) hs))
+           (if (setq x (NC:SwitchItem e))
+             (setq switches (cons x switches))
+             (setq unnamed (1+ unnamed))))
+          ((NT:IsBlockNamed e (list *NT:DEVICE-NAME*))
+           (setq hs      (cons (NT:Handle e) hs)
+                 devices (cons (NC:DeviceItem e) devices)))))
+
+      ;; Remove old lines that touch any selected switch or device, then redraw
+      (setq removed (NC:DeleteOldLines hs)
+            res     (NC:PairDevices switches devices)
+            drawn   (NC:DrawPairs space (car res)))
+      (NT:EndCmd)
+
+      (if (> removed 0)
+        (princ (strcat "\nRemoved " (itoa removed) " old line(s).")))
+      (princ (strcat "\nDrew " (itoa drawn) " line(s) from " (itoa (length switches))
+                     " switch(es) to " (itoa (length devices)) " device(s)."))
+      (if (< drawn (length (car res)))
+        (princ (strcat "\n" (itoa (- (length (car res)) drawn)) " pair(s) could not be routed.")))
+      (if (> unnamed 0)
+        (princ (strcat "\nIgnored " (itoa unnamed) " switch(es) with no EQUIP_NAME.")))
+      (if (cadr res)
+        (progn
+          (princ (strcat "\nSkipped " (itoa (length (cadr res))) " device(s):"))
+          (foreach s (cadr res) (princ (strcat "\n  " s))))))
+    (if *NT:COMMON-LOADED* (princ "\nNo blocks selected.")))
+  (princ))
 
 (princ)
