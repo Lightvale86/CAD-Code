@@ -157,43 +157,48 @@
 
 ;; ----------------------------------------------------------------------------
 ;; 4B. DRAWING
-;; Routes each pair around SWITCH and DEVICE outlines with its lane's stub, on
-;; the device's layer, tagged (portName>NETWORK swHandle devHandle).
+;; Per switch, lines going down then lines going up each nest out from lane 0.
+;; A pair whose lane touches a drawn line or a block tries up to *NC:LANE-TRIES*
+;; lanes farther out. Lines go on the device's layer, tagged
+;; (portName>NETWORK swHandle devHandle).
 ;; ----------------------------------------------------------------------------
-;; Draws one pair in lane idx (0 = first). Returns the polyline or nil.
-(defun NC:DrawOne (space pr idx boxes / pts pline)
+;; Draws one pair in lane idx (0 = first), clear of drawn. Returns its points or nil.
+(defun NC:DrawOne (space pr idx boxes drawn / pts pline)
   (if (setq pts (NT:ComputeClearRoute (car pr) (cadr pr)
-                                      (+ *NT:STUB-LEN* (* idx *NT:LANE-STEP*)) boxes))
+                                      (+ *NT:STUB-LEN* (* idx *NT:LANE-STEP*)) boxes drawn))
     (progn
       (setq pline (NT:CreateLWPolyline space pts (nth 2 pr)))
       (NT:PutXdata (vlax-vla-object->ename pline) *NT:XDATA-APP*
                    (list (strcat (nth 5 pr) ">NETWORK") (nth 3 pr) (nth 4 pr)))
-      pline)))
+      pts)))
 
-;; Draws every pair. Returns the number drawn.
-(defun NC:DrawPairs (space pairs / boxes near far sws sw grp idx nearMax count)
-  (setq boxes   (NT:BlockBoxes (list *NT:SWITCH-NAME* *NT:DEVICE-NAME*))
-        far     (vl-remove-if-not 'NC:IsFar pairs)
-        near    (vl-remove-if 'NC:IsFar pairs)
-        nearMax 0
-        count   0)
-  (foreach p near
+;; T when the device is below its port.
+(defun NC:GoesDown (pr) (< (cadr (cadr pr)) (cadr (car pr))))
+
+;; Draws every pair. Returns (count unroutedPairs).
+(defun NC:DrawPairs (space pairs / boxes sws grp idx try pts drawn count failed)
+  (setq boxes (NT:BlockBoxes (list *NT:SWITCH-NAME* *NT:DEVICE-NAME*))
+        count 0)
+  (foreach p pairs
     (if (not (member (nth 3 p) sws)) (setq sws (cons (nth 3 p) sws))))
-  ;; Near band: lanes restart at each switch
   (foreach sw sws
-    (setq grp (NC:LaneOrder (vl-remove-if-not '(lambda (p) (= (nth 3 p) sw)) near))
-          idx 0)
-    (foreach pr grp
-      (if (NC:DrawOne space pr idx boxes) (setq count (1+ count)))
-      ;; A level line is drawn straight, so it doesn't use up a lane
-      (if (not (equal (cadr (car pr)) (cadr (cadr pr)) 1e-6)) (setq idx (1+ idx))))
-    (setq nearMax (max nearMax idx)))
-  ;; Far band: one count for all switches, starting past the widest near band
-  (setq idx nearMax)
-  (foreach pr (NC:LaneOrder far)
-    (if (NC:DrawOne space pr idx boxes) (setq count (1+ count)))
-    (setq idx (1+ idx)))
-  count)
+    (setq grp (vl-remove-if-not '(lambda (p) (= (nth 3 p) sw)) pairs))
+    ;; Down lines and up lines each start at lane 0; farthest device turns first
+    (foreach dir (list (vl-remove-if-not 'NC:GoesDown grp) (vl-remove-if 'NC:GoesDown grp))
+      (setq idx 0)
+      (foreach pr (NC:LaneOrder dir)
+        (setq try 0
+              pts nil)
+        (while (and (not pts) (< try *NC:LANE-TRIES*))
+          (setq pts (NC:DrawOne space pr (+ idx try) boxes drawn)
+                try (1+ try)))
+        (if pts
+          (setq drawn (cons pts drawn)
+                count (1+ count)
+                ;; Next pair starts past the lane used; a level line uses none
+                idx   (if (equal (cadr (car pr)) (cadr (cadr pr)) 1e-6) idx (+ idx try)))
+          (setq failed (cons pr failed))))))
+  (list count (reverse failed)))
 
 ;; ----------------------------------------------------------------------------
 ;; 4C. OLD LINE CLEANUP
