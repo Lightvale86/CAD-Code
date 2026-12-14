@@ -32,3 +32,25 @@
     (progn
       (princ "\nNETGRID needs NetCommon.lsp. Load it with APPLOAD and try again.")
       nil)))
+
+;; ----------------------------------------------------------------------------
+;; 3A. ROW CHECKS
+;; Splits sheet rows into (good . bad). Bad items are (rowNum . reason).
+;; ----------------------------------------------------------------------------
+(defun NG:CheckRows (rows / good bad seen key sw port why)
+  (foreach r rows
+    (setq sw (strcase (nth 1 r)) port (nth 2 r) why nil)
+    (setq key (if port (strcat sw "|" (itoa port))))
+    (cond
+      ((= sw "") (setq why "no Switch"))
+      ((not port) (setq why "Port is not a number"))
+      ((or (< port 1) (> port 48))
+       (setq why (strcat "Port " (itoa port) " is outside 1-48")))
+      ((member key seen) (setq why (strcat "duplicate " (nth 1 r) " port " (itoa port))))
+      ((not (assoc (nth 6 r) *NT:TYPE-LAYERS*))
+       (setq why (strcat "Type \"" (nth 6 r) "\" is not NET or POE"))))
+    ;; Bad rows are kept for the end report; good keys are remembered for duplicates
+    (if why
+      (setq bad (cons (cons (car r) why) bad))
+      (setq good (cons r good) seen (cons key seen))))
+  (cons (reverse good) (reverse bad)))
