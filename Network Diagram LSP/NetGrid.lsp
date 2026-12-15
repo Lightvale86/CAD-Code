@@ -165,20 +165,21 @@
       (setq groups (cons (list key r) groups))))
   (reverse (mapcar '(lambda (g) (reverse (cdr g))) groups)))
 
-(defun NG:PlaceColumn2 (rows n1 tops / x0 y col rowH k n sw)
+(defun NG:PlaceColumn2 (rows n1 tops / x0 y col rowH k n sw top)
   ;; Column 2 starts one gap right of column 1, or right of the switches if column 1 is empty
   (setq x0 (if (> n1 0)
              (+ *NG:SW-W* *NG:COL-GAP* *NG:SUB-GAP* *NG:DEV-W* *NG:COL-GAP*)
              (+ *NG:SW-W* *NG:COL-GAP*))
         y 0.0 col 0 rowH 0.0 n 0)
   (foreach g (NG:GroupRooms rows)
-        ;; New switch: finish a half row, then start level with its top or below the last row if lower
+    ;; New switch: finish a half row, then start level with its top unless the last row runs past it
     (if (/= (strcase (nth 1 (car g))) sw)
       (progn
         (if (= col 1) (setq y (- y rowH *NG:GROUP-GAP-Y*) rowH 0.0 col 0))
-        (setq sw (strcase (nth 1 (car g)))
-              y  (min (cond ((cdr (assoc sw tops))) (0.0)) y))))
-    (setq k 0)
+        (setq sw  (strcase (nth 1 (car g)))
+              top (cond ((cdr (assoc sw tops))) (0.0)))
+        ;; y + gap is the last row's bottom; jump up to the switch top if that bottom is above it
+        (if (> (+ y *NG:GROUP-GAP-Y*) top) (setq y top))))
     (foreach r g
       (NG:PlaceDevice r (list (+ x0 (* col (+ *NG:DEV-W* *NG:GROUP-GAP-X*)))
                               (- y (* k *NG:DEV-STEP*)) 0.0))
