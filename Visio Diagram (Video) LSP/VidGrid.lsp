@@ -2,19 +2,23 @@
 ;;; VidGrid.lsp
 ;;; Command: VIDGRID
 ;;; Reads one diagram sheet (one row per hub port), places the sources, hubs,
-;;; receivers and displays it names, and fills their attributes. Needs VidCommon.lsp.
+;;; receivers and displays it names in closet and room frames, and fills their
+;;; attributes. Needs VidCommon.lsp.
 ;;; ============================================================================
 
 ;; ----------------------------------------------------------------------------
 ;; 1. SETTINGS
-;; Sizes and gaps in inches. Placeholder layout until the placement rules are set.
+;; Sizes and gaps in inches, measured between visible block edges.
 ;; ----------------------------------------------------------------------------
-(setq *VG:HUB-X* 240.0)        ; X of the hub column (sources at 0)
-(setq *VG:ROOM-X* 600.0)       ; X where the room column starts
-(setq *VG:EQUIP-STEP-X* 120.0) ; X step between blocks in one room
-(setq *VG:SRC-STEP-Y* 48.0)    ; Y step between sources
-(setq *VG:HUB-STEP-Y* 240.0)   ; Y step between hubs
-(setq *VG:ROOM-STEP-Y* 96.0)   ; Y step between rooms
+(setq *VG:SRC-GAP* 12.0)      ; Gap between stacked sources
+(setq *VG:COL-GAP* 120.0)     ; Gap from the sources column to the hub column
+(setq *VG:HUB-GAP* 48.0)      ; Gap between stacked hubs
+(setq *VG:FRAME-PAD* 12.0)    ; Gap from blocks to their frame
+(setq *VG:TEXT-H* 4.5)        ; Frame title text height
+(setq *VG:TEXT-GAP* 3.0)      ; Gap from a frame's bottom to its title
+(setq *VG:ROOM-GAP-X* 240.0)  ; Gap from the closet frame to the room column
+(setq *VG:ROOM-GAP-Y* 24.0)   ; Gap between room frames (below the title)
+(setq *VG:ROOM-DEV-GAP* 36.0) ; Gap between blocks inside a room
 
 ;; ----------------------------------------------------------------------------
 ;; 2. VIDCOMMON CHECK
@@ -253,45 +257,111 @@
                         pairs))))
   (VG:SetAtts obj pairs))
 
-;; Inserts dev at pt, sets its state and fills it.
-(defun VG:PlaceDev (dev pt links / obj st)
-  (setq obj (VG:Insert (VG:BlockName dev) pt nil))
+;; ----------------------------------------------------------------------------
+;; 4C. PLACE BY CORNER AND FRAMES
+;; VG:PlaceTL inserts a device and moves it so its visible box's top-left is at pt.
+;; VG:Frame draws a closed box around a box with its title centered under it.
+;; Boxes are ((minX minY) (maxX maxY)).
+;; ----------------------------------------------------------------------------
+;; Smallest box holding a and b (either may be nil).
+(defun VG:Union (a b)
+  (cond
+    ((not a) b)
+    ((not b) a)
+    (T (list (list (min (caar a) (caar b)) (min (cadar a) (cadar b)))
+             (list (max (caadr a) (caadr b)) (max (cadadr a) (cadadr b)))))))
+
+;; Inserts dev, sets its state and fills it, then moves it to pt by its top-left. Returns its box.
+(defun VG:PlaceTL (dev pt links / obj st box dx dy)
+  (setq obj (VG:Insert (VG:BlockName dev) '(0.0 0.0 0.0) nil))
   (if (and (setq st (VG:StateName dev)) (not (VG:SetVis obj st)))
     (princ (strcat "\nVIDGRID: no visibility state \"" st "\" on " (car dev))))
-  (VG:FillEquip obj dev links))
+  (VG:FillEquip obj dev links)
+  ;; Measured after the state is set; a block with no readable box counts as 1" square
+  (setq box (cond ((VD:VisibleBox (vlax-vla-object->ename obj))) ('((0.0 -1.0) (1.0 0.0))))
+        dx  (- (car pt) (caar box))
+        dy  (- (cadr pt) (cadadr box)))
+  (vla-Move obj (vlax-3d-point 0.0 0.0 0.0) (vlax-3d-point dx dy 0.0))
+  (mapcar '(lambda (p) (list (+ (car p) dx) (+ (cadr p) dy))) box))
+
+;; Draws the frame on the current layer. Returns the box of frame plus title.
+(defun VG:Frame (box title / space p lo hi pl txt pt)
+  (setq space (vla-get-ModelSpace (vla-get-ActiveDocument (vlax-get-acad-object)))
+        p     *VG:FRAME-PAD*
+        lo    (list (- (caar box) p) (- (cadar box) p))
+        hi    (list (+ (caadr box) p) (+ (cadadr box) p))
+        pl    (VD:CreateLWPolyline space (list lo (list (car hi) (cadr lo)) hi (list (car lo) (cadr hi)))
+                                   (getvar "CLAYER"))
+        pt    (vlax-3d-point (/ (+ (car lo) (car hi)) 2.0) (- (cadr lo) *VG:TEXT-GAP*) 0.0))
+  (vla-put-Closed pl :vlax-true)
+  (setq txt (vla-AddText space title pt *VG:TEXT-H*))
+  (vla-put-Alignment txt acAlignmentTopCenter)
+  (vla-put-TextAlignmentPoint txt pt)
+  (list (list (car lo) (- (cadr lo) *VG:TEXT-GAP* *VG:TEXT-H*)) hi))
 
 ;; ----------------------------------------------------------------------------
-;; 4C. PLACE DEVICES
-;; Placeholder layout: sources stack down at X 0; hubs at *VG:HUB-X*, main hubs
-;; first and hubs fed by a hub under them; each room is one row from *VG:ROOM-X*,
-;; rooms in first-appearance order. Returns count.
+;; 4D. PLACE DEVICES
+;; Closet frame at 0,0: sources in one column (sheet order), hubs to the right,
+;; each hub followed by the hubs it feeds. Room frames stack down to the right of
+;; the closet in first-appearance order, blocks left to right. Returns count.
 ;; ----------------------------------------------------------------------------
-;; T when dev is a hub fed by another hub.
-(defun VG:HubFed (dev links / hit)
-  (foreach k links
-    (if (and (= (caddr k) (car dev)) (= (VG:Get (assoc (car k) devs) "BLOCK") "HUB")) (setq hit T)))
-  hit)
+;; T when hub h is fed by another hub.
+(defun VG:HubFed (h hubs links)
+  (vl-some '(lambda (k) (and (= (caddr k) (car h)) (assoc (car k) hubs))) links))
 
-(defun VG:PlaceAll (devs links / sy hy ry x hubs rooms n)
-  (setq sy 0.0 hy 0.0 ry 0.0 n 0)
+;; Hub h followed by the hubs it feeds, depth first. seen stops loops.
+(defun VG:HubTree (h hubs links seen / out)
+  (if (not (member (car h) seen))
+    (progn
+      (setq seen (cons (car h) seen)
+            out  (list h))
+      (foreach f (vl-remove-if-not '(lambda (x) (vl-some '(lambda (k) (and (= (car k) (car h)) (= (caddr k) (car x)))) links))
+                                   hubs)
+        (setq out (append out (VG:HubTree f hubs links seen))))
+      out)))
+
+;; Hub column order; hubs left out by a loop go last.
+(defun VG:HubOrder (hubs links / out)
+  (foreach h (vl-remove-if '(lambda (h) (VG:HubFed h hubs links)) hubs)
+    (setq out (append out (VG:HubTree h hubs links nil))))
+  (append out (vl-remove-if '(lambda (h) (member h out)) hubs)))
+
+(defun VG:PlaceAll (devs links / srcs hubs rooms key closet box rb fb x y n)
+  (setq n 0)
   (foreach d devs
     (cond
-      ((= (VG:Get d "BLOCK") "SOURCE")
-       (VG:PlaceDev d (list 0.0 sy 0.0) links)
-       (setq sy (- sy *VG:SRC-STEP-Y*) n (1+ n)))
+      ((= (VG:Get d "BLOCK") "SOURCE") (setq srcs (append srcs (list d))))
       ((= (VG:Get d "BLOCK") "HUB") (setq hubs (append hubs (list d))))
-      ((not (member (strcase (VG:Get d "LOCATION")) rooms))
-       (setq rooms (append rooms (list (strcase (VG:Get d "LOCATION"))))))))
-  (foreach d (append (vl-remove-if '(lambda (h) (VG:HubFed h links)) hubs)
-                     (vl-remove-if-not '(lambda (h) (VG:HubFed h links)) hubs))
-    (VG:PlaceDev d (list *VG:HUB-X* hy 0.0) links)
-    (setq hy (- hy *VG:HUB-STEP-Y*) n (1+ n)))
+      ;; Rooms: (KEY title), first appearance
+      ((not (assoc (setq key (strcase (VG:Get d "LOCATION"))) rooms))
+       (setq rooms (append rooms (list (list key (VG:Get d "LOCATION"))))))))
+  ;; Sources column
+  (setq y 0.0)
+  (foreach d srcs
+    (setq box    (VG:PlaceTL d (list 0.0 y) links)
+          closet (VG:Union closet box)
+          y      (- (cadar box) *VG:SRC-GAP*)
+          n      (1+ n)))
+  ;; Hub column
+  (setq x (if closet (+ (caadr closet) *VG:COL-GAP*) 0.0)
+        y 0.0)
+  (foreach d (VG:HubOrder hubs links)
+    (setq box    (VG:PlaceTL d (list x y) links)
+          closet (VG:Union closet box)
+          y      (- (cadar box) *VG:HUB-GAP*)
+          n      (1+ n)))
+  (if closet (setq fb (VG:Frame closet *VD:HEADEND-NAME*)))
+  ;; Room column, top level with the closet frame's top
+  (setq y (if fb (cadadr fb) 0.0))
   (foreach rm rooms
-    (setq x *VG:ROOM-X*)
-    (foreach d (vl-remove-if-not '(lambda (d) (= (strcase (VG:Get d "LOCATION")) rm)) devs)
-      (VG:PlaceDev d (list x ry 0.0) links)
-      (setq x (+ x *VG:EQUIP-STEP-X*) n (1+ n)))
-    (setq ry (- ry *VG:ROOM-STEP-Y*)))
+    (setq x  (+ (if fb (caadr fb) 0.0) *VG:ROOM-GAP-X* *VG:FRAME-PAD*)
+          rb nil)
+    (foreach d (vl-remove-if-not '(lambda (d) (= (strcase (VG:Get d "LOCATION")) (car rm))) devs)
+      (setq box (VG:PlaceTL d (list x (- y *VG:FRAME-PAD*)) links)
+            rb  (VG:Union rb box)
+            x   (+ (caadr box) *VG:ROOM-DEV-GAP*)
+            n   (1+ n)))
+    (setq y (- (cadar (VG:Frame rb (cadr rm))) *VG:ROOM-GAP-Y*)))
   n)
 
 ;; ----------------------------------------------------------------------------

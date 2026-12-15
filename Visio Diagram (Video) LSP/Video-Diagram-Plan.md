@@ -80,7 +80,7 @@ Common to all equipment blocks: attributes EQUIP_MODEL (top line), EQUIP_NAME (b
 | Hub blocks (one per equipment model, block name = HUB MODEL, e.g. AC-AXION-8, CINEMA 40) | P_IN_n, P_OUT_n as the unit has them | optional | Model line drawn in the block; EQUIP_NAME for the bottom wording; "Inputs" / "Outputs" headers on matrices. Replaces generic VID MATRIX / VID AVR (decision 3 revision) |
 | VID RECEIVER | P_IN_1, P_OUT_1 | one state | |
 | VID DISPLAY | P_IN_1..4 | 1, 2, 4 inputs | |
-| VID TAG | one P_END point | one state | LABEL attribute; the pill at each end of a long run |
+| VID TAG | one P_END point | one state | LABEL attribute; the pill at each end of every run (decision 6) |
 | VID ROOM | none | none | ROOM_NAME attribute; stretch width/height (or a polyline drawn by the routine) |
 
 ## 5. Routines (proposed)
@@ -91,13 +91,13 @@ Common to all equipment blocks: attributes EQUIP_MODEL (top line), EQUIP_NAME (b
    3. Place the Equipment Closet frame: sources column (sheet order), first hub to its right, hubs fed by a hub under it (decision 5).
    4. Place room frames stacked on the right in first-appearance order; inside each, receiver then display (decision 5).
    5. Fill attributes, set visibility states, write SRC_n on inputs.
-3. VidConnect.lsp, command VIDCONNECT: read SRC_n from selected blocks, pair to outputs by EQUIP_TAG, route with the NT clear-route code, put the line on the signal layer, add VID TAG pills on runs that leave a location, tag lines with xdata so a rerun replaces them.
+3. VidConnect.lsp, command VIDCONNECT: read SRC_n from selected blocks, pair to outputs by EQUIP_TAG, route with the NT clear-route code, put the line on the signal layer, add a VID TAG pill at both ends of every run (no arrows), tag lines with xdata so a rerun replaces them.
 4. Optional VIDDIAG wrapper that runs VIDGRID then VIDCONNECT on everything it placed.
 
 ### 5A. NetCommon helpers reused
 1. As is: LayerOrCurrent, EffName, IsBlockNamed, Handle, LiveEnt, SortItems, StartCmd/CmdError/EndCmd, BuildBlockCache, CreateLWPolyline, ComputeOrthogonalRoute, PutXdata/GetXdataStrings/DeleteTagged, all of section 4 (BlockBoxes through ComputeClearRoute), CellStr.
 2. From NetGrid: Insert, SetAtts, SetVis. From NetConnect: GetAtt, LaneOrder, DrawPairs lane logic.
-3. New: sheet picker and header-name reader for the diagram sheet (generalizes NT:ReadDeviceList), hub table (first row wins), signal-chain ordering, room frame sizing, end tags and arrowheads.
+3. New: sheet picker and header-name reader for the diagram sheet (generalizes NT:ReadDeviceList), hub table (first row wins), signal-chain ordering, room frame sizing, end tags.
 
 ## 6. Build order
 1. Make decisions 1-4, then draw the blocks in AutoCAD.
@@ -105,11 +105,11 @@ Common to all equipment blocks: attributes EQUIP_MODEL (top line), EQUIP_NAME (b
 3. VidCommon reader, then VIDGRID placement, then VIDCONNECT, one change at a time.
 
 ## 7. Decisions (one thread each, in this order)
-1. Block set and port model. DECIDED: block family (section 4); each port is one P_IN_n/P_OUT_n attribute whose text is the label and whose alignment point is on the block edge. VID TAG stays pending decision 6. Revised by decision 3: hubs are one block per equipment model, named in HUB MODEL, instead of VID MATRIX / VID AVR.
+1. Block set and port model. DECIDED: block family (section 4); each port is one P_IN_n/P_OUT_n attribute whose text is the label and whose alignment point is on the block edge. VID TAG settled by decision 6. Revised by decision 3: hubs are one block per equipment model, named in HUB MODEL, instead of VID MATRIX / VID AVR.
 2. Port numbering and labels in Excel. DECIDED: ports are hub port numbers (one PORT per row: input for the source, output for the room). Labels are the block attribute defaults for its visibility state; no label columns. (Revised by decision 3.)
 3. Workbook sheets and columns. DECIDED: one sheet per diagram laid out like the drawing (SOURCES / HUB / ROOMS groups, blank column between), one row per hub port; HUB = name/number, HUB MODEL = hub block name, on its first row like NetGrid's Switch / Switch Model (section 3).
 4. Signal types, layers and line styles. DECIDED: layers, colors and linetypes come from the template; a missing layer draws on the current layer (VD:LayerOrCurrent). Every routine shares the same layers, no VID- prefix. SIGNAL -> layer: HDMI = HDMI, HDBT = Network, NETWORK = Network, POE = POE, AUDIO = Analog Audio, IR = IR - Speaker, RS232 = RS 232 Straight, RS232 NULL = RS 232 Null, USB = USB, 12V = 12V Trigger, RELAY = Contact Closure - Relay. Layers 0 and Defpoints are never used. RF has no layer yet. Whether this table moves to one shared file is part of decision 8.
 5. Placement layout. DECIDED: the 1100 Uptown look. Equipment Closet frame on the left: SOURCE rows in one column (sheet order), the first hub to their right, each hub fed by another hub placed under the hub that feeds it. Room frames stacked on the right, one column, in the order each ROOM first appears in the sheet. Inside a room: receiver then display, left to right; no RECEIVER MODEL = display only. Wrapping rooms into more columns can be added later as one setting.
-6. Connection drawing style (lines, end tags, arrows).
+6. Connection drawing style (lines, end tags, arrows). DECIDED: every run, inside or between locations, is a line on its signal layer plus a VID TAG pill at both ends, as close to the 1100 Uptown sheet as possible. Each pill's LABEL names the far end (hub side shows the room, room side shows the hub port, e.g. HDBT 1). No arrows. Pill placement may be adjusted later.
 7. Where connection data lives and how the commands are split.
 8. Code files and NetCommon reuse.
