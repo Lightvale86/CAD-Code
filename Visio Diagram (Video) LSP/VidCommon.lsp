@@ -50,13 +50,12 @@
     ("HUB>HUB"          . "HDMI")
    )
 )
-;; Visibility states per device type, smallest first: (stateName maxInputs maxOutputs).
-;; nil state = block has one state. Hubs use HUB STATE instead. Names must match the blocks once drawn.
-(setq *VD:STATES*
+;; Hub block name -> (ports . "state name") pairs, smallest first. A number in HUB STATE picks
+;; the first state with at least that many ports; blank keeps the block's default state.
+(setq *VD:STATE-PORTS*
   '(
-    ("SOURCE"   ("1" 0 1) ("2" 0 2))
-    ("RECEIVER" (nil 1 1))
-    ("DISPLAY"  ("1" 1 0) ("2" 2 0) ("4" 4 0))
+    ("AC-AXION-8" (4 . "4x4") (8 . "8x8"))
+    ("CINEMA 40"  (4 . "4") (8 . "8"))
    )
 )
 

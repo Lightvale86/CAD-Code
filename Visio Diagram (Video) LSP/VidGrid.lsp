@@ -155,7 +155,7 @@
 ;; ----------------------------------------------------------------------------
 ;; 3C. DEVICE AND PORT CHECKS
 ;; Every device needs its block in the drawing; each link end needs a matching
-;; P_IN_n / P_OUT_n attribute on that block. Non-hub states come from *VD:STATES*.
+;; P_IN_n / P_OUT_n attribute on that block.
 ;; ----------------------------------------------------------------------------
 ;; Block name for dev: HUB MODEL for hubs, *VD:BLOCKS* for the rest.
 (defun VG:BlockName (dev)
@@ -169,15 +169,6 @@
     (if (= (vla-get-ObjectName o) "AcDbAttributeDefinition")
       (setq tags (cons (strcase (vla-get-TagString o)) tags))))
   tags)
-
-;; State name to set: HUB STATE for hubs (nil = block default), else the smallest
-;; *VD:STATES* entry that holds the highest input and output used.
-(defun VG:StateName (dev)
-  (if (= (VG:Get dev "BLOCK") "HUB")
-    (VG:Get dev "STATE")
-    (car (car (vl-remove-if-not '(lambda (s) (and (>= (cadr s) (VG:Get dev "IN"))
-                                                  (>= (caddr s) (VG:Get dev "OUT"))))
-                                (cdr (assoc (VG:Get dev "BLOCK") *VD:STATES*)))))))
 
 ;; Why dev cannot be placed, or nil.
 (defun VG:DevProblem (dev / blk)
@@ -240,6 +231,26 @@
         (setq done T))))
   done)
 
+;; State to set, or nil to keep the block's default. Only hubs with a HUB STATE get one:
+;; a number picks the first *VD:STATE-PORTS* state for the block with at least that many
+;; ports; other text is used as typed. Prints a warning when the table has no match.
+(defun VG:PickState (dev / st n blk hit)
+  (setq st  (VG:Get dev "STATE")
+        n   (if st (VD:PosInt st))
+        blk (strcase (cond ((VG:Get dev "BLKNAME")) (""))))
+  (cond
+    ((or (/= (VG:Get dev "BLOCK") "HUB") (not st)) nil)
+    ((not n) st)
+    (T
+     (foreach b *VD:STATE-PORTS*
+       (if (= (strcase (car b)) blk)
+         (foreach s (cdr b)
+           (if (and (not hit) (>= (car s) n)) (setq hit (cdr s))))))
+     (if (not hit)
+       (princ (strcat "\nVIDGRID: no *VD:STATE-PORTS* state for " blk " has " st
+                      " ports; " (car dev) " left at its default.")))
+     hit)))
+
 ;; ----------------------------------------------------------------------------
 ;; 4B. FILL ONE BLOCK
 ;; Writes EQUIP_TAG, EQUIP_MODEL, EQUIP_NAME, EQUIP_OFE and hidden SRC_n
@@ -276,7 +287,7 @@
 ;; C:VIDGRID's placed list.
 (defun VG:PlaceTL (dev pt links / obj st box dx dy)
   (setq obj (VG:Insert (VG:BlockName dev) '(0.0 0.0 0.0) nil))
-  (if (and (setq st (VG:StateName dev)) (not (VG:SetVis obj st)))
+  (if (and (setq st (VG:PickState dev)) (not (VG:SetVis obj st)))
     (princ (strcat "\nVIDGRID: no visibility state \"" st "\" on " (car dev))))
   (VG:FillEquip obj dev links)
   (setq placed (cons (vlax-vla-object->ename obj) placed))

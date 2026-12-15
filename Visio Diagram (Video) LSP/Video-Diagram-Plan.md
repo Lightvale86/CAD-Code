@@ -20,7 +20,7 @@ Names below (sheets, columns, blocks, commands) are proposals. The numbered deci
 | Devices sheet, one row per device (Switch, Port, device) | One sheet per diagram, one row per hub port: SOURCES / HUB / ROOMS column groups | Hub details on its first row, like Switch Model (section 3). |
 | SWITCH / DEVICE blocks | VID SOURCE, VID MATRIX, VID AVR, VID RECEIVER, VID DISPLAY (+ VID TAG, VID ROOM) | See section 4. |
 | P_ attributes as port points (NT:BuildBlockCache) | Same. P_IN_n / P_OUT_n attributes hold both the point and the visible port label. | Reused as is. |
-| Visibility state from highest port (NG:StateFor) | HUB STATE typed as-is, or highest port used when blank | Same idea. |
+| Visibility state from highest port (NG:StateFor) | HUB STATE only: a number is looked up in *VD:STATE-PORTS* (keyed by hub block name); blank = block default | Ports used are ignored. |
 | NET_SWITCH / NET_PORT hidden attributes | SRC_n hidden attributes on each input port ("TAG > OUT n") | Lets VIDCONNECT redraw after manual moves without Excel. |
 | NETGRID | VIDGRID: read workbook, check rows, place frames and blocks, fill attributes | |
 | NETCONNECT | VIDCONNECT: pair ports, route lines with NT routing, add end tags | |
@@ -44,7 +44,7 @@ One .xlsx can hold many diagrams, one sheet per diagram. VIDGRID lists every she
 | | PORT | yes | Hub port number. The source goes into input PORT; the room comes off output PORT |
 | | HUB MODEL | first row | Name of the block to insert (AC-AXION-8, CINEMA 40), like Switch Model. The model line is drawn in the block |
 | | HUB NAME | no | Bottom wording (A/V Matrix). Blank = HUB text |
-| | HUB STATE | no | Visibility state name, typed as-is, only for hub blocks that have states. Blank = block default |
+| | HUB STATE | no | Port count (looked up in *VD:STATE-PORTS* by HUB MODEL, first state with at least that many ports) or a state name typed as-is. Blank = block default |
 | ROOMS | ROOM | no | Room name; also the room frame title. A HUB name here means hub to hub (rule 4) |
 | | RECEIVER MODEL | no | HDBT receiver model. Blank = display fed straight from the hub |
 | | RECEIVER NAME | no | Blank = "<ROOM> A/V BALUN" |
@@ -76,10 +76,10 @@ Common to all equipment blocks: attributes EQUIP_MODEL (top line), EQUIP_NAME (b
 
 | Block | Ports | Visibility states | Extra |
 |---|---|---|---|
-| VID SOURCE | P_OUT_1..2 | 1, 2 outputs | OFE header state (red "OFE Equipment") |
+| VID SOURCE | P_OUT_1..2 | one state | EQUIP_OFE attribute (red "OFE Equipment"); a source on a 2nd row uses P_OUT_2 |
 | Hub blocks (one per equipment model, block name = HUB MODEL, e.g. AC-AXION-8, CINEMA 40) | P_IN_n, P_OUT_n as the unit has them | optional | Model line drawn in the block; EQUIP_NAME for the bottom wording; "Inputs" / "Outputs" headers on matrices. Replaces generic VID MATRIX / VID AVR (decision 3 revision) |
 | VID RECEIVER | P_IN_1, P_OUT_1 | one state | |
-| VID DISPLAY | P_IN_1..4 | 1, 2, 4 inputs | |
+| VID DISPLAY | P_IN_1..n | one state | |
 | VID TAG | one P_END point | one state | LABEL attribute; the pill at each end of every run (decision 6) |
 | VID ROOM | none | none | ROOM_NAME attribute; stretch width/height (or a polyline drawn by the routine) |
 
