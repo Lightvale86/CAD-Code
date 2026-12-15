@@ -18,6 +18,7 @@
 (setq *NG:SUB-GAP* 48.0)     ; X distance between the two sub-columns of column 1
 (setq *NG:GROUP-GAP-X* 60.0) ; Clear gap between the two room groups in a row
 (setq *NG:GROUP-GAP-Y* 48.0) ; Clear gap between rows of room groups
+(setq *NG:SW-ROW-GAP* 24.0)  ; Min clear gap between one switch's room groups and the next switch's
 
 ;; ----------------------------------------------------------------------------
 ;; 2. NETCOMMON CHECK
@@ -178,9 +179,9 @@
         (if (= col 1) (setq y (- y rowH *NG:GROUP-GAP-Y*) rowH 0.0 col 0))
         (setq sw  (strcase (nth 1 (car g)))
               top (cond ((cdr (assoc sw tops))) (0.0)))
-        ;; y + gap is the last row's bottom; jump up to the switch top if that bottom is above it
-        (if (> (+ y *NG:GROUP-GAP-Y*) top) (setq y top))))
-        (setq k 0)
+        ;; y + gap is the last row's bottom; start at the switch top, or one switch-gap below that bottom if lower
+        (setq y (min top (- (+ y *NG:GROUP-GAP-Y*) *NG:SW-ROW-GAP*)))))
+    (setq k 0)
     (foreach r g
       (NG:PlaceDevice r (list (+ x0 (* col (+ *NG:DEV-W* *NG:GROUP-GAP-X*)))
                               (- y (* k *NG:DEV-STEP*)) 0.0))
