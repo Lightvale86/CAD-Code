@@ -110,6 +110,24 @@
 ;; 4B. PLACE SWITCHES
 ;; Stacks one SWITCH per item of NG:SwitchList down from 0,0,0. Returns ((KEY . topY) ...).
 ;; ----------------------------------------------------------------------------
+;; Depth from a switch's top to the bottom of its lowest device, in either column
+(defun NG:SwitchDepth (key rows / n1 d1 d2 rowH col)
+  (setq key (strcase key)
+        n1  (length (vl-remove-if-not '(lambda (r) (and (= (nth 5 r) "") (= (strcase (nth 1 r)) key))) rows))
+        d1  (if (> n1 0)
+              (+ (* (/ (1- n1) 2) *NG:DEV-STEP*) (* (rem (1- n1) 2) 0.5 *NG:DEV-STEP*) *NG:DEV-H*)
+              0.0)
+        d2  0.0 rowH 0.0 col 0)
+  ;; Column 2: this switch's groups two wide; the taller of a pair sets the row
+  (foreach g (NG:GroupRooms (vl-remove-if '(lambda (r) (= (nth 5 r) "")) rows))
+    (if (= (strcase (nth 1 (car g))) key)
+      (progn
+        (setq rowH (max rowH (+ (* (1- (length g)) *NG:DEV-STEP*) *NG:DEV-H*)))
+        (if (= col 1)
+          (setq d2 (+ d2 rowH *NG:GROUP-GAP-Y*) rowH 0.0 col 0)
+          (setq col 1)))))
+  ;; A half row adds its height; a full last row already added one gap too many
+  (max d1 (if (> rowH 0) (+ d2 rowH) (- d2 *NG:GROUP-GAP-Y*))))
 (defun NG:PlaceSwitches (sws / y nm obj tops)
   (setq y 0.0)
   (foreach s sws
