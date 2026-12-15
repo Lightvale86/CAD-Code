@@ -18,7 +18,7 @@
 (setq *NG:SUB-GAP* 48.0)     ; X distance between the two sub-columns of column 1
 (setq *NG:GROUP-GAP-X* 60.0) ; Clear gap between the two room groups in a row
 (setq *NG:GROUP-GAP-Y* 48.0) ; Clear gap between rows of room groups
-(setq *NG:SW-ROW-GAP* 24.0)  ; Min clear gap between one switch's room groups and the next switch's
+(setq *NG:SW-ROW-GAP* 24.0)  ; Min clear gap from a switch's lowest device to the next switch
 
 ;; ----------------------------------------------------------------------------
 ;; 2. NETCOMMON CHECK
@@ -108,7 +108,7 @@
 
 ;; ----------------------------------------------------------------------------
 ;; 4B. PLACE SWITCHES
-;; Stacks one SWITCH per item of NG:SwitchList down from 0,0,0. Returns ((KEY . topY) ...).
+;; Stacks SWITCHes down from 0,0,0, each one below the last one's lowest device. Returns ((KEY . topY) ...).
 ;; ----------------------------------------------------------------------------
 ;; Depth from a switch's top to the bottom of its lowest device, in either column
 (defun NG:SwitchDepth (key rows / n1 d1 d2 rowH col)
@@ -128,7 +128,8 @@
           (setq col 1)))))
   ;; A half row adds its height; a full last row already added one gap too many
   (max d1 (if (> rowH 0) (+ d2 rowH) (- d2 *NG:GROUP-GAP-Y*))))
-(defun NG:PlaceSwitches (sws / y nm obj tops)
+
+(defun NG:PlaceSwitches (sws rows / y nm obj tops)
   (setq y 0.0)
   (foreach s sws
     (setq nm  (cadr s)
@@ -139,8 +140,9 @@
     (NG:SetAtts obj (list (cons "EQUIP_DESIG" (cadddr s))
                           (cons "EQUIP_NAME_8" nm)  (cons "EQUIP_NAME_16" nm)
                           (cons "EQUIP_NAME_24" nm) (cons "EQUIP_NAME_48" nm)))
-    ;; Outline height is 6N+12; the next switch starts one gap below it
-    (setq y (- y (+ (* 6 (atoi (caddr s))) 12) *NG:SW-GAP*)))
+    ;; Next switch: 48" below this outline (6N+12), or 24" below its lowest device if lower
+    (setq y (min (- y (+ (* 6 (atoi (caddr s))) 12) *NG:SW-GAP*)
+                 (- y (NG:SwitchDepth (car s) rows) *NG:SW-ROW-GAP*))))
   (reverse tops))
 
 ;; ----------------------------------------------------------------------------
@@ -157,18 +159,18 @@
                         (cons "NET_SWITCH" (nth 1 r)) (cons "NET_PORT" (itoa (nth 2 r)))))
   obj)
 
-(defun NG:PlaceColumn1 (rows tops / x y0 y i n sw nextY)
-  ;; Each switch's devices start level with its top, or one step below the last device if lower
-  (setq x (+ *NG:SW-W* *NG:COL-GAP*) i 0 n 0 nextY 0.0)
+(defun NG:PlaceColumn1 (rows tops / x y0 y i n sw)
+  ;; Each switch's devices start level with its top
+  (setq x (+ *NG:SW-W* *NG:COL-GAP*) i 0 n 0)
   (foreach r rows
     (if (/= (strcase (nth 1 r)) sw)
       (setq sw (strcase (nth 1 r))
-            y0 (min (cond ((cdr (assoc sw tops))) (0.0)) nextY)
+            y0 (cond ((cdr (assoc sw tops))) (0.0))
             i  0))
     ;; Even rows in sub-column A, odd rows in B; B sits half a step lower
     (setq y (- y0 (* (/ i 2) *NG:DEV-STEP*) (* (rem i 2) 0.5 *NG:DEV-STEP*)))
     (NG:PlaceDevice r (list (+ x (* (rem i 2) *NG:SUB-GAP*)) y 0.0))
-    (setq i (1+ i) n (1+ n) nextY (- y *NG:DEV-STEP*)))
+    (setq i (1+ i) n (1+ n)))
   n)
 
 ;; ----------------------------------------------------------------------------
@@ -184,21 +186,18 @@
       (setq groups (cons (list key r) groups))))
   (reverse (mapcar '(lambda (g) (reverse (cdr g))) groups)))
 
-(defun NG:PlaceColumn2 (rows n1 tops / x0 y col rowH k n sw top)
+(defun NG:PlaceColumn2 (rows n1 tops / x0 y col rowH k n sw)
   ;; Column 2 starts one gap right of column 1, or right of the switches if column 1 is empty
   (setq x0 (if (> n1 0)
              (+ *NG:SW-W* *NG:COL-GAP* *NG:SUB-GAP* *NG:DEV-W* *NG:COL-GAP*)
              (+ *NG:SW-W* *NG:COL-GAP*))
         y 0.0 col 0 rowH 0.0 n 0)
   (foreach g (NG:GroupRooms rows)
-    ;; New switch: finish a half row, then start level with its top unless the last row runs past it
+    ;; New switch: drop any half row and start level with the switch's top
     (if (/= (strcase (nth 1 (car g))) sw)
-      (progn
-        (if (= col 1) (setq y (- y rowH *NG:GROUP-GAP-Y*) rowH 0.0 col 0))
-        (setq sw  (strcase (nth 1 (car g)))
-              top (cond ((cdr (assoc sw tops))) (0.0)))
-        ;; y + gap is the last row's bottom; start at the switch top, or one switch-gap below that bottom if lower
-        (setq y (min top (- (+ y *NG:GROUP-GAP-Y*) *NG:SW-ROW-GAP*)))))
+      (setq rowH 0.0 col 0
+            sw   (strcase (nth 1 (car g)))
+            y    (cond ((cdr (assoc sw tops))) (0.0))))
     (setq k 0)
     (foreach r g
       (NG:PlaceDevice r (list (+ x0 (* col (+ *NG:DEV-W* *NG:GROUP-GAP-X*)))
@@ -216,7 +215,7 @@
 ;; Reads the sheet, skips bad rows, places switches and both device columns
 ;; inside one undo mark, then lists the skipped rows.
 ;; ----------------------------------------------------------------------------
-(defun C:NETGRID (/ olderr markStarted rows chk good bad tops nSw n1 n2)
+(defun C:NETGRID (/ rows chk good bad tops nSw n1 n2)
   (cond
     ((not (NG:CheckCommon)))
     ((not (and (tblsearch "BLOCK" *NT:SWITCH-NAME*) (tblsearch "BLOCK" *NT:DEVICE-NAME*)))
@@ -228,7 +227,7 @@
      (setq chk (NG:CheckRows rows) good (car chk) bad (cdr chk))
      (NT:StartCmd "NETGRID")
      ;; Blank Room -> column 1, filled Room -> column 2
-     (setq tops (NG:PlaceSwitches (NG:SwitchList good))
+     (setq tops (NG:PlaceSwitches (NG:SwitchList good) good)
            nSw  (length tops)
            n1   (NG:PlaceColumn1 (vl-remove-if-not '(lambda (r) (= (nth 5 r) "")) good) tops)
            n2   (NG:PlaceColumn2 (vl-remove-if '(lambda (r) (= (nth 5 r) "")) good) n1 tops))
