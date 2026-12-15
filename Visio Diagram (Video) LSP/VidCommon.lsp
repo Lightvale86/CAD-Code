@@ -18,15 +18,20 @@
 )
 (setq *VD:TAG-NAME* "VID TAG")   ; Pill label at the end of a run
 (setq *VD:ROOM-NAME* "VID ROOM") ; Room frame
-;; Connections SIGNAL -> layer. Signals not listed are skipped; missing layers use the current layer.
+;; Signal -> template layer (shared by every routine). Layers missing from the drawing use the current layer.
 (setq *VD:SIGNAL-LAYERS*
   '(
-    ("HDMI"    . "VID-HDMI")
-    ("HDBT"    . "VID-HDBT")
-    ("AUDIO"   . "VID-AUDIO")
-    ("IR"      . "VID-IR")
-    ("RS232"   . "VID-RS232")
-    ("NETWORK" . "VID-NETWORK")
+    ("HDMI"       . "HDMI")
+    ("HDBT"       . "Network") ; HDBT runs over Cat 6
+    ("NETWORK"    . "Network")
+    ("POE"        . "POE")
+    ("AUDIO"      . "Analog Audio")
+    ("IR"         . "IR - Speaker")
+    ("RS232"      . "RS 232 Straight")
+    ("RS232 NULL" . "RS 232 Null")
+    ("USB"        . "USB")
+    ("12V"        . "12V Trigger")
+    ("RELAY"      . "Contact Closure - Relay")
    )
 )
 
