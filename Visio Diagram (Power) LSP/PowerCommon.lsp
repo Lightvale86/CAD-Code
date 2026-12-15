@@ -1,0 +1,532 @@
+;; Holds power common functions and constants used by PowerGrid and PowerConnect.
+;; Sections are grouped by the commands that call them.
+
+(vl-load-com)
+(setq *PW:COMMON-LOADED* nil) ; set to T on the last line once the file loads
+;; ----------------------------------------------------------------------------
+;; 1. SETTINGS
+;; Globals read by the power commands, grouped by who reads them.
+;; ----------------------------------------------------------------------------
+;; PowerGrid and PowerConnect
+(setq *PW:SOURCE-NAME* "POWER SOURCE") ; Wall outlet / conditioner block effective name (ALL CAPS)
+(setq *PW:DIST-NAME* "POWER DIST")     ; UPS / PDU / surge block effective name (ALL CAPS)
+(setq *PW:DEVICE-NAME* "POWER DEVICE") ; Powered device block effective name (ALL CAPS)
+(setq *PW:LAYER* "POWER")              ; Layer for blocks and lines; current layer if missing
+
+;; PowerGrid only
+(setq *PW:SHEET-NAME* "Power") ; Worksheet read by the power list reader
+;; Row 1 headers for columns A-F, in order. A mismatch only prints a warning.
+(setq *PW:HEADERS* '("NAME" "MODEL" "TYPE" "OUTLETS" "FED FROM" "OUTLET"))
+(setq *PW:TYPES* '("SOURCE" "DIST" "DEVICE")) ; Allowed Type values
+(setq *PW:STATES* '(1 2 4 6 8 10 12 16))      ; Outlet counts with a POWER DIST visibility state
+
+;; PowerConnect only
+(setq *PW:STUB-LEN* 6.0) ; Horizontal departure distance before 90-degree bend
+(setq *PW:LANE-STEP* 6.0) ; Spacing between vertical lanes, and between stepped lane heights when a run is taken
+(setq *PW:LANE-COUNT* 4) ; Stepped lane heights tried above and below each normal lane
+(setq *PW:CLEARANCE* 6.0) ; Gap (inches) kept between a rerouted line and any block it goes around
+(setq *PW:LANE-CLR* 3.0) ; Gap (inches) kept between a line and the top or bottom of a block it runs above or below
+(setq *PW:XDATA-APP* "PWRCONNECT") ; Xdata application name used to tag PWRCONNECT lines
+
+;; ----------------------------------------------------------------------------
+;; 2. SHARED BY ALL POWER COMMANDS
+;; Layer fallback, block names, handles and sorting. Called by PowerGrid,
+;; PowerConnect and the sections below.
+;; ----------------------------------------------------------------------------
+;; Returns name if that layer is in the drawing, otherwise the current layer.
+(defun PW:LayerOrCurrent (name)
+  (if (and name (tblsearch "LAYER" name))
+    name
+    (getvar "CLAYER")))
+
+;; Effective block name of an INSERT ename, in capitals (works on dynamic blocks).
+(defun PW:EffName (ename)
+  (strcase (vla-get-EffectiveName (vlax-ename->vla-object ename))))
+
+;; T when the block's effective name is in names (an ALL CAPS list), else nil.
+(defun PW:IsBlockNamed (ename names)
+  (if (member (PW:EffName ename) names) T))
+
+;; Handle string of an ename.
+(defun PW:Handle (ename)
+  (cdr (assoc 5 (entget ename))))
+
+;; Ename for a saved handle, or nil when the handle is nil or the entity is deleted.
+(defun PW:LiveEnt (handle / e)
+  (if (and handle (setq e (handent handle)) (entget e)) e))
+
+;; Sorts a list of items by the value at position idx, using pred ('< or '>).
+;; Uses vl-sort-i so items with equal values are never dropped.
+(defun PW:SortItems (items idx pred / keys)
+  (setq keys (mapcar '(lambda (x) (nth idx x)) items))
+  (mapcar '(lambda (n) (nth n items)) (vl-sort-i keys pred)))
+
+;; ----------------------------------------------------------------------------
+;; 2A. COMMAND START AND END
+;; Shared error handler and undo mark. The calling command must declare
+;; olderr and markStarted as locals; these helpers set and read them.
+;; ----------------------------------------------------------------------------
+;; Saves *error*, installs PW:CmdError and starts an undo mark.
+(defun PW:StartCmd (cmdName)
+  (setq olderr   *error*
+        *PW:CMD* cmdName
+        *error*  PW:CmdError)
+  (vla-StartUndoMark (vla-get-ActiveDocument (vlax-get-acad-object)))
+  (setq markStarted T))
+
+;; Ends the open undo mark, restores *error*, and prints the error unless cancelled.
+(defun PW:CmdError (msg)
+  (if markStarted
+    (vla-EndUndoMark (vla-get-ActiveDocument (vlax-get-acad-object))))
+  (setq markStarted nil
+        *error*     olderr)
+  (if (not (member msg '("Function cancelled" "quit / exit abort")))
+    (princ (strcat "\n" *PW:CMD* " Error: " msg)))
+  (princ))
+
+;; Ends the undo mark and restores *error*. Does nothing if PW:StartCmd never ran.
+(defun PW:EndCmd ()
+  (if markStarted
+    (progn
+      (vla-EndUndoMark (vla-get-ActiveDocument (vlax-get-acad-object)))
+      (setq markStarted nil
+            *error*     olderr))))
+
+;; ----------------------------------------------------------------------------
+;; 3. SHARED BY POWERGRID AND POWERCONNECT
+;; ----------------------------------------------------------------------------
+
+;; ----------------------------------------------------------------------------
+;; 3A. PORT EXTRACTION
+;; Reads one block's P_ attributes as ports at their WCS positions.
+;; Returns that block's (NAME . WCS point) list. A POWER DIST returns every
+;; outlet in every visibility state; callers drop outlets above the state.
+;; ----------------------------------------------------------------------------
+(defun PW:BuildBlockCache (ename / obj att tag ad pt ports)
+  (setq obj (vlax-ename->vla-object ename))
+  ;; P_ tags are ports (P_OUT_1 -> "OUT 1")
+  (if (= :vlax-true (vla-get-HasAttributes obj))
+    (foreach att (vlax-invoke obj 'GetAttributes)
+      (setq tag (strcase (vla-get-TagString att)))
+      (if (wcmatch tag "P_*")
+        (setq ad (entget (vlax-vla-object->ename att))
+              ;; Left/baseline uses the insertion point; other justifications use the alignment point
+              pt (cdr (assoc (if (and (member (cdr (assoc 72 ad)) '(nil 0))
+                                      (member (cdr (assoc 74 ad)) '(nil 0))) 10 11) ad))
+              ports (cons (cons (vl-string-translate "_" " " (substr tag 3))
+                                (trans pt (cdr (assoc 210 ad)) 0))
+                          ports)))))
+  (reverse ports))
+
+;; ----------------------------------------------------------------------------
+;; 3B. ACTIVE-X POLYLINE GENERATOR
+;; ----------------------------------------------------------------------------
+(defun PW:CreateLWPolyline (space pts layerName / flatPts sa pline)
+  (if pts
+    (progn
+      ;; Flatten 3D WCS points into 2D X/Y safearray required by AddLightWeightPolyline
+      (setq flatPts (apply 'append (mapcar '(lambda (p) (list (car p) (cadr p))) pts)))
+      (setq sa (vlax-make-safearray vlax-vbDouble (cons 0 (1- (length flatPts)))))
+      (vlax-safearray-fill sa flatPts)
+      (setq pline (vla-AddLightWeightPolyline space sa))
+      (vla-put-Layer pline layerName)
+      (vla-put-Color pline acByLayer)
+      pline)))
+
+;; ----------------------------------------------------------------------------
+;; 3C. ORTHOGONAL ROUTE
+;; Calculates horizontal exit stub and 90-degree orthogonal turn coordinates.
+;; Used by PW:ComputeClearRoute (4G) only when there are no blocks to route around.
+;; ----------------------------------------------------------------------------
+(defun PW:ComputeOrthogonalRoute (pt1 pt2 stubLen / stubPt cornerPt)
+  (cond
+    ;; Same point: nothing to draw
+    ((equal pt1 pt2 1e-6) nil)
+    ;; Level points: straight two-point line
+    ((equal (cadr pt1) (cadr pt2) 1e-6)
+     (list pt1 pt2))
+    ;; Different heights: horizontal stub, then 90-degree turn
+    (T
+     (setq stubPt (list (if (> (car pt2) (car pt1))
+                          (+ (car pt1) stubLen)
+                          (- (car pt1) stubLen))
+                        (cadr pt1)
+                        (caddr pt1)))
+     (setq cornerPt (list (car stubPt) (cadr pt2) (caddr stubPt)))
+     (list pt1 stubPt cornerPt pt2))))
+
+;; ----------------------------------------------------------------------------
+;; 3D. XDATA HELPERS
+;; Write, read and delete-by-tag for any xdata app name. Strings only (1000).
+;; Locals start with xd so they never hide a variable the caller's testFn uses.
+;; ----------------------------------------------------------------------------
+;; Replaces app's xdata on ename with strings. An empty list clears it.
+(defun PW:PutXdata (ename app strings)
+  (regapp app) ; returns nil if already registered, which is fine
+  (entmod
+    (append (entget ename)
+            (list (list -3 (cons app (mapcar '(lambda (s) (cons 1000 s)) strings)))))))
+
+;; Returns app's 1000 strings on ename in order, or nil when untagged.
+(defun PW:GetXdataStrings (ename app)
+  (mapcar 'cdr
+          (vl-remove-if-not '(lambda (g) (= (car g) 1000))
+                            (cdr (assoc app (cdr (assoc -3 (entget ename (list app)))))))))
+
+;; Deletes every polyline tagged under app whose string list makes testFn
+;; return non-nil. Locked-layer lines are skipped. Returns the number deleted.
+(defun PW:DeleteTagged (xdApp xdTest / xdSS xdI xdE xdN)
+  (setq xdN 0)
+  (if (setq xdSS (ssget "_X" (list '(0 . "LWPOLYLINE") (list -3 (list xdApp)))))
+    (progn
+      (setq xdI 0)
+      (repeat (sslength xdSS)
+        (setq xdE (ssname xdSS xdI))
+        (if (and (apply xdTest (list (PW:GetXdataStrings xdE xdApp)))
+                 (not (vl-catch-all-error-p
+                        (vl-catch-all-apply 'vla-Delete
+                          (list (vlax-ename->vla-object xdE))))))
+          (setq xdN (1+ xdN)))
+        (setq xdI (1+ xdI)))))
+  xdN)
+
+;; ----------------------------------------------------------------------------
+;; 4. BLOCK-AWARE ROUTING
+;; Copied from NetCommon 4A-4G. Used by PowerConnect.
+;; ----------------------------------------------------------------------------
+
+;; ----------------------------------------------------------------------------
+;; 4A. BLOCK OUTLINES
+;; Returns the visible-geometry box (PW:VisibleBox) of every model space block whose effective name
+;; (ALL CAPS) is in names, as ((minX minY) (maxX maxY)) in WCS.
+;; Blocks whose box cannot be read are skipped.
+;; ----------------------------------------------------------------------------
+(defun PW:BlockBoxes (names / ss i b boxes)
+  (if (setq ss (ssget "_X" '((0 . "INSERT") (410 . "Model"))))
+    (progn
+      (setq i 0)
+      (repeat (sslength ss)
+        (if (and (PW:IsBlockNamed (ssname ss i) names)
+                 (setq b (PW:VisibleBox (ssname ss i))))
+          (setq boxes (cons b boxes)))
+        (setq i (1+ i)))))
+  boxes)
+
+;; Box of one INSERT's visible geometry, as ((minX minY) (maxX maxY)) in WCS, or nil.
+;; A dynamic block's own box includes parts hidden by its visibility state, so it is measured from
+;; a temporary exploded copy (attribute definitions skipped). Other blocks use GetBoundingBox.
+(defun PW:VisibleBox (ename / obj parts lo hi mn mx)
+  (setq obj (vlax-ename->vla-object ename))
+  (if (= :vlax-true (vla-get-IsDynamicBlock obj))
+    (setq parts (vl-catch-all-apply 'vlax-invoke (list obj 'Explode))))
+  (if (vl-catch-all-error-p parts) (setq parts nil))
+  ;; Measure the exploded parts, or the block itself when it was not exploded
+  (foreach p (cond ((vl-remove-if '(lambda (o) (= (vla-get-ObjectName o) "AcDbAttributeDefinition")) parts))
+                   (T (list obj)))
+    (if (not (vl-catch-all-error-p (vl-catch-all-apply 'vla-GetBoundingBox (list p 'mn 'mx))))
+      (setq mn (vlax-safearray->list mn)
+            mx (vlax-safearray->list mx)
+            lo (if lo (list (min (car lo) (car mn)) (min (cadr lo) (cadr mn))) (list (car mn) (cadr mn)))
+            hi (if hi (list (max (car hi) (car mx)) (max (cadr hi) (cadr mx))) (list (car mx) (cadr mx))))))
+  ;; Remove the temporary copies
+  (foreach p parts (vl-catch-all-apply 'vla-Delete (list p)))
+  (if lo (list lo hi)))
+
+;; ----------------------------------------------------------------------------
+;; 4B. BOX LOOKUP AND HIT TEST
+;; PW:BoxAt returns the box that holds pt (the port's own block), or nil.
+;; PW:SegHitsBox is T when a horizontal or vertical segment passes through
+;; a box or touches its edge. Running along an edge counts as a hit.
+;; ----------------------------------------------------------------------------
+(defun PW:BoxAt (pt boxes / hit)
+  (foreach b boxes
+    (if (and (not hit)
+             (<= (- (caar b) 0.01) (car pt) (+ (caadr b) 0.01))
+             (<= (- (cadar b) 0.01) (cadr pt) (+ (cadadr b) 0.01)))
+      (setq hit b)))
+  hit)
+
+(defun PW:SegHitsBox (p q b)
+  (and (<= (min (car p) (car q))   (+ (caadr b) 1e-6))
+       (>= (max (car p) (car q))   (- (caar b) 1e-6))
+       (<= (min (cadr p) (cadr q)) (+ (cadadr b) 1e-6))
+       (>= (max (cadr p) (cadr q)) (- (cadar b) 1e-6))))
+
+;; T when two horizontal (or two vertical) segments lie on the same line and share a run longer than 0.01.
+;; T when two horizontal or vertical segments cross, touch or share a run (0.01 tolerance).
+(defun PW:SegsOverlap (p q r s)
+  (and (<= (max (min (car p) (car q)) (min (car r) (car s)))
+           (+ (min (max (car p) (car q)) (max (car r) (car s))) 0.01))
+       (<= (max (min (cadr p) (cadr q)) (min (cadr r) (cadr s)))
+           (+ (min (max (cadr p) (cadr q)) (max (cadr r) (cadr s))) 0.01))))
+
+;; T when segment p-q overlaps any leg of route (a point list).
+(defun PW:RouteOverlaps (p q route / hit)
+  (while (and (not hit) (cdr route))
+    (setq hit   (PW:SegsOverlap p q (car route) (cadr route))
+          route (cdr route)))
+  hit)
+
+;; ----------------------------------------------------------------------------
+;; 4C. ROUTE CLEARANCE CHECK
+;; T when no leg passes through a box or crosses or touches a route in drawn. The first
+;; leg may cross the source block and the last leg the target block, since the ports sit there.
+;; ----------------------------------------------------------------------------
+(defun PW:RouteClear (pts boxes srcBox dstBox drawn / lastLeg n ok)
+  (setq ok      T
+        n       0
+        lastLeg (- (length pts) 2))
+  (while (and ok (<= n lastLeg))
+    (foreach b boxes
+      (if (and ok
+               (not (and (= n 0) (equal b srcBox)))
+               (not (and (= n lastLeg) (equal b dstBox)))
+               (PW:SegHitsBox (nth n pts) (nth (1+ n) pts) b))
+        (setq ok nil)))
+    ;; Reject a leg that crosses, touches or runs along an already drawn line
+    (foreach d drawn
+      (if (and ok (PW:RouteOverlaps (nth n pts) (nth (1+ n) pts) d)) (setq ok nil)))
+    (setq n (1+ n)))
+  ok)
+
+;; ----------------------------------------------------------------------------
+;; 4D. ROUTE POINT CLEANUP
+;; Drops repeated points and middle points on a straight run, so the
+;; polyline only keeps its real corners.
+;; ----------------------------------------------------------------------------
+(defun PW:CleanPts (pts / dedup res a b c)
+  (foreach p pts
+    (if (not (and dedup (equal p (car dedup) 1e-6)))
+      (setq dedup (cons p dedup))))
+  (setq dedup (reverse dedup)
+        res   (list (car dedup)))
+  (while (cdr dedup)
+    (setq a (car res)
+          b (cadr dedup)
+          c (caddr dedup))
+    (if (not (and c
+                  (or (and (equal (car a) (car b) 1e-6)
+                           (equal (car b) (car c) 1e-6)
+                           (<= (min (cadr a) (cadr c)) (cadr b) (max (cadr a) (cadr c))))
+                      (and (equal (cadr a) (cadr b) 1e-6)
+                           (equal (cadr b) (cadr c) 1e-6)
+                           (<= (min (car a) (car c)) (car b) (max (car a) (car c)))))))
+      (setq res (cons b res)))
+    (setq dedup (cdr dedup)))
+  (reverse res))
+
+;; ----------------------------------------------------------------------------
+;; 4E. PORT EXIT SIDE AND STUB
+;; PW:PortSide: 1 when the port sits right of its block's center, -1 when
+;; left. A centered port, or one with no box, faces toward towardX.
+;; PW:StubX: X of the stub end, moved out past the port's own block by clr
+;; when the normal stub would stop inside it.
+;; ----------------------------------------------------------------------------
+(defun PW:PortSide (pt box towardX / cx)
+  (if box (setq cx (/ (+ (caar box) (caadr box)) 2.0)))
+  (cond
+    ((and box (> (car pt) (+ cx 1e-6))) 1)
+    ((and box (< (car pt) (- cx 1e-6))) -1)
+    ((>= towardX (car pt)) 1)
+    (T -1)))
+
+(defun PW:StubX (pt box side stubLen clr / x)
+  (setq x (+ (car pt) (* side stubLen)))
+  (cond
+    ((not box) x)
+    ((= side 1) (max x (+ (caadr box) clr)))
+    (T (min x (- (caar box) clr)))))
+
+;; ----------------------------------------------------------------------------
+;; 4F. VERTICAL LEG PUSH
+;; Moves a vertical leg at x (running from ya to yb) past any box it passes
+;; through, clr beyond that box's edge in the side direction. Returns the new X.
+;; ----------------------------------------------------------------------------
+(defun PW:PushX (x ya yb side boxes clr / moved tries)
+  (setq moved T
+        tries 0)
+  (while (and moved (<= tries (length boxes)))
+    (setq moved nil)
+    (foreach b boxes
+      (if (and (not moved)
+               (PW:SegHitsBox (list x ya) (list x yb) b))
+        (setq x     (if (= side 1) (+ (caadr b) clr) (- (caar b) clr))
+              moved T)))
+    (setq tries (1+ tries)))
+  x)
+
+;; ----------------------------------------------------------------------------
+;; 4G. BLOCK-AWARE ROUTE
+;; Keeps every leg out of the blocks in boxes and off the lines in drawn (list of earlier routes' point lists). Route: source stub,
+;; vertical, horizontal lane, vertical, then into the target. Lanes: target height, source height, *PW:LANE-CLR* above or below each
+;; block, then each of those moved up and down by *PW:LANE-STEP* (up to *PW:LANE-COUNT* times), shortest detour first.
+;; stubLen is used on the source side only; the target side tries *PW:STUB-LEN*, then *PW:CLEARANCE* off the block. Returns nil when no clear route is found.
+;; ----------------------------------------------------------------------------
+(defun PW:ComputeClearRoute (pt1 pt2 stubLen boxes drawn / clr z y1 y2 srcBox dstBox sSide dSide
+                                  dEdge edges extra k byDetour lanes ly sx exList pts route)
+  (setq clr *PW:CLEARANCE*
+        z   (caddr pt1)
+        y1  (cadr pt1)
+        y2  (cadr pt2))
+  (cond
+    ((equal pt1 pt2 1e-6) nil)
+    ((not boxes) (PW:ComputeOrthogonalRoute pt1 pt2 stubLen))
+    (T
+     (setq srcBox (PW:BoxAt pt1 boxes)
+           dstBox (PW:BoxAt pt2 boxes)
+           sSide  (PW:PortSide pt1 srcBox (car pt2))
+           dSide  (PW:PortSide pt2 dstBox (car pt1))
+           ;; Target port on its block's edge: -1 bottom, 1 top, nil for a side port
+           dEdge  (cond
+                    ((not dstBox) nil)
+                    ((equal y2 (cadar dstBox) 0.01) -1)
+                    ((equal y2 (cadadr dstBox) 0.01) 1)))
+     ;; Level ports facing each other: try a straight line first
+     (if (and (not dEdge)
+              (equal y1 y2 1e-6)
+              (> (* sSide (- (car pt2) (car pt1))) 0)
+              (> (* dSide (- (car pt1) (car pt2))) 0)
+              (PW:RouteClear (list pt1 pt2) boxes srcBox dstBox drawn))
+       (setq route (list pt1 pt2)))
+     ;; Lane heights just above and below each block
+     (foreach b boxes
+       (setq edges (cons (- (cadar b) *PW:LANE-CLR*) (cons (+ (cadadr b) *PW:LANE-CLR*) edges))))
+     ;; Stepped copies of every base lane, used when the base heights are taken
+     (setq k 1)
+     (repeat *PW:LANE-COUNT*
+       (foreach l (cons y2 (cons y1 edges))
+         (setq extra (cons (+ l (* k *PW:LANE-STEP*)) (cons (- l (* k *PW:LANE-STEP*)) extra))))
+       (setq k (1+ k)))
+     (setq byDetour (function (lambda (e1 e2)
+                                (< (+ (abs (- e1 y1)) (abs (- e1 y2)))
+                                   (+ (abs (- e2 y1)) (abs (- e2 y2))))))
+           lanes    (append (list y2 y1) (vl-sort edges byDetour) (vl-sort extra byDetour)))
+     ;; Top or bottom edge port: keep only lanes on the open side of the port
+     (if dEdge
+       (setq lanes (vl-remove-if-not
+                     '(lambda (l) (> (* dEdge (- l y2)) 1e-6))
+                     lanes)))
+     (while (and (not route) lanes)
+       (setq ly     (car lanes)
+             lanes  (cdr lanes)
+             sx     (PW:PushX (PW:StubX pt1 srcBox sSide stubLen clr)
+                              y1 ly sSide boxes clr)
+             exList (if dEdge
+                      ;; Top or bottom edge port: last leg goes straight up or down into it
+                      (list (car pt2))
+                      (mapcar '(lambda (s)
+                                 (PW:PushX (PW:StubX pt2 dstBox dSide s clr)
+                                           y2 ly dSide boxes clr))
+                              (list *PW:STUB-LEN* 0.0))))
+       ;; At target height, try one shared vertical leg first (the old route shape)
+       (if (and (not dEdge)
+                (equal ly y2 1e-6)
+                (> (* dSide (- sx (car pt2))) 0))
+         (setq exList (cons sx exList)))
+       (foreach ex exList
+         (if (not route)
+           (progn
+             (setq pts (PW:CleanPts (list pt1 (list sx y1 z) (list sx ly z)
+                                          (list ex ly z) (list ex y2 z) pt2)))
+             (if (PW:RouteClear pts boxes srcBox dstBox drawn)
+               (setq route pts))))))
+     route)))
+
+
+;; ----------------------------------------------------------------------------
+;; 5. POWERGRID AND POWERCONNECT INPUT
+;; ----------------------------------------------------------------------------
+
+;; ----------------------------------------------------------------------------
+;; 5A. LAYER AND STATE LOOKUP
+;; PW:Layer: *PW:LAYER*, or the current layer when it is not in the drawing.
+;; PW:StateFor: smallest POWER DIST state that holds n outlets, or nil past the largest.
+;; ----------------------------------------------------------------------------
+(defun PW:Layer () (PW:LayerOrCurrent *PW:LAYER*))
+
+(defun PW:StateFor (n / hit)
+  (foreach s (reverse *PW:STATES*)
+    (if (>= s n) (setq hit s)))
+  hit)
+
+;; ----------------------------------------------------------------------------
+;; 5B. POWER LIST READER
+;; PW:ReadPowerList picks an xlsx, reads its *PW:SHEET-NAME* sheet (columns A-F
+;; from row 2) through Excel and returns one list per row, in sheet order:
+;;   (rowNum name model type outlets fedFrom outlet)
+;; outlets and outlet are integers or nil, type is in capitals, the rest are trimmed
+;; strings ("" when empty). Stops at the first row with Name blank.
+;; Returns nil on cancel or error. Excel is always closed and released.
+;; ----------------------------------------------------------------------------
+;; One cell variant as a trimmed string. Whole numbers lose the ".0".
+(defun PW:CellStr (v)
+  (setq v (vlax-variant-value v))
+  (cond
+    ((= (type v) 'STR) (vl-string-trim " \t" v))
+    ((and (numberp v) (< (abs v) 2147483647) (equal v (fix v) 1e-9)) (itoa (fix v)))
+    ((numberp v) (vl-princ-to-string v))
+    (T "")))
+
+;; Text as a positive integer, or nil when it is blank or not a whole number.
+(defun PW:PosInt (s / n)
+  (if (and (setq n (distof s 2)) (> n 0) (equal n (fix n) 1e-9)) (fix n)))
+
+;; Row r, columns A-F, as a list of 6 strings (one COM call per row).
+(defun PW:ReadRow (ws r)
+  (mapcar 'PW:CellStr
+          (car (vlax-safearray->list
+                 (vlax-variant-value
+                   (vlax-get-property
+                     (vlax-get-property ws 'Range (strcat "A" (itoa r) ":F" (itoa r)))
+                     'Value2))))))
+
+;; Checks the headers, then reads data rows until the stop row.
+(defun PW:ReadRows (ws / r cells rows)
+  (if (not (equal (mapcar 'strcase (PW:ReadRow ws 1)) *PW:HEADERS*))
+    (princ "\nWarning: row 1 headers don't match Name, Model, Type, Outlets, Fed From, Outlet. Reading A-F anyway."))
+  (setq r 2)
+  (while (/= (nth 0 (setq cells (PW:ReadRow ws r))) "")
+    (setq rows (cons (list r (nth 0 cells) (nth 1 cells) (strcase (nth 2 cells))
+                           (PW:PosInt (nth 3 cells)) (nth 4 cells) (PW:PosInt (nth 5 cells)))
+                     rows)
+          r    (1+ r)))
+  (if (not rows) (princ "\nNo power rows found."))
+  (reverse rows))
+
+(defun PW:ReadPowerList (/ path xl wb ws res)
+  (if (setq path (getfiled "Select power list" "" "xlsx" 0))
+    (if (not (setq xl (vlax-create-object "Excel.Application")))
+      (princ "\nCould not start Excel.")
+      (progn
+        ;; Own Excel instance, so quitting it never closes the user's workbooks
+        (vlax-put-property xl 'DisplayAlerts :vlax-false)
+        (setq wb (vl-catch-all-apply 'vlax-invoke-method
+                   (list (vlax-get-property xl 'Workbooks) 'Open path 0 :vlax-true)))
+        (cond
+          ((vl-catch-all-error-p wb)
+           (setq wb nil)
+           (princ (strcat "\nCould not open " path)))
+          ((vl-catch-all-error-p
+             (setq ws (vl-catch-all-apply 'vlax-get-property
+                        (list (vlax-get-property wb 'Worksheets) 'Item *PW:SHEET-NAME*))))
+           (setq ws nil)
+           (princ (strcat "\nNo sheet named " *PW:SHEET-NAME* " in that file.")))
+          (T
+           (setq res (vl-catch-all-apply 'PW:ReadRows (list ws)))
+           (if (vl-catch-all-error-p res)
+             (progn
+               (princ (strcat "\nError reading the power list: " (vl-catch-all-error-message res)))
+               (setq res nil)))))
+        ;; Close without saving, quit and release in reverse order
+        (if ws (vlax-release-object ws))
+        (if wb
+          (progn
+            (vl-catch-all-apply 'vlax-invoke-method (list wb 'Close :vlax-false))
+            (vlax-release-object wb)))
+        (vl-catch-all-apply 'vlax-invoke-method (list xl 'Quit))
+        (vlax-release-object xl)
+        (gc))))
+  res)
+
+;; Last line: set only when the whole file has loaded
+(setq *PW:COMMON-LOADED* T)
