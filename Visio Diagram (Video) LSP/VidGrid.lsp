@@ -271,12 +271,17 @@
     (T (list (list (min (caar a) (caar b)) (min (cadar a) (cadar b)))
              (list (max (caadr a) (caadr b)) (max (cadadr a) (cadadr b)))))))
 
-;; Inserts dev, sets its state and fills it, then moves it to pt by its top-left. Returns its box.
+;; Inserts dev, sets its state, fills it and tags it (type location) for VidConnect,
+;; then moves it to pt by its top-left. Returns its box. Adds the block to
+;; C:VIDGRID's placed list.
 (defun VG:PlaceTL (dev pt links / obj st box dx dy)
   (setq obj (VG:Insert (VG:BlockName dev) '(0.0 0.0 0.0) nil))
   (if (and (setq st (VG:StateName dev)) (not (VG:SetVis obj st)))
     (princ (strcat "\nVIDGRID: no visibility state \"" st "\" on " (car dev))))
   (VG:FillEquip obj dev links)
+  (setq placed (cons (vlax-vla-object->ename obj) placed))
+  (VD:PutXdata (vlax-vla-object->ename obj) *VD:INFO-APP*
+               (list (VG:Get dev "BLOCK") (cond ((VG:Get dev "LOCATION")) (""))))
   ;; Measured after the state is set; a block with no readable box counts as 1" square
   (setq box (cond ((VD:VisibleBox (vlax-vla-object->ename obj))) ('((0.0 -1.0) (1.0 0.0))))
         dx  (- (car pt) (caar box))
@@ -367,9 +372,9 @@
 ;; ----------------------------------------------------------------------------
 ;; 5. MASTER COMMAND
 ;; Reads the picked sheet, builds and checks devices, places them inside one
-;; undo mark, then lists what was skipped.
+;; undo mark, lists what was skipped, then runs VIDCONNECT on the placed blocks.
 ;; ----------------------------------------------------------------------------
-(defun C:VIDGRID (/ olderr markStarted sheet res devs links bad dropped why ok n)
+(defun C:VIDGRID (/ olderr markStarted sheet res devs links bad dropped why ok n placed ss path)
   (cond
     ((not (VG:CheckCommon)))
     ((not (setq sheet (VD:ReadWorkbook)))
@@ -396,5 +401,15 @@
      (if bad
        (progn
          (princ (strcat "\nSkipped " (itoa (length bad)) " item(s):"))
-         (foreach b bad (princ (strcat "\n  " b)))))))
+         (foreach b bad (princ (strcat "\n  " b)))))
+     ;; Connect what was placed; VidConnect.lsp is loaded from the support path if needed
+     (if (and (not VC:Run) (setq path (findfile "VidConnect.lsp")))
+       (load path nil))
+     (cond
+       ((not placed))
+       ((not VC:Run) (princ "\nVidConnect.lsp not found, so nothing was connected. Load it and run VIDCONNECT."))
+       (T
+        (setq ss (ssadd))
+        (foreach e placed (ssadd e ss))
+        (VC:Run ss)))))
   (princ))

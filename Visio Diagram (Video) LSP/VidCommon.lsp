@@ -18,6 +18,7 @@
 )
 (setq *VD:TAG-NAME* "VID TAG")   ; Pill label at the end of a run
 (setq *VD:ROOM-NAME* "VID ROOM") ; Room frame
+(setq *VD:INFO-APP* "VIDGRID")   ; Xdata app on placed blocks: (type location), read by VidConnect
 ;; Signal -> template layer (shared by every routine). Layers missing from the drawing use the current layer.
 (setq *VD:SIGNAL-LAYERS*
   '(
@@ -60,12 +61,12 @@
 )
 
 ;; VidConnect only (also read by the routing code in section 4)
-(setq *VD:STUB-LEN* 6.0)   ; Horizontal departure distance before 90-degree bend
+(setq *VD:STUB-LEN* 24.0)  ; Horizontal departure distance before 90-degree bend (room for a pill)
 (setq *VD:LANE-STEP* 6.0)  ; Spacing between stepped lane heights
 (setq *VD:LANE-COUNT* 4)   ; Stepped lane heights tried above and below each normal lane
 (setq *VD:CLEARANCE* 6.0)  ; Gap kept between a rerouted line and any block it goes around
 (setq *VD:LANE-CLR* 3.0)   ; Gap kept between a line and the top or bottom of a block
-(setq *VD:XDATA-APP* "VIDCONNECT") ; Xdata application name used to tag VIDCONNECT lines
+(setq *VD:XDATA-APP* "VIDCONNECT") ; Xdata application name used to tag VIDCONNECT lines and pills
 
 ;; ----------------------------------------------------------------------------
 ;; 2. SHARED BY ALL VIDEO COMMANDS
@@ -212,11 +213,11 @@
           (vl-remove-if-not '(lambda (g) (= (car g) 1000))
                             (cdr (assoc app (cdr (assoc -3 (entget ename (list app)))))))))
 
-;; Deletes every polyline tagged under app whose string list makes testFn
+;; Deletes every polyline or block tagged under app whose string list makes testFn
 ;; return non-nil. Locked-layer lines are skipped. Returns the number deleted.
 (defun VD:DeleteTagged (xdApp xdTest / xdSS xdI xdE xdN)
   (setq xdN 0)
-  (if (setq xdSS (ssget "_X" (list '(0 . "LWPOLYLINE") (list -3 (list xdApp)))))
+  (if (setq xdSS (ssget "_X" (list '(0 . "LWPOLYLINE,INSERT") (list -3 (list xdApp)))))
     (progn
       (setq xdI 0)
       (repeat (sslength xdSS)
