@@ -154,8 +154,8 @@
 
 ;; ----------------------------------------------------------------------------
 ;; 4D. PLACE DEVICES (COLUMN 2)
-;; Groups room rows by Room (first appearance, sheet order inside) and places
-;; the groups two wide; the taller group of a pair sets the row height.
+;; Groups room rows by Room (first appearance, sheet order inside) and places them
+;; two wide. Each switch's groups start a new row, level with the switch's top.
 ;; ----------------------------------------------------------------------------
 (defun NG:GroupRooms (rows / groups key hit)
   (foreach r rows
@@ -165,13 +165,19 @@
       (setq groups (cons (list key r) groups))))
   (reverse (mapcar '(lambda (g) (reverse (cdr g))) groups)))
 
-(defun NG:PlaceColumn2 (rows n1 / x0 y col rowH k n)
+(defun NG:PlaceColumn2 (rows n1 tops / x0 y col rowH k n sw)
   ;; Column 2 starts one gap right of column 1, or right of the switches if column 1 is empty
   (setq x0 (if (> n1 0)
              (+ *NG:SW-W* *NG:COL-GAP* *NG:SUB-GAP* *NG:DEV-W* *NG:COL-GAP*)
              (+ *NG:SW-W* *NG:COL-GAP*))
         y 0.0 col 0 rowH 0.0 n 0)
   (foreach g (NG:GroupRooms rows)
+        ;; New switch: finish a half row, then start level with its top or below the last row if lower
+    (if (/= (strcase (nth 1 (car g))) sw)
+      (progn
+        (if (= col 1) (setq y (- y rowH *NG:GROUP-GAP-Y*) rowH 0.0 col 0))
+        (setq sw (strcase (nth 1 (car g)))
+              y  (min (cond ((cdr (assoc sw tops))) (0.0)) y))))
     (setq k 0)
     (foreach r g
       (NG:PlaceDevice r (list (+ x0 (* col (+ *NG:DEV-W* *NG:GROUP-GAP-X*)))
@@ -204,7 +210,7 @@
      (setq tops (NG:PlaceSwitches (NG:SwitchList good))
            nSw  (length tops)
            n1   (NG:PlaceColumn1 (vl-remove-if-not '(lambda (r) (= (nth 5 r) "")) good) tops)
-           n2   (NG:PlaceColumn2 (vl-remove-if '(lambda (r) (= (nth 5 r) "")) good) n1))
+           n2   (NG:PlaceColumn2 (vl-remove-if '(lambda (r) (= (nth 5 r) "")) good) n1 tops))
      (NT:EndCmd)
      (princ (strcat "\nPlaced " (itoa nSw) " switch(es), " (itoa n1)
                     " device(s) without a room and " (itoa n2) " room device(s)."))
