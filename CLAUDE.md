@@ -17,11 +17,12 @@
 1. Do not write any code until I ask for it.
 2. Only send the full file if I ask for it.
 3. Do not open with reactions to my messages (no "Great question", "Good idea", etc.). Start with the answer.
-4. Send adjustments one step at a time (format below), then stop and wait for me to push it.
-5. Before each next step, check the latest local commit (`git log`) to confirm the previous step was pushed and to get the current line numbers.
-6. Order the steps from the bottom of the file up when possible, so line numbers above stay correct.
-7. Threads are the chats in a project. When work is split across several threads, number them in the order I should work them (Thread 1, Thread 2, ...) so no two threads change the same part of the code, and tell me which thread to start in.
-8. After all steps of a change are done, review only the changed lines for bugs and tell me what you find.
+4. Do not react to my messages using emojis
+5. Send adjustments one step at a time (format below), then stop and wait for me to push it.
+6. Before each next step, check the latest local commit (`git log`) to confirm the previous step was pushed and to get the current line numbers.
+7. Order the steps from the bottom of the file up when possible, so line numbers above stay correct.
+8. Threads are the chats in a project. When work is split across several threads, number them in the order I should work them (Thread 1, Thread 2, ...) so no two threads change the same part of the code, and tell me which thread to start in.
+9. After all steps of a change are done, review only the changed lines for bugs and tell me what you find.
 
 ## Change numbering
 1. Next change = the last `Change #` in that file's commit history + 1.
