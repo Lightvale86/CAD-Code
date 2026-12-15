@@ -180,6 +180,7 @@
               top (cond ((cdr (assoc sw tops))) (0.0)))
         ;; y + gap is the last row's bottom; jump up to the switch top if that bottom is above it
         (if (> (+ y *NG:GROUP-GAP-Y*) top) (setq y top))))
+        (setq k 0)
     (foreach r g
       (NG:PlaceDevice r (list (+ x0 (* col (+ *NG:DEV-W* *NG:GROUP-GAP-X*)))
                               (- y (* k *NG:DEV-STEP*)) 0.0))
