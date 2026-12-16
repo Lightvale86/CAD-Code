@@ -1,5 +1,5 @@
-;; Holds power common functions and constants used by PowerGrid and PowerConnect.
-;; Sections are grouped by the commands that call them.
+;; Holds power common functions and settings used by PowerGrid and PowerConnect.
+;; Sections are grouped by the commands that call them. Sections 2-5 are copied from VidCommon.
 
 (vl-load-com)
 (setq *PW:COMMON-LOADED* nil) ; set to T on the last line once the file loads
@@ -8,25 +8,47 @@
 ;; Globals read by the power commands, grouped by who reads them.
 ;; ----------------------------------------------------------------------------
 ;; PowerGrid and PowerConnect
-(setq *PW:SOURCE-NAME* "POWER SOURCE") ; Wall outlet / conditioner block effective name (ALL CAPS)
-(setq *PW:DIST-NAME* "POWER DIST")     ; UPS / PDU / surge block effective name (ALL CAPS)
-(setq *PW:DEVICE-NAME* "POWER DEVICE") ; Powered device block effective name (ALL CAPS)
-(setq *PW:LAYER* "POWER")              ; Layer for blocks and lines; current layer if missing
+;; Device type -> block effective name (ALL CAPS). Hubs (UPS, PDU) use the block named in HUB MODEL.
+(setq *PW:BLOCKS*
+  '(
+    ("SOURCE" . "PWR SOURCE")
+    ("LOAD"   . "PWR LOAD")
+   )
+)
+(setq *PW:TAG-NAME* "PWR TAG")  ; Pill (LABEL attribute) at both ends of every run
+(setq *PW:INFO-APP* "PWRGRID")  ; Xdata app on placed blocks, read by PowerConnect
+;; Signal -> template layer. A missing layer uses the current layer.
+(setq *PW:SIGNAL-LAYERS*
+  '(
+    ("POWER" . "Power")
+   )
+)
 
 ;; PowerGrid only
-(setq *PW:SHEET-NAME* "Power") ; Worksheet read by the power list reader
-;; Row 1 headers for columns A-F, in order. A mismatch only prints a warning.
-(setq *PW:HEADERS* '("NAME" "MODEL" "TYPE" "OUTLETS" "FED FROM" "OUTLET"))
-(setq *PW:TYPES* '("SOURCE" "DIST" "DEVICE")) ; Allowed Type values
-(setq *PW:STATES* '(1 2 4 6 8 10 12 16))      ; Outlet counts with a POWER DIST visibility state
+(setq *PW:HEADER-ROW* 2) ; Row 1 holds group titles; headers on row 2, data from row 3
+(setq *PW:NEED-COLS* '("HUB" "PORT")) ; warned when missing
+(setq *PW:HEADEND-NAME* "EQUIPMENT CLOSET") ; Frame title and location of every block
+;; Signal per link type (from block type to block type)
+(setq *PW:LINK-SIGNALS*
+  '(
+    ("SOURCE>HUB" . "POWER")
+    ("HUB>HUB"    . "POWER")
+    ("HUB>LOAD"   . "POWER")
+   )
+)
+;; Placement (decision 5). X is measured from the spine's left edge at X 0.
+(setq *PW:ROW-STEP* 36.0) ; Y pitch of one load row; the even column sits half a step lower
+(setq *PW:NEAR-X* 120.0)  ; Left edge of the odd-outlet load column
+(setq *PW:FAR-X* 240.0)   ; Left edge of the even-outlet load column
+(setq *PW:HUB-GAP* 48.0)  ; Gap between spine blocks, and below a PDU's load stack
 
-;; PowerConnect only
-(setq *PW:STUB-LEN* 6.0) ; Horizontal departure distance before 90-degree bend
-(setq *PW:LANE-STEP* 6.0) ; Spacing between vertical lanes, and between stepped lane heights when a run is taken
-(setq *PW:LANE-COUNT* 4) ; Stepped lane heights tried above and below each normal lane
-(setq *PW:CLEARANCE* 6.0) ; Gap (inches) kept between a rerouted line and any block it goes around
-(setq *PW:LANE-CLR* 3.0) ; Gap (inches) kept between a line and the top or bottom of a block it runs above or below
-(setq *PW:XDATA-APP* "PWRCONNECT") ; Xdata application name used to tag PWRCONNECT lines
+;; PowerConnect only (also read by the routing code in section 4)
+(setq *PW:STUB-LEN* 24.0)  ; Horizontal departure distance before 90-degree bend (room for a pill)
+(setq *PW:LANE-STEP* 6.0)  ; Spacing between stepped lane heights
+(setq *PW:LANE-COUNT* 4)   ; Stepped lane heights tried above and below each normal lane
+(setq *PW:CLEARANCE* 6.0)  ; Gap kept between a rerouted line and any block it goes around
+(setq *PW:LANE-CLR* 3.0)   ; Gap kept between a line and the top or bottom of a block
+(setq *PW:XDATA-APP* "PWRCONNECT") ; Xdata application name used to tag PWRCONNECT lines and pills
 
 ;; ----------------------------------------------------------------------------
 ;; 2. SHARED BY ALL POWER COMMANDS
@@ -99,8 +121,8 @@
 ;; ----------------------------------------------------------------------------
 ;; 3A. PORT EXTRACTION
 ;; Reads one block's P_ attributes as ports at their WCS positions.
-;; Returns that block's (NAME . WCS point) list. A POWER DIST returns every
-;; outlet in every visibility state; callers drop outlets above the state.
+;; Returns that block's (NAME . WCS point) list (P_IN_1 -> "IN 1").
+;; Power blocks have no visibility states, so every P_ tag is a live port.
 ;; ----------------------------------------------------------------------------
 (defun PW:BuildBlockCache (ename / obj att tag ad pt ports)
   (setq obj (vlax-ename->vla-object ename))
@@ -173,11 +195,11 @@
           (vl-remove-if-not '(lambda (g) (= (car g) 1000))
                             (cdr (assoc app (cdr (assoc -3 (entget ename (list app)))))))))
 
-;; Deletes every polyline tagged under app whose string list makes testFn
+;; Deletes every polyline or block tagged under app whose string list makes testFn
 ;; return non-nil. Locked-layer lines are skipped. Returns the number deleted.
 (defun PW:DeleteTagged (xdApp xdTest / xdSS xdI xdE xdN)
   (setq xdN 0)
-  (if (setq xdSS (ssget "_X" (list '(0 . "LWPOLYLINE") (list -3 (list xdApp)))))
+  (if (setq xdSS (ssget "_X" (list '(0 . "LWPOLYLINE,INSERT") (list -3 (list xdApp)))))
     (progn
       (setq xdI 0)
       (repeat (sslength xdSS)
