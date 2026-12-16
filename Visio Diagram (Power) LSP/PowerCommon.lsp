@@ -438,25 +438,27 @@
 ;; ----------------------------------------------------------------------------
 
 ;; ----------------------------------------------------------------------------
-;; 5A. LAYER AND STATE LOOKUP
-;; PW:Layer: *PW:LAYER*, or the current layer when it is not in the drawing.
-;; PW:StateFor: smallest POWER DIST state that holds n outlets, or nil past the largest.
+;; 5A. LOOKUPS
+;; Signal -> layer, BLOCK value -> block name, whole numbers.
 ;; ----------------------------------------------------------------------------
-(defun PW:Layer () (PW:LayerOrCurrent *PW:LAYER*))
+(defun PW:LayerForSignal (sig)
+  (PW:LayerOrCurrent (cdr (assoc (strcase (if sig sig "")) *PW:SIGNAL-LAYERS*))))
 
-(defun PW:StateFor (n / hit)
-  (foreach s (reverse *PW:STATES*)
-    (if (>= s n) (setq hit s)))
-  hit)
+;; Block effective name for a BLOCK column value, or nil when not listed.
+(defun PW:BlockFor (kind)
+  (cdr (assoc (strcase (if kind kind "")) *PW:BLOCKS*)))
+
+;; Whole number above 0 from text, or nil.
+(defun PW:PosInt (s / n)
+  (if (and s (setq n (distof s 2)) (> n 0) (equal n (fix n) 1e-9)) (fix n)))
 
 ;; ----------------------------------------------------------------------------
-;; 5B. POWER LIST READER
-;; PW:ReadPowerList picks an xlsx, reads its *PW:SHEET-NAME* sheet (columns A-F
-;; from row 2) through Excel and returns one list per row, in sheet order:
-;;   (rowNum name model type outlets fedFrom outlet)
-;; outlets and outlet are integers or nil, type is in capitals, the rest are trimmed
-;; strings ("" when empty). Stops at the first row with Name blank.
-;; Returns nil on cancel or error. Excel is always closed and released.
+;; 5B. WORKBOOK READER
+;; PW:ReadWorkbook picks an xlsx, lists its sheets, asks which diagram sheet to
+;; use and reads it through Excel (one COM call). Returns (sheetName row ...); a
+;; row is (rowNum ("HEADER" . "value") ...). Read cells with PW:Col.
+;; Headers are on *PW:HEADER-ROW*; data stops at the first blank row.
+;; Returns nil on cancel or error. Excel is always closed.
 ;; ----------------------------------------------------------------------------
 ;; One cell variant as a trimmed string. Whole numbers lose the ".0".
 (defun PW:CellStr (v)
@@ -467,34 +469,60 @@
     ((numberp v) (vl-princ-to-string v))
     (T "")))
 
-;; Text as a positive integer, or nil when it is blank or not a whole number.
-(defun PW:PosInt (s / n)
-  (if (and (setq n (distof s 2)) (> n 0) (equal n (fix n) 1e-9)) (fix n)))
-
-;; Row r, columns A-F, as a list of 6 strings (one COM call per row).
-(defun PW:ReadRow (ws r)
-  (mapcar 'PW:CellStr
-          (car (vlax-safearray->list
-                 (vlax-variant-value
-                   (vlax-get-property
-                     (vlax-get-property ws 'Range (strcat "A" (itoa r) ":F" (itoa r)))
-                     'Value2))))))
-
-;; Checks the headers, then reads data rows until the stop row.
-(defun PW:ReadRows (ws / r cells rows)
-  (if (not (equal (mapcar 'strcase (PW:ReadRow ws 1)) *PW:HEADERS*))
-    (princ "\nWarning: row 1 headers don't match Name, Model, Type, Outlets, Fed From, Outlet. Reading A-F anyway."))
-  (setq r 2)
-  (while (/= (nth 0 (setq cells (PW:ReadRow ws r))) "")
-    (setq rows (cons (list r (nth 0 cells) (nth 1 cells) (strcase (nth 2 cells))
-                           (PW:PosInt (nth 3 cells)) (nth 4 cells) (PW:PosInt (nth 5 cells)))
-                     rows)
-          r    (1+ r)))
-  (if (not rows) (princ "\nNo power rows found."))
+;; Rows below the header row, by header (in capitals). Rows above it are ignored, the first
+;; blank row ends the data, and missing headers in need are warned.
+(defun PW:SheetRows (ws name need / rng v r hdrs rows done)
+  (setq rng (vlax-get-property ws 'UsedRange)
+        v   (vlax-variant-value (vlax-get-property rng 'Value2))
+        r   (vlax-get rng 'Row))
+  ;; A single used cell is not an array: no data
+  (if (= (type v) 'SAFEARRAY)
+    (foreach cells (mapcar '(lambda (row) (mapcar 'PW:CellStr row)) (vlax-safearray->list v))
+      (cond
+        (done)
+        ((< r *PW:HEADER-ROW*))
+        ((= r *PW:HEADER-ROW*) (setq hdrs (mapcar 'strcase cells)))
+        ((not (vl-remove "" cells)) (setq done T))
+        (T (setq rows (cons (cons r (mapcar 'cons hdrs cells)) rows))))
+      (setq r (1+ r))))
+  (foreach h need
+    (if (not (member h hdrs))
+      (princ (strcat "\nWarning: sheet " name " has no " h " column."))))
+  (vlax-release-object rng)
   (reverse rows))
 
-(defun PW:ReadPowerList (/ path xl wb ws res)
-  (if (setq path (getfiled "Select power list" "" "xlsx" 0))
+;; Sheet names of wb in tab order.
+(defun PW:SheetNames (wb / names)
+  (vlax-for ws (vlax-get-property wb 'Worksheets)
+    (setq names (cons (vlax-get-property ws 'Name) names)))
+  (reverse names))
+
+;; Lists the sheets and returns the picked name; one sheet is used without asking. nil on cancel.
+(defun PW:PickSheet (names / i n)
+  (if (cdr names)
+    (progn
+      (setq i 0)
+      (foreach s names (princ (strcat "\n  " (itoa (setq i (1+ i))) ". " s)))
+      ;; Enter returns nil (cancel); initget 6 refuses zero and negatives
+      (while (progn
+               (initget 6)
+               (and (setq n (getint (strcat "\nDiagram sheet number (1-" (itoa i) "): ")))
+                    (> n i)))
+        (princ "\nNo sheet with that number."))
+      (if n (nth (1- n) names)))
+    (car names)))
+
+;; Picked sheet as (name row ...), or nil on cancel.
+(defun PW:ReadPicked (wb / name ws rows)
+  (if (setq name (PW:PickSheet (PW:SheetNames wb)))
+    (progn
+      (setq ws   (vlax-get-property (vlax-get-property wb 'Worksheets) 'Item name)
+            rows (PW:SheetRows ws name *PW:NEED-COLS*))
+      (vlax-release-object ws)
+      (cons name rows))))
+
+(defun PW:ReadWorkbook (/ path xl wb res)
+  (if (setq path (getfiled "Select power workbook" "" "xlsx" 0))
     (if (not (setq xl (vlax-create-object "Excel.Application")))
       (princ "\nCould not start Excel.")
       (progn
@@ -502,23 +530,17 @@
         (vlax-put-property xl 'DisplayAlerts :vlax-false)
         (setq wb (vl-catch-all-apply 'vlax-invoke-method
                    (list (vlax-get-property xl 'Workbooks) 'Open path 0 :vlax-true)))
-        (cond
-          ((vl-catch-all-error-p wb)
-           (setq wb nil)
-           (princ (strcat "\nCould not open " path)))
-          ((vl-catch-all-error-p
-             (setq ws (vl-catch-all-apply 'vlax-get-property
-                        (list (vlax-get-property wb 'Worksheets) 'Item *PW:SHEET-NAME*))))
-           (setq ws nil)
-           (princ (strcat "\nNo sheet named " *PW:SHEET-NAME* " in that file.")))
-          (T
-           (setq res (vl-catch-all-apply 'PW:ReadRows (list ws)))
-           (if (vl-catch-all-error-p res)
-             (progn
-               (princ (strcat "\nError reading the power list: " (vl-catch-all-error-message res)))
-               (setq res nil)))))
+        (if (vl-catch-all-error-p wb)
+          (progn
+            (setq wb nil)
+            (princ (strcat "\nCould not open " path)))
+          (progn
+            (setq res (vl-catch-all-apply 'PW:ReadPicked (list wb)))
+            (if (vl-catch-all-error-p res)
+              (progn
+                (princ (strcat "\nError reading the workbook: " (vl-catch-all-error-message res)))
+                (setq res nil)))))
         ;; Close without saving, quit and release in reverse order
-        (if ws (vlax-release-object ws))
         (if wb
           (progn
             (vl-catch-all-apply 'vlax-invoke-method (list wb 'Close :vlax-false))
@@ -527,6 +549,9 @@
         (vlax-release-object xl)
         (gc))))
   res)
+
+;; Trimmed text under header hdr (ALL CAPS) in row, "" when blank or missing.
+(defun PW:Col (row hdr) (cond ((cdr (assoc hdr (cdr row)))) ("")))
 
 ;; Last line: set only when the whole file has loaded
 (setq *PW:COMMON-LOADED* T)
