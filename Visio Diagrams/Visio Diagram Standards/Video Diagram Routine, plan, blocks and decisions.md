@@ -35,7 +35,7 @@ VID - BALUN	Generic	P_CAT6_IN_1	P_HDMI_OUT_1
 VID - DISPLAY	Generic	P_HDMI_IN_1	None
 VID - MATRIX (AV PRO AC-AXION-8)	Unique	P_HDMI_IN_1-8	P_HDBT_OUT_1-8, P_HDMI_OUT_9 (label HDMI #4)
 VID - AVR (MARANTZ CINEMA 40)	Unique	P_HDMI_IN_1-7, P_ANALOG_IN_8	P_HDMI_OUT_1 (monitor), P_SPEAKER_OUT_2-12, P_ANALOG_OUT_13-14 (line out subs). 12V trigger is plain text
-VID - PILL	Pill	LABEL attribute; insertion point on the line	
+VID - TAG	Pill	LABEL attribute; insertion point on the line	
 Every block has DEVICE_TAG (hidden), DEVICE_NAME (bottom line) and a hidden SRC_n per input. DEVICE_MODEL (top line) is on generic blocks only; unique blocks show the model as plain text (ruling, Dec 18).
 Ports, signals, layers and pills
 Decided Dec 18: the signal comes from the port tag (P_<SIGNAL>_IN_n / P_<SIGNAL>_OUT_n), and every tag is numbered, single-port blocks too (P_HDMI_OUT_1). The code today still uses P_IN_n / P_OUT_n and the link-type table below, which goes away with that change.
@@ -53,7 +53,7 @@ IR	IR - Speaker
 RS232	RS 232 Straight
 RS232 NULL	RS 232 Null
 A missing layer falls back to the current layer, and layers are never created.
-Pills: every run gets a VID - PILL at both ends, 12 units along the line. Each pill names the far end: a far hub = its port label, a far source = its name, a far device in another room = that room, otherwise the far block's DEVICE_NAME. No arrows. Reruns delete and redraw the old lines and pills.
+Pills: every run gets a VID - TAG at both ends, 12 units along the line. Each pill names the far end: a far hub = its port label, a far source = its name, a far device in another room = that room, otherwise the far block's DEVICE_NAME. No arrows. Reruns delete and redraw the old lines and pills.
 Placement: the EQUIPMENT CLOSET frame is at 0,0 with sources in one column (sheet order), the main hub to the right, and fed hubs under their feeder. Room frames stack in one column on the right, in the order each ZONE DESCRIPTION first appears; inside, balun then display. Frames are drawn by the code as a closed polyline plus a title (the VID ROOM block is not used).
 Files and fixed lists
 File	Holds
@@ -93,6 +93,10 @@ Dec 18	Marantz ports	Outputs 2-12 are P_SPEAKER_OUT_n, line out subs 13-14 are P
 Dec 18	Speaker layer	Video draws no speaker runs, so SPEAKER has no layer in the video list
 Dec 18	Marantz feeds	Nothing feeds from VID - AVR (MARANTZ CINEMA 40) on the video diagram; it only takes inputs. Its outputs are drawn on the block but never used. No code check for it
 Dec 18	Rules list	Rules live in this file only; Video-Blocks.xlsx is the block list. Video-Blocks-and-Rules.xlsx is retired. Primer Step 5 changed to match
+Dec 18	Pill name	Light renamed the pill block VID - TAG (replaces VID - PILL)
+Dec 18	Routing	VidCommon Change 1 leaves out the block-aware routing (old section 4). Video routing will be kept to a minimum and its rules set with Light first. Note added to Primer Step 6
+Dec 18	Block box	GetBoundingBox replaces VD:VisibleBox's explode, since there are few or no dynamic blocks. Added to the standard
+Dec 18	Ports	VidCommon reads ports with VD:ParseTag (tag gives (side num signal)) and VD:BuildBlockCache returns (side num signal pt tag) per port
 Open items
 [ ] Code: Grid finds hub blocks (named VID - <WORD> (<DEVICE MODEL>), e.g. VID - MATRIX (AV PRO AC-AXION-8)) by the VID -  start and by the (MODEL) ending, with a plain string compare
 [ ] Code: read P_<SIGNAL>_IN_n / P_<SIGNAL>_OUT_n, take the signal from the tag, and drop *VD:LINK-SIGNALS* (VD:BuildBlockCache, VG:LinkProblem, VC:PairPorts, VC:PillText)

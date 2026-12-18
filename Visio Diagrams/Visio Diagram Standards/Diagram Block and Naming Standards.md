@@ -12,12 +12,12 @@ All diagram folders sit under Visio Diagrams in the repo:
 • Excel files (extracts, sample sheets, <Sys>-Blocks.xlsx block lists) stay out of the repo. They live in Light's local LISP Visio Diagrams folder, one subfolder per diagram, which is a separate folder from the repo's Visio Diagrams. Open them only when Light names one.
 
 Block kinds
-There are three kinds of block: generic blocks reused for many devices, unique blocks made for one equipment model, and the pill at the end of a run. No block uses visibility states. A variation gets its own block instead.
+There are three kinds of block: generic blocks reused for many devices, unique blocks made for one equipment model, and the pill at the end of a run. No block uses visibility states. A variation gets its own block instead. There are few or no dynamic blocks, so the code measures a block with GetBoundingBox and never explodes it (decided Dec 18).
 
 Kind	Used for	One block per	Examples
 Generic	Devices that all look alike on the diagram: sources, baluns, displays, speakers	Variation	VID - SOURCE, VID - BALUN, VID - DISPLAY, AV - SPEAKERS (LR)
 Unique	Hubs and amplifiers whose ports differ by model	Equipment model	VID - MATRIX (AV PRO AC-AXION-8), AV - AMP (B&W CDA-2HD)
-Pill	The label at the end of a run	Routine	VID - PILL for video; audio has its own
+Pill	The label at the end of a run	Routine	VID - TAG for video; audio has its own
 
 • Sources stay generic even when the source has a model. Cable boxes and Apple TVs use the routine's SOURCE block (VID - SOURCE, AV - SOURCE). Each routine has its own blocks; no block is shared between routines (decided Dec 18).
 • A source with ports unlike every other source gets its own block. The audio Pro Host (headphone outlet, analog) is the first case.
@@ -97,14 +97,14 @@ Model exceptions	Sheet model to block, where the name pattern can’t cover it	O
 A missing layer falls back to the current layer, and layers are never created.
 
 What changes for Video
-The video blocks are drawn (VID - SOURCE, VID - BALUN, VID - DISPLAY, VID - MATRIX (AV PRO AC-AXION-8), VID - AVR (MARANTZ CINEMA 40), VID - PILL), and the new video code (VidCommon, VidGrid, VidConnect) will be written to this standard. The earlier Redux code differs in these places:
+The video blocks are drawn (VID - SOURCE, VID - BALUN, VID - DISPLAY, VID - MATRIX (AV PRO AC-AXION-8), VID - AVR (MARANTZ CINEMA 40), VID - TAG), and the new video code (VidCommon, VidGrid, VidConnect) will be written to this standard. The earlier Redux code differs in these places:
 
 Area	Video Redux code	To match
 Block names	No prefix; hub block name = DEVICE MODEL exactly (AV PRO AC-AXION-8)	VID - prefix on every block; hubs found by the VID -  start and (MODEL) ending with plain string compares
 Port tags	P_IN_n / P_OUT_n, signal from a fixed link-signal table	Numbered P_<SIGNAL>_IN_n / P_<SIGNAL>_OUT_n on every block, signal from the output's tag, no link-signal table
 DEVICE_MODEL	On every block, hubs included	Generic blocks only; unique blocks show the model as plain text
 Signal word	AUDIO	ANALOG, to match the Analog Audio layer
-Pill	VID TAG	VID - PILL
+Pill	VID TAG	VID - TAG
 
 Video keeps one feed per input in SRC_n: no video block takes several feeds into one input (decided Dec 18).
 DEVICE_TAG, DEVICE_NAME, SRC_n and the one-Common-per-routine layout already match.

@@ -86,3 +86,4 @@ File	Holds
 4.  Change numbering: the last Change # in that file's commits + 1; a file with none starts at Change 1.
 5.  Light tests in AutoCAD and commits. Claude never commits or pushes.
 6.  After all steps, Claude reviews only the changed lines and reports what it finds.
+7.  Line routing: ask Light what the routing rules are for this diagram before writing any routing code, instead of assuming. Claude may use the existing routing code as a base, but must not reuse it automatically in the <Type> Diagram .lsp files (decided Dec 18).
