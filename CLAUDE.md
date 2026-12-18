@@ -8,10 +8,12 @@
 
 ## Repository
 1. Local folder: `C:\Users\tnewton\Desktop Local\CAD Code\CAD-Code`. Read files here, not from GitHub.
-2. Folders: `AV Diagram LSP`, `CDL Routines`, `LSP Routines`, `Takeoff LSP`.
-3. Only open the .lsp/.dcl files I name. Before doing anything, ask me what the routine does if it is not clear.
-4. I commit and push every change myself. Never commit or push.
-5. Commit messages look like `Change 8, Step 4` or `Change 7, Steps 1-3`.
+2. Folders: `CDL Routines`, `Keypad Engraving LSP`, `LSP Routines`, `Takeoff LSP`, `Visio Diagrams`.
+3. `Visio Diagrams` holds `Visio Diagram Standards` (naming standard, build primer, one plan file per routine), `Visio Diagram (<Type>) LSP` (new code and the example PDF) and `Visio Diagram OLD Code` (earlier versions, reference only).
+4. Excel files are kept outside the repo in `C:\Users\tnewton\Desktop Local\LISP Visio Diagrams\`, one subfolder per diagram. That folder is not the repo's `Visio Diagrams` folder. Open the Excel files only when I name one.
+5. Only open the .lsp/.dcl files I name. Before doing anything, ask me what the routine does if it is not clear.
+6. I commit and push every change myself. Never commit or push.
+7. Commit messages look like `Change 8, Step 4` or `Change 7, Steps 1-3`.
 
 ## Rules
 1. Do not write any code until I ask for it.
@@ -57,7 +59,7 @@
 ## Coding conventions
 1. Declare every setq variable as local unless it must be global.
 2. Keep comments and headers short; use as few lines as possible.
-3. Section comments number the code's parts. Each core part gets a number (1., 2., 3.); the parts that belong to it get letters (3A., 3B., 3C.). Header style, as in `AV Diagram LSP\AVCommon.lsp` lines 94-178:
+3. Section comments number the code's parts. Each core part gets a number (1., 2., 3.); the parts that belong to it get letters (3A., 3B., 3C.). Header style, as in `Visio Diagrams\Visio Diagram OLD Code\Visio Diagram (AV) LSP OLD\AVCommon.lsp` lines 94-178:
    ```
    ;; ----------------------------------------------------------------------------
    ;; 3A. BLOCK OUTLINES
