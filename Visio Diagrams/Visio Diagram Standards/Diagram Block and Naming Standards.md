@@ -87,12 +87,14 @@ Model exceptions	Sheet model to block, where the name pattern can’t cover it	O
 A missing layer falls back to the current layer, and layers are never created.
 
 What changes for Video
-NEEDS WORK: this section is out of date and waits until the video blocks are settled. Video also still has to change its port tags (P_IN_n / P_OUT_n and the link-signal table become numbered P_<SIGNAL>_IN_n / P_<SIGNAL>_OUT_n, with the signal from the output's tag), drop DEVICE_MODEL from unique blocks, and rename AUDIO to ANALOG. See the Open items in the Video plan file.
-Video already matches this standard except in two places.
+The video blocks are named (MATRIX (AV PRO AC-AXION-8), AVR (MARANTZ CINEMA 40)), and the new video code (VidCommon, VidGrid, VidConnect) will be written to this standard. The earlier Redux code differs in these places:
 
-Area	Video today	To match
-Hub block names	Block name = DEVICE MODEL exactly (AV PRO AC-AXION-8)	Rename to <WORD> (<DEVICE MODEL>), and change Grid to find blocks by the (MODEL) ending
-SRC_n	One feed per input	Optional. Accept ;-separated feeds only if video ever needs two feeds into one input
+Area	Video Redux code	To match
+Hub block names	Block name = DEVICE MODEL exactly (AV PRO AC-AXION-8)	<WORD> (<DEVICE MODEL>), found by the (MODEL) ending with a plain string compare
+Port tags	P_IN_n / P_OUT_n, signal from a fixed link-signal table	Numbered P_<SIGNAL>_IN_n / P_<SIGNAL>_OUT_n on every block, signal from the output's tag, no link-signal table
+DEVICE_MODEL	On every block, hubs included	Generic blocks only; unique blocks show the model as plain text
+Signal word	AUDIO	ANALOG, to match the Analog Audio layer
 
-SOURCE, BALUN, DISPLAY, VID TAG, the core attributes, the port tags and the one-Common-per-routine layout all stay as they are.
+Video keeps one feed per input in SRC_n: no video block takes several feeds into one input (decided Dec 18).
+SOURCE, BALUN, DISPLAY, VID TAG, DEVICE_TAG, DEVICE_NAME, SRC_n and the one-Common-per-routine layout already match.
 Generic blocks never take a value in parentheses (decided Dec 18).
