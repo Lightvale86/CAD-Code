@@ -30,7 +30,7 @@ Block list
 One block per variation, with no visibility states and no STATE column. Light is drawing the blocks.
 Block	Kind	Inputs	Outputs
 SOURCE	Generic	None	One HDMI OUT
-BALUN	Generic	One HDBT IN (P_HDBT_IN_1, CAT 6 A/V)	One HDMI OUT
+BALUN	Generic	One CAT6 IN (P_CAT6_IN_1)	One HDMI OUT
 DISPLAY	Generic	One HDMI IN #1	None
 Hub, block name = DEVICE MODEL today (AV PRO AC-AXION-8)	Unique	As the unit has them	As the unit has them
 VID TAG	Pill	LABEL attribute; insertion point on the line	
@@ -45,6 +45,7 @@ HUB > HUB	HDMI
 Signal	Layer
 HDMI	HDMI
 HDBT	Network
+CAT6	Network
 ANALOG	Analog Audio
 IR	IR - Speaker
 RS232	RS 232 Straight
@@ -76,6 +77,7 @@ Dec 18	Slash	Any / in a model becomes -, by hand in both the sheet and the block
 Dec 18	DEVICE_MODEL	Unique blocks drop it; the model is plain text on the block. DEVICE_TAG stays on every block
 Dec 18	Signal word	ANALOG, not AUDIO, to match the Analog Audio layer
 Dec 18	Signal	Signal from the port tag, as in the standard. Every tag numbered, single-port blocks too (P_HDMI_OUT_1)
+Dec 18	Signal end	The output's tag sets the signal; the input's word only names the jack. BALUN input is P_CAT6_IN_1 (hub HDBT_OUT into it = HDBT run)
 Dec 18	Pills	Where pills go is unique to each diagram, so video keeps a pill at both ends
 Open items
 [ ] Hub blocks: rename to <WORD> (<DEVICE MODEL>) and have Grid find them by the (MODEL) ending, with a plain string compare
