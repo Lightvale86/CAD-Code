@@ -1,6 +1,6 @@
 Video diagram routine: plan, blocks and decisions
 Dec 18, 2026 · @Light
-The video routine is the model for every diagram routine. The Redux files (VidCommonRedux, VidGridRedux, VidConnectRedux) are the latest code and this file replaces the Dec 15 Video-Diagram-Plan.md. Since Dec 18 all earlier code and the old plan are in Visio Diagram OLD Code\Visio Diagram (Video) LSP OLD, and Visio Diagram (Video) LSP holds only the example PDF; new code goes there. The cross-routine rules are in Diagram Block and Naming Standards. This file is edited from the video project only; the audio project keeps its own file.
+The video routine is the model for every diagram routine. The Redux files (VidCommonRedux, VidGridRedux, VidConnectRedux) are the latest code and this file replaces the Dec 15 Video-Diagram-Plan.md. Since Dec 18 all earlier code and the old plan are in Visio Diagrams\Visio Diagram OLD Code\Visio Diagram (Video) LSP OLD, and Visio Diagrams\Visio Diagram (Video) LSP holds only the example PDF; new code goes there. The cross-routine rules are in Diagram Block and Naming Standards. This file is edited from the video project only; the audio project keeps its own file.
 Plan
 The job is Steiner (1100 Uptown, video sheet). Light draws the blocks, tests in AutoCAD and commits.
 Step	What	Output	State
@@ -10,6 +10,7 @@ Step	What	Output	State
 4	Blocks and attributes	Video Block Creation thread	In progress (Light drawing blocks)
 5	Rules list	Video-Blocks-and-Rules.xlsx	Done, needs the standard's changes
 6	Code: VidCommonRedux, VidGridRedux, VidConnectRedux	Redux written (now in Visio Diagram OLD Code\Visio Diagram (Video) LSP OLD). New code goes in Visio Diagram (Video) LSP	Redux not tested in AutoCAD
+The Excel files in the Output column are not in the repo. They are in Light's local LISP Visio Diagrams folder, Video subfolder.
 The original VidCommon, VidGrid and VidConnect sit beside the Redux files in the OLD folder. The Redux files use the same command names (VIDGRID, VIDCONNECT), so only one set is loaded at a time.
 Video sheet
 Row 1 holds the titles (IP TABLE, VIDEO TABLE), row 2 the headers, and data starts on row 3. The first blank row ends the data. Columns are found by header text, so their order is free, and Category, VLAN and IP are ignored. Required columns: TYPE, DEVICE NAME, VIDEO UPLINK, VIDEO PORT.

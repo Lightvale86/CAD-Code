@@ -5,9 +5,11 @@ Purpose
 Every diagram routine (video, audio, power, control, network) uses the same block kinds, block names, attribute tags and port tags, so one set of habits covers all of them. This standard comes out of the audio routine build and follows the video Redux routine, which stays the model. Where audio added something, it is marked as new, and the last section lists what video would change to match.
 
 Repository layout
-• Visio Diagram Standards: this file plus one plan file per routine (Video, Audio, ...). Every project reads these.
+All diagram folders sit under Visio Diagrams in the repo:
+• Visio Diagram Standards: this file, Diagram Routine Build Primer (the step-by-step for building a routine) and one plan file per routine (Video, Audio, ...). Every project reads these.
 • Visio Diagram (<Type>) LSP (AV, Control, Network, Power, Video): where each routine's new code goes. Empty since Dec 18 except the example PDF for that diagram.
 • Visio Diagram OLD Code: every earlier version of the diagram routines (originals, Redux files and old plan files), one folder per routine named Visio Diagram (<Type>) LSP OLD. Read only, for reference when a project needs the earlier iterations.
+• Excel files (extracts, sample sheets, Blocks-and-Rules workbooks) stay out of the repo. They live in Light's local LISP Visio Diagrams folder, one subfolder per diagram, which is a separate folder from the repo's Visio Diagrams. Open them only when Light names one.
 
 Block kinds
 There are three kinds of block: generic blocks reused for many devices, unique blocks made for one equipment model, and the pill at the end of a run. No block uses visibility states. A variation gets its own block instead.
@@ -85,6 +87,7 @@ Model exceptions	Sheet model to block, where the name pattern can’t cover it	O
 A missing layer falls back to the current layer, and layers are never created.
 
 What changes for Video
+NEEDS WORK: this section is out of date and waits until the video blocks are settled. Video also still has to change its port tags (P_IN_n / P_OUT_n and the link-signal table become numbered P_<SIGNAL>_IN_n / P_<SIGNAL>_OUT_n, with the signal from the output's tag), drop DEVICE_MODEL from unique blocks, and rename AUDIO to ANALOG. See the Open items in the Video plan file.
 Video already matches this standard except in two places.
 
 Area	Video today	To match
