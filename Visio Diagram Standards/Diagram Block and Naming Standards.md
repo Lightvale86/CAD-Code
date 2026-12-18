@@ -1,7 +1,9 @@
 Diagram block and naming standard
 Dec 18, 2026 · @Light
+
 Purpose
 Every diagram routine (video, audio, power, control, network) uses the same block kinds, block names, attribute tags and port tags, so one set of habits covers all of them. This standard comes out of the audio routine build and follows the video Redux routine, which stays the model. Where audio added something, it is marked as new, and the last section lists what video would change to match.
+
 Repository layout
 • Visio Diagram Standards: this file plus one plan file per routine (Video, Audio, ...). Every project reads these.
 • Visio Diagram (<Type>) LSP (AV, Control, Network, Power, Video): where each routine's new code goes. Empty since Dec 18 except the example PDF for that diagram.
@@ -9,10 +11,12 @@ Repository layout
 
 Block kinds
 There are three kinds of block: generic blocks reused for many devices, unique blocks made for one equipment model, and the pill at the end of a run. No block uses visibility states. A variation gets its own block instead.
+
 Kind	Used for	One block per	Examples
 Generic	Devices that all look alike on the diagram: sources, baluns, displays, speakers	Variation	SOURCE, BALUN, DISPLAY, SPEAKERS (LR)
 Unique	Hubs and amplifiers whose ports differ by model	Equipment model	MATRIX (AV PRO AC-AXION-8), AMP (B&W CDA-2HD)
 Pill	The label at the end of a run	Routine	VID TAG for video; audio has its own
+
 • Sources stay generic even when the source has a model. Cable boxes and Apple TVs use SOURCE in both video and audio.
 • A source with ports unlike every other source gets its own block. The audio Pro Host (headphone outlet, analog) is the first case.
 • Where pills go is set by each routine, because it is unique to each diagram.
@@ -20,10 +24,12 @@ Pill	The label at the end of a run	Routine	VID TAG for video; audio has its own
 
 Block naming
 Block names follow the pattern <WORD> (<VALUE>), all in capitals. The word says what the block is, and the value in parentheses is what the code matches.
+
 Block	Pattern	Word	Value in parentheses	Example
 Unique (hub, amp)	<EQUIPMENT WORD> (<DEVICE MODEL>)	Chosen per equipment type	DEVICE MODEL from the sheet, exactly	MATRIX (AV PRO AC-AXION-8)
 Speaker	SPEAKERS (<LAYOUT>)	SPEAKERS	LAYOUT from the sheet	SPEAKERS (LCR)
 Generic, no variations	Plain word	SOURCE, BALUN, DISPLAY	None	SOURCE
+
 How the code finds a block:
 1.  Unique blocks: it searches the drawing for the block whose name ends in ( + DEVICE MODEL + ), using a plain string compare (not wcmatch, where # . * ? are wildcards). The word in front is free, so no lookup list is needed.
 2.  Speakers: it builds the name from LAYOUT.
@@ -39,6 +45,7 @@ Rules for names:
 
 Attributes and port tags
 Every block carries the same core attributes. The code fills only the attributes a block actually has.
+
 Attribute	Visible	Filled from	Notes
 DEVICE_TAG	No	The device’s unique name	Required on every block, unique blocks included. No default; Grid fills it. Connect pairs on it and skips any block without it
 DEVICE_MODEL	Yes	DEVICE MODEL	Top line, generic blocks only. Unique blocks have no DEVICE_MODEL; the model is plain text on the block
@@ -55,6 +62,7 @@ Port rules:
 3.  Every port tag is numbered, single-port blocks too (P_HDMI_OUT_1, never P_HDMI_OUT). The signal always comes from the output’s tag, never from a table of link types (decided Dec 18).
 4.  Tags use letters, numbers and underscores only. Label values may hold # but not %%.
 5.  Port labels come from the block’s attribute defaults. The sheet gives port numbers only.
+
 SRC_n and multiple feeds
 SRC_n records what feeds input n, so Connect can draw every line from the drawing alone, without Excel. Grid writes one hidden SRC_n per input as FROM|PORT|SIGNAL:
 SRC_1 = CABLE BOX #1|1|HDMI
@@ -73,12 +81,15 @@ Signal to layer	Template layer per signal word	OPTICAL = HDMI, SPEAKER = IR - Sp
 Feed groups	Outputs allowed to share one input	Marantz 2+3, 4+5, 6+7, 8+9, 10+11+12, 13+14
 Speaker groups	Surround group name to outputs	HEIGHT 1 = 2+3, FRONTS SPEAKERS = 10+11+12
 Model exceptions	Sheet model to block, where the name pattern can’t cover it	Only if still needed once blocks are named <WORD> (<MODEL>)
+
 A missing layer falls back to the current layer, and layers are never created.
 
 What changes for Video
 Video already matches this standard except in two places.
+
 Area	Video today	To match
 Hub block names	Block name = DEVICE MODEL exactly (AV PRO AC-AXION-8)	Rename to <WORD> (<DEVICE MODEL>), and change Grid to find blocks by the (MODEL) ending
 SRC_n	One feed per input	Optional. Accept ;-separated feeds only if video ever needs two feeds into one input
+
 SOURCE, BALUN, DISPLAY, VID TAG, the core attributes, the port tags and the one-Common-per-routine layout all stay as they are.
 Generic blocks never take a value in parentheses (decided Dec 18).
