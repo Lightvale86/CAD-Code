@@ -1,6 +1,6 @@
 Audio diagram routine: plan, blocks and decisions
 Dec 18, 2026 · @Light
-The audio routine follows the six-step diagram primer, with the video Redux routine as the model. Steps 1 to 3 and 3A are approved, and step 4 (blocks) is next. The cross-routine rules are in Diagram block and naming standard.
+The audio routine follows the six-step diagram primer, with the video Redux routine as the model. Steps 1 to 3 and 3A are approved, and step 4 (blocks) is next. The cross-routine rules are in Diagram block and naming standard. This file is edited from the audio project only; the video project keeps its own file.
 Plan
 Each step is confirmed with Light before it starts, and no code is written until step 6 is approved. The job is Steiner (1100 Uptown, audio sheet).
 Step	What	Output	State
@@ -11,7 +11,7 @@ Step	What	Output	State
 4	Blocks and attributes	Audio-Blocks-Step4-Request.xlsx (Light fills block names)	Waiting on Light
 5	Rules list, tab-separated plus .xlsx	Audio-Blocks-and-Rules.xlsx	Not started
 6	Code: AVCommonRedux, AVGridRedux, AVSpeakerRedux, AVConnectRedux	Repo, Visio Diagram (AV) LSP	Not started
-All files are in the project’s audio folder. Light tests in AutoCAD and commits. A master “Audio Diagram.lsp” that runs every AV routine comes last.
+The Excel workbooks live outside the repo folder, and Light gives access to them as needed. Light tests in AutoCAD and commits. A master “Audio Diagram.lsp” that runs every AV routine comes last.
 Audio tab (equipment and sources)
 Row 1 holds the titles (IP TABLE, AUDIO TABLE), row 2 the headers, and data starts on row 3. The first blank row ends the data. Columns are found by header text, so their order is free, and Category, VLAN and IP are ignored.
 Column	Meaning
@@ -35,9 +35,10 @@ ROOM #	Typed by hand. Rows sharing a ROOM # share one frame
 LAYOUT	LR, LR2, DT, LCR or SUB. Picks the block SPEAKERS (LAYOUT)
 SPEAKER MODEL	Model line on the speaker block
 OUTPUTS	Amp output number
+NOTES	For reading only. Ignored by the code, like Category
 • Non-surround speakers: one row per amp output. A second output for the same speaker is the next row with only OUTPUTS filled, and it inherits everything from the row above. For example, the Living Room takes PRO AUDIO 1 outputs 2 and 3, and both lines land on the speaker’s single input, as on the drawing.
 • Surround speakers: one row per GROUP with OUTPUTS blank. The code looks the group up in a fixed list (next sections). The subs are one row each, on CDA outputs 1 and 2.
-• Steiner: 18 rows covering rooms 1 to 11 on the three SIPAs, and the Media Room (#12) with five Marantz groups and two subs.
+• Steiner: 19 rows covering rooms 1 to 11 on the three SIPAs, and the Media Room (#12) with five Marantz groups and two subs.
 Block list (draft, step 4)
 All old AV blocks are retired, and every block is rebuilt in the video format with no visibility states. Port numbers are approved. Final block names come from Light in step 4. Names shown as WORD (MODEL) use a placeholder word.
 Block	Kind	Inputs	Outputs
@@ -76,7 +77,7 @@ AVGridRedux.lsp	Reads the Audio tab, checks rows, places closet blocks, fills at
 AVSpeakerRedux.lsp	Reads the Speakers tab, places speaker blocks in room frames, writes their SRC_1
 AVConnectRedux.lsp	Reads SRC_n, routes lines on the signal layer, adds pills; reruns replace old lines
 Audio Diagram.lsp	Later: one command that runs them all in order
-There is one Common for the whole routine, with no AVSpeakerCommon. The Redux files load each other by their Redux names, and the originals stay untouched.
+There is one Common for the whole routine, with no AVSpeakerCommon. The Redux files load each other by their Redux names. Since Dec 18 the original AVCommon, AVGrid, AVConnect and AVSpeaker files are in Visio Diagram OLD Code\Visio Diagram (AV) LSP OLD, kept read only for reference. Visio Diagram (AV) LSP holds only the example PDF (1100 Uptown Audio.pdf), and the new Redux code goes there.
 Decision log
 All decisions are from 18 Dec 2026, by Light.
 Topic	Decision
@@ -100,3 +101,9 @@ Open items
 [ ] Rename the Pro Host and SIPA blocks to the WORD (MODEL) pattern, or keep the model exceptions
 [ ] Speaker room box: part of each speaker block, or drawn by the code like the video frames
 [ ] Audio pill block name
+[ ] Speaker DEVICE_TAG and DEVICE_NAME: DEVICE_TAG must be unique. Proposed: ROOM # + ROOM NAME + GROUP (12 MEDIA ROOM HEIGHT 1), with DEVICE_NAME = ROOM NAME or GROUP
+[ ] Living Room double feed: the standard allows several feeds into one input only where a fixed list in Common permits it. Proposed: an extra output row on the Speakers tab counts as permission, and the feed-group list stays Marantz 13+14 only
+[ ] Diagram Block and Naming Standards.md still lists Marantz 2+3 to 10+11+12 as feed groups. Since step 3A those are speaker groups and only 13+14 is a feed group. Fix the example there?
+[ ] Pill text: what a pill on a SOURCE run reads. Video names the far end. Same for audio?
+[ ] Speaker room frames: stack in ROOM # order, top to bottom?
+[ ] Marantz block shared with video: the video plan has AVR (MARANTZ CINEMA 40) with P_AUDIO_OUT tags. Use one Marantz block for both, built with the audio port tags?

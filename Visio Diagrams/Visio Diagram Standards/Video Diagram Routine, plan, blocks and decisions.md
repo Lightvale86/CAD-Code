@@ -88,3 +88,6 @@ Open items
 [ ] Video-Blocks-and-Rules.xlsx still lists hub DEVICE_MODEL and block name = DEVICE MODEL
 [ ] Grid code lets a second row for the same source use its next output; rules say a source has one output
 [ ] Optional: accept ;-separated feeds in SRC_n if video ever needs two feeds into one input
+[ ] Code: delete VD:SortItems from VidCommonRedux (unused; Light OK'd removing it)
+[ ] Later: optional setting to wrap room frames into more columns (Dec 15)
+[ ] Later: lane ordering left out on purpose; Light plans to rebuild NetGrid/NetConnect using the video code as the base
