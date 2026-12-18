@@ -16,7 +16,7 @@ Audio tab (equipment and sources)
 Row 1 holds the titles (IP TABLE, AUDIO TABLE), row 2 the headers, and data starts on row 3. The first blank row ends the data. Columns are found by header text, so their order is free, and Category, VLAN and IP are ignored.
 Column	Meaning
 TYPE	SOURCE, HUB or SURROUND. SURROUND is a hub whose output lines get blank pills
-DEVICE MODEL	Top line, and the (MODEL) part of a hub block name. OFE = owner furnished (reads OFE EQUIPMENT)
+DEVICE MODEL	Top line on generic blocks. On hubs it picks the block by its (MODEL) ending, and the block shows the model as plain text. OFE = owner furnished (reads OFE EQUIPMENT)
 DEVICE NAME	Bottom line, and the unique key other rows uplink to (PRO AUDIO 1)
 ZONE DESCRIPTION	Site info for closet gear
 AUDIO UPLINK	DEVICE NAME at the other end. For a SOURCE, the hub it feeds. Otherwise, the device feeding it. Blank on a hub = top-level hub
@@ -42,14 +42,14 @@ Block list (draft, step 4)
 All old AV blocks are retired, and every block is rebuilt in the video format with no visibility states. Port numbers are approved. Final block names come from Light in step 4. Names shown as WORD (MODEL) use a placeholder word.
 Block	Kind	Inputs	Outputs
 SOURCE	Generic	None	P_HDMI_OUT_1 HDMI OUT
-Pro Host (sheet model SAVANT SVR-5400S)	Unique, model line is fixed text SAVANT PRO HOST	None	P_ANALOG_OUT_1 HEADPHONE OUTLET
+Pro Host (sheet model SAVANT SVR-5400S)	Unique, model is plain text SAVANT PRO HOST	None	P_ANALOG_OUT_1 HEADPHONE OUTLET
 MATRIX (AV PRO AC-AXION-8)	Unique	P_HDMI_IN_1-8 HDMI #1-#8	P_OPTICAL_OUT_1-8 TOSLINK #1-#8
 SIPA (SAVANT PAV-SIPA-125SM-10)	Unique	P_ANALOG_IN_1-2 Analog Stereo In 1-2; P_OPTICAL_IN_3-4 Digital (Optical) In 1-2	P_SPEAKER_OUT_1-4 Speaker Level Out 1-4; P_ANALOG_OUT_5 Analog Stereo Out 1; P_OPTICAL_OUT_6 Digital (Optical) Out 1
 MARANTZ CINEMA 40	Unique, SURROUND	P_HDMI_IN_1-7 HDMI Input #1-#7; P_ANALOG_IN_8 Analog A/V CD	P_HDMI_OUT_1 HDMI Monitor Out; P_SPEAKER_OUT_2-12 H1 R, H1 L, H2 R, H2 L, SBR, SBL, SR, SL, R, L, C; P_ANALOG_OUT_13-14 Line Out Sub, Sub 2
 B&W CDA-2HD	Unique, SURROUND	P_ANALOG_IN_1 Analog Audio In (takes both sub outs)	P_SPEAKER_OUT_1-2 SPKR Out L, R; P_ANALOG_OUT_3 Analog Audio Out
 SPEAKERS (LR / LR2 / DT / LCR / SUB)	Generic, one block per layout	P_SPEAKER_IN_1 (one input for the whole block)	None
 Pill	Generic	LABEL attribute; insertion point on the line	
-Every block also has DEVICE_TAG (hidden), DEVICE_MODEL (top line, unless it’s fixed text), DEVICE_NAME (bottom line) and a hidden SRC_n per input. Speakers add ROOM_NUM.
+Every block has DEVICE_TAG (hidden, required, filled by Grid), DEVICE_NAME (bottom line) and a hidden SRC_n per input. DEVICE_MODEL (top line) is on the generic blocks only (SOURCE, SPEAKERS). Unique blocks have no DEVICE_MODEL, and the model is plain text on the block. Speakers add ROOM_NUM.
 Signals, layers and pills
 The audio routine uses only three layers. The signal word in each port tag picks the layer, so the sheet has no SIGNAL column.
 Signal word	Layer
@@ -84,8 +84,8 @@ Scope	Marantz, CDA-2HD, three SIPAs, AXION-8, Pro Host, Apple TVs, cable boxes (
 Old blocks	All AV blocks are out of date and rebuilt in the video format
 Variations	One independent block per variation, with no visibility states
 Sources	Cable boxes and Apple TVs use the generic SOURCE block. The Pro Host gets its own block
-Pro Host	Sheet model SAVANT SVR-5400S, model line is fixed text SAVANT PRO HOST, name MAC MINI
-SIPA	Sheet model matches Steiner (SAVANT PAV-SIPA-125SM-10), and the block model text is fixed
+Pro Host	Sheet model SAVANT SVR-5400S, model is plain text SAVANT PRO HOST on the block, name MAC MINI
+SIPA	Sheet model matches Steiner (SAVANT PAV-SIPA-125SM-10), and the model is plain text on the block
 Sheet layout	One row per run, with AUDIO OUTPUT and AUDIO INPUT port numbers. No BLOCK or SIGNAL column
 Port numbers	Draft numbering approved
 Multiple feeds	Allowed into one input, matching the drawing (both lines meet one port)
@@ -97,7 +97,6 @@ Block names	<EQUIPMENT WORD> (<DEVICE MODEL>) for hubs and SPEAKERS (LAYOUT) for
 Speaker file	Separate AVSpeakerRedux.lsp sharing one AVCommonRedux
 Open items
 [ ] Light fills in the block names in Audio-Blocks-Step4-Request.xlsx (13 blocks)
-[ ] SIPA top line: fixed text or a DEVICE_MODEL attribute
+[ ] Rename the Pro Host and SIPA blocks to the WORD (MODEL) pattern, or keep the model exceptions
 [ ] Speaker room box: part of each speaker block, or drawn by the code like the video frames
 [ ] Audio pill block name
-[ ] Drop the model exceptions if the (MODEL) naming covers the Pro Host and SIPA

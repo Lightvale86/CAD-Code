@@ -41,7 +41,7 @@ SRC_n	No	Grid	One per input n. See the next section
 ROOM_NUM	Yes	ROOM #	Speakers only (new in audio)
 LABEL	Yes	Connect	Pill block only. Insertion point sits on the line
 Port rules:
-1.  Each port number is used once per side, across all signals. The SIPA has ANALOG_IN_1 and 2, then OPTICAL_IN_3 and 4.
+1.  Each port number is used once per side, across all signals. The SIPA has P_ANALOG_IN_1 and 2, then P_OPTICAL_IN_3 and 4.
 2.  The signal word in the tag sets the run’s signal and layer, so the sheet needs no SIGNAL column. The words so far are HDMI, HDBT, OPTICAL, ANALOG, SPEAKER, IR, RS232 and RS232 NULL.
 3.  Every port tag is numbered, single-port blocks too (P_HDMI_OUT_1, never P_HDMI_OUT). The signal always comes from the tag, never from a table of link types (decided Dec 18).
 4.  Tags use letters, numbers and underscores only. Label values may hold # but not %%.
