@@ -6,6 +6,7 @@ Repository layout
 • Visio Diagram Standards: this file plus one plan file per routine (Video, Audio, ...). Every project reads these.
 • Visio Diagram (<Type>) LSP (AV, Control, Network, Power, Video): where each routine's new code goes. Empty since Dec 18 except the example PDF for that diagram.
 • Visio Diagram OLD Code: every earlier version of the diagram routines (originals, Redux files and old plan files), one folder per routine named Visio Diagram (<Type>) LSP OLD. Read only, for reference when a project needs the earlier iterations.
+
 Block kinds
 There are three kinds of block: generic blocks reused for many devices, unique blocks made for one equipment model, and the pill at the end of a run. No block uses visibility states. A variation gets its own block instead.
 Kind	Used for	One block per	Examples
@@ -16,6 +17,7 @@ Pill	The label at the end of a run	Routine	VID TAG for video; audio has its own
 • A source with ports unlike every other source gets its own block. The audio Pro Host (headphone outlet, analog) is the first case.
 • Where pills go is set by each routine, because it is unique to each diagram.
 • A speaker variation is a layout: LR (pair), LR2 (two pairs), DT (single stereo), LCR (left, center, right), SUB (single sub).
+
 Block naming
 Block names follow the pattern <WORD> (<VALUE>), all in capitals. The word says what the block is, and the value in parentheses is what the code matches.
 Block	Pattern	Word	Value in parentheses	Example
@@ -26,6 +28,7 @@ How the code finds a block:
 1.  Unique blocks: it searches the drawing for the block whose name ends in ( + DEVICE MODEL + ), using a plain string compare (not wcmatch, where # . * ? are wildcards). The word in front is free, so no lookup list is needed.
 2.  Speakers: it builds the name from LAYOUT.
 3.  Generic blocks: a fixed TYPE-to-block list in the routine’s Common file.
+
 Rules for names:
 • Sheet names are matched ignoring case, and every attribute value is written in upper case.
 • Never use | or ; in a device name, model or block name. Both are separators inside SRC_n.
@@ -33,6 +36,7 @@ Rules for names:
 • Generic blocks (SOURCE, BALUN, DISPLAY) are plain words and never take a value in parentheses. Speakers are the only generic block with one, SPEAKERS (<LAYOUT>).
 • Two blocks must never end in the same (DEVICE MODEL).
 • The full block list per routine is kept in the routine’s Blocks-and-Rules workbook.
+
 Attributes and port tags
 Every block carries the same core attributes. The code fills only the attributes a block actually has.
 Attribute	Visible	Filled from	Notes
@@ -44,6 +48,7 @@ P_<SIGNAL>_OUT_n	Yes	Block default = the port label	Right edge, right-justified
 SRC_n	No	Grid	One per input n. See the next section
 ROOM_NUM	Yes	ROOM #	Speakers only (new in audio)
 LABEL	Yes	Connect	Pill block only. Insertion point sits on the line
+
 Port rules:
 1.  Each port number is used once per side, across all signals. The SIPA has P_ANALOG_IN_1 and 2, then P_OPTICAL_IN_3 and 4.
 2.  The signal word in the output’s tag (the feeding port) sets the run’s signal and layer, so the sheet needs no SIGNAL column. The input’s word only names the jack and need not match; the code only checks that the input exists (HDBT_OUT into a balun’s P_CAT6_IN_1 is an HDBT run). The words so far are HDMI, HDBT, CAT6, OPTICAL, ANALOG, SPEAKER, IR, RS232 and RS232 NULL.
@@ -54,11 +59,14 @@ SRC_n and multiple feeds
 SRC_n records what feeds input n, so Connect can draw every line from the drawing alone, without Excel. Grid writes one hidden SRC_n per input as FROM|PORT|SIGNAL:
 SRC_1 = CABLE BOX #1|1|HDMI
 This reads as “input 1 is fed from CABLE BOX #1, output 1, HDMI”.
+
 Audio adds several feeds into one input (new). The feeds are separated by ;, and Connect draws one line per feed, all ending at the same port:
 SRC_1 = MEDIA RM SURROUND SOUND|13|ANALOG;MEDIA RM SURROUND SOUND|14|ANALOG
 An input with one feed looks exactly as it does in video, so the change is backward compatible. Multiple feeds are allowed only where a fixed list in Common permits them, such as the Marantz output groups. Anything else is skipped and listed at the end.
+
 Fixed lists in Common settings
 Anything hard-coded lives as a short list in the settings section at the top of the routine’s own <Sys>CommonRedux.lsp, never as if-statements in Grid or Connect. Each routine has one Common file shared by all of its files, with no second Common.
+
 List	Holds	Audio example
 Type to block	Generic block per TYPE	SOURCE = SOURCE
 Signal to layer	Template layer per signal word	OPTICAL = HDMI, SPEAKER = IR - Speaker
@@ -66,6 +74,7 @@ Feed groups	Outputs allowed to share one input	Marantz 2+3, 4+5, 6+7, 8+9, 10+11
 Speaker groups	Surround group name to outputs	HEIGHT 1 = 2+3, FRONTS SPEAKERS = 10+11+12
 Model exceptions	Sheet model to block, where the name pattern can’t cover it	Only if still needed once blocks are named <WORD> (<MODEL>)
 A missing layer falls back to the current layer, and layers are never created.
+
 What changes for Video
 Video already matches this standard except in two places.
 Area	Video today	To match
