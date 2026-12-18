@@ -97,6 +97,7 @@ Dec 18	Pill name	Light renamed the pill block VID - TAG (replaces VID - PILL)
 Dec 18	Routing	VidCommon Change 1 leaves out the block-aware routing (old section 4). Video routing will be kept to a minimum and its rules set with Light first. Note added to Primer Step 6
 Dec 18	Block box	GetBoundingBox replaces VD:VisibleBox's explode, since there are few or no dynamic blocks. Added to the standard
 Dec 18	Ports	VidCommon reads ports with VD:ParseTag (tag gives (side num signal)) and VD:BuildBlockCache returns (side num signal pt tag) per port
+Dec 18	Routing rule	Copy the 1100 Uptown routing. Every line is out, vertical, in. Runs are grouped by the shared hub. The vertical X = the group's leftmost input X - stub - step x k. Down runs count k from the highest start, up runs from the lowest start, each from 0. A target left of its output (hub to hub) goes out, down, left, down, right on a lane halfway between the blocks. Level ports get a straight line. No block avoidance (VidCommon section 4)
 Open items
 [ ] Code: Grid finds hub blocks (named VID - <WORD> (<DEVICE MODEL>), e.g. VID - MATRIX (AV PRO AC-AXION-8)) by the VID -  start and by the (MODEL) ending, with a plain string compare
 [ ] Code: read P_<SIGNAL>_IN_n / P_<SIGNAL>_OUT_n, take the signal from the tag, and drop *VD:LINK-SIGNALS* (VD:BuildBlockCache, VG:LinkProblem, VC:PairPorts, VC:PillText)
