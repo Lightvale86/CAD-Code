@@ -15,7 +15,7 @@ Video sheet
 Row 1 holds the titles (IP TABLE, VIDEO TABLE), row 2 the headers, and data starts on row 3. The first blank row ends the data. Columns are found by header text, so their order is free, and Category, VLAN and IP are ignored. Required columns: TYPE, DEVICE NAME, VIDEO UPLINK, VIDEO PORT.
 Column	Meaning
 TYPE	SOURCE, HUB or DISPLAY, typed by hand
-DEVICE MODEL	Top line. For a hub, also its block name. OFE = owner furnished (reads OFE EQUIPMENT)
+DEVICE MODEL	Top line on generic blocks. For a hub, the value its block name ends in: <WORD> (<DEVICE MODEL>). OFE = owner furnished (reads OFE EQUIPMENT)
 DEVICE NAME	Bottom line, and the unique key other rows uplink to (A/V MATRIX 1)
 ZONE DESCRIPTION	Room of a display; its room frame title. Required for DISPLAY
 VIDEO UPLINK	DEVICE NAME of the hub at the other end. Blank on a hub = main hub
@@ -25,12 +25,12 @@ RECEIVER NAME	Balun name. Blank = <ZONE> AV BALUN, numbered 1, 2 when a zone has
 • One row per device, not per run. Every display gets a balun, which is never on the sheet: hub output > BALUN > DISPLAY.
 • A hub fed by another hub always lands on its own input 1.
 • Display name on the drawing = ZONE DESCRIPTION + DEVICE NAME (SITTING ROOM HDTV), and must be unique.
-• Names are matched ignoring case, and every attribute value is written in upper case. A name can't contain |.
+• Names are matched ignoring case, and every attribute value is written in upper case. A name or model can't contain |, ; or /. Any / is changed to - by hand.
 Block list
 One block per variation, with no visibility states and no STATE column. Light is drawing the blocks.
 Block	Kind	Inputs	Outputs
 SOURCE	Generic	None	One HDMI OUT
-BALUN	Generic	One (CAT 6) A/V	One HDMI OUT
+BALUN	Generic	One HDBT IN (P_HDBT_IN_1, CAT 6 A/V)	One HDMI OUT
 DISPLAY	Generic	One HDMI IN #1	None
 Hub, block name = DEVICE MODEL today (AV PRO AC-AXION-8)	Unique	As the unit has them	As the unit has them
 VID TAG	Pill	LABEL attribute; insertion point on the line	
@@ -81,6 +81,7 @@ Open items
 [ ] Hub blocks: rename to <WORD> (<DEVICE MODEL>) and have Grid find them by the (MODEL) ending, with a plain string compare
 [ ] Code: read P_<SIGNAL>_IN_n / P_<SIGNAL>_OUT_n, take the signal from the tag, and drop *VD:LINK-SIGNALS* (VD:BuildBlockCache, VG:LinkProblem, VC:PairPorts, VC:PillText)
 [ ] Code: rename AUDIO to ANALOG in *VD:SIGNAL-LAYERS* (VidCommonRedux) and in Video-Blocks-and-Rules.xlsx rule 17
+[ ] Marantz Cinema 40 block (unique, e.g. AVR (MARANTZ CINEMA 40)): add it to the block list; SRC under P_ANALOG_IN_8 must be SRC_8 (drawn as SRC_9); P_AUDIO_OUT_2-14 become P_ANALOG_OUT_n or P_SPEAKER_OUT_n; 12V TRIGGER OUT is plain text unless it becomes a port (P_12V_OUT_15)
 [ ] VidCommonRedux section 3A comment still mentions visibility states
 [ ] Video-Blocks-and-Rules.xlsx still lists hub DEVICE_MODEL and block name = DEVICE MODEL
 [ ] Grid code lets a second row for the same source use its next output; rules say a source has one output
