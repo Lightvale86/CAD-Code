@@ -1,0 +1,2 @@
+PROJECT INSTRCUCTIONS TAB
+Before anything else, read CLAUDE.md in the root of the local CAD-Code folder (C:\Users\tnewton\Desktop Local\CAD Code\CAD-Code) and follow it as the project rules.

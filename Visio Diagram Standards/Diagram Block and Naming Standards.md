@@ -2,6 +2,10 @@ Diagram block and naming standard
 Dec 18, 2026 · @Light
 Purpose
 Every diagram routine (video, audio, power, control, network) uses the same block kinds, block names, attribute tags and port tags, so one set of habits covers all of them. This standard comes out of the audio routine build and follows the video Redux routine, which stays the model. Where audio added something, it is marked as new, and the last section lists what video would change to match.
+Repository layout
+• Visio Diagram Standards: this file plus one plan file per routine (Video, Audio, ...). Every project reads these.
+• Visio Diagram (<Type>) LSP (AV, Control, Network, Power, Video): where each routine's new code goes. Empty since Dec 18 except the example PDF for that diagram.
+• Visio Diagram OLD Code: every earlier version of the diagram routines (originals, Redux files and old plan files), one folder per routine named Visio Diagram (<Type>) LSP OLD. Read only, for reference when a project needs the earlier iterations.
 Block kinds
 There are three kinds of block: generic blocks reused for many devices, unique blocks made for one equipment model, and the pill at the end of a run. No block uses visibility states. A variation gets its own block instead.
 Kind	Used for	One block per	Examples
