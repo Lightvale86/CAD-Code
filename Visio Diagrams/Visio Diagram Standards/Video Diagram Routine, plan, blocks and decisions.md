@@ -7,8 +7,8 @@ Step	What	Output	State
 1	Extract the video rows from the Steiner workbook	SteinerDHome_Video_Extract.xlsx	Done
 2	Compare against the drawing and sort differences	Old vs sample review (Dec 17)	Done
 3	Build the routine's sheet (one row per device)	Video-Diagram-Sample-Devices.xlsx	Done
-4	Blocks and attributes	Video Block Creation thread	In progress (Light drawing blocks)
-5	Rules list	Video-Blocks-and-Rules.xlsx	Done, needs the standard's changes
+4	Blocks and attributes	Video-Blocks.xlsx	Done (drawn Dec 18)
+5	Rules list	This file (rules); Video-Blocks.xlsx (block list)	Done
 6	Code: VidCommonRedux, VidGridRedux, VidConnectRedux	Redux written (now in Visio Diagram OLD Code\Visio Diagram (Video) LSP OLD). New code goes in Visio Diagram (Video) LSP	Redux not tested in AutoCAD
 The Excel files in the Output column are not in the repo. They are in Light's local LISP Visio Diagrams folder, Video subfolder.
 The original VidCommon, VidGrid and VidConnect sit beside the Redux files in the OLD folder. The Redux files use the same command names (VIDGRID, VIDCONNECT), so only one set is loaded at a time.
@@ -28,14 +28,14 @@ RECEIVER NAME	Balun name. Blank = <ZONE> AV BALUN, numbered 1, 2 when a zone has
 • Display name on the drawing = ZONE DESCRIPTION + DEVICE NAME (SITTING ROOM HDTV), and must be unique.
 • Names are matched ignoring case, and every attribute value is written in upper case. A name or model can't contain |, ; or /. Any / is changed to - by hand.
 Block list
-One block per variation, with no visibility states and no STATE column. Light is drawing the blocks.
+One block per variation, with no visibility states and no STATE column. Every name starts with VID - . Blocks drawn Dec 18; full attribute list in Video-Blocks.xlsx.
 Block	Kind	Inputs	Outputs
-SOURCE	Generic	None	One HDMI OUT
-BALUN	Generic	One CAT6 IN (P_CAT6_IN_1)	One HDMI OUT
-DISPLAY	Generic	One HDMI IN #1	None
-MATRIX (AV PRO AC-AXION-8)	Unique	As the unit has them	As the unit has them
-AVR (MARANTZ CINEMA 40)	Unique	As the unit has them	As the unit has them (output signal words still open)
-VID TAG	Pill	LABEL attribute; insertion point on the line	
+VID - SOURCE	Generic	None	P_HDMI_OUT_1
+VID - BALUN	Generic	P_CAT6_IN_1	P_HDMI_OUT_1
+VID - DISPLAY	Generic	P_HDMI_IN_1	None
+VID - MATRIX (AV PRO AC-AXION-8)	Unique	P_HDMI_IN_1-8	P_HDBT_OUT_1-8, P_HDMI_OUT_9 (label HDMI #4)
+VID - AVR (MARANTZ CINEMA 40)	Unique	P_HDMI_IN_1-7, P_ANALOG_IN_8	P_HDMI_OUT_1 (monitor), P_SPEAKER_OUT_2-12, P_ANALOG_OUT_13-14 (line out subs). 12V trigger is plain text
+VID - PILL	Pill	LABEL attribute; insertion point on the line	
 Every block has DEVICE_TAG (hidden), DEVICE_NAME (bottom line) and a hidden SRC_n per input. DEVICE_MODEL (top line) is on generic blocks only; unique blocks show the model as plain text (ruling, Dec 18).
 Ports, signals, layers and pills
 Decided Dec 18: the signal comes from the port tag (P_<SIGNAL>_IN_n / P_<SIGNAL>_OUT_n), and every tag is numbered, single-port blocks too (P_HDMI_OUT_1). The code today still uses P_IN_n / P_OUT_n and the link-type table below, which goes away with that change.
@@ -53,7 +53,7 @@ IR	IR - Speaker
 RS232	RS 232 Straight
 RS232 NULL	RS 232 Null
 A missing layer falls back to the current layer, and layers are never created.
-Pills: every run gets a VID TAG at both ends, 12 units along the line. Each pill names the far end: a far hub = its port label, a far source = its name, a far device in another room = that room, otherwise the far block's DEVICE_NAME. No arrows. Reruns delete and redraw the old lines and pills.
+Pills: every run gets a VID - PILL at both ends, 12 units along the line. Each pill names the far end: a far hub = its port label, a far source = its name, a far device in another room = that room, otherwise the far block's DEVICE_NAME. No arrows. Reruns delete and redraw the old lines and pills.
 Placement: the EQUIPMENT CLOSET frame is at 0,0 with sources in one column (sheet order), the main hub to the right, and fed hubs under their feeder. Room frames stack in one column on the right, in the order each ZONE DESCRIPTION first appears; inside, balun then display. Frames are drawn by the code as a closed polyline plus a title (the VID ROOM block is not used).
 Files and fixed lists
 File	Holds
@@ -87,13 +87,18 @@ Dec 18	Hub name	AXION-8 block is MATRIX (AV PRO AC-AXION-8)
 Dec 18	AVR name	Marantz block is AVR (MARANTZ CINEMA 40)
 Dec 18	Source outputs	A video source has exactly one output. Input and output rules are set per diagram
 Dec 18	Multiple feeds	No video block takes several feeds into one input, so video SRC_n stays one feed per input
+Dec 18	Prefix	Every video block name starts with VID - (VID - SOURCE, VID - MATRIX (AV PRO AC-AXION-8)). Code matches the full "VID - " with a plain string compare. Added to the standard
+Dec 18	Pill name	VID TAG becomes VID - PILL
+Dec 18	Marantz ports	Outputs 2-12 are P_SPEAKER_OUT_n, line out subs 13-14 are P_ANALOG_OUT_n, 12V trigger is plain text
+Dec 18	Speaker layer	Video draws no speaker runs, so SPEAKER has no layer in the video list
+Dec 18	Marantz feeds	Nothing feeds from VID - AVR (MARANTZ CINEMA 40) on the video diagram; it only takes inputs. Its outputs are drawn on the block but never used. No code check for it
+Dec 18	Rules list	Rules live in this file only; Video-Blocks.xlsx is the block list. Video-Blocks-and-Rules.xlsx is retired. Primer Step 5 changed to match
 Open items
-[ ] Code: Grid finds hub blocks (named <WORD> (<DEVICE MODEL>), e.g. MATRIX (AV PRO AC-AXION-8)) by the (MODEL) ending, with a plain string compare
+[ ] Code: Grid finds hub blocks (named VID - <WORD> (<DEVICE MODEL>), e.g. VID - MATRIX (AV PRO AC-AXION-8)) by the VID -  start and by the (MODEL) ending, with a plain string compare
 [ ] Code: read P_<SIGNAL>_IN_n / P_<SIGNAL>_OUT_n, take the signal from the tag, and drop *VD:LINK-SIGNALS* (VD:BuildBlockCache, VG:LinkProblem, VC:PairPorts, VC:PillText)
-[ ] Code: rename AUDIO to ANALOG in *VD:SIGNAL-LAYERS* (VidCommonRedux) and in Video-Blocks-and-Rules.xlsx rule 17
-[ ] Marantz Cinema 40 block AVR (MARANTZ CINEMA 40) (name decided Dec 18): SRC under P_ANALOG_IN_8 must be SRC_8 (drawn as SRC_9); P_AUDIO_OUT_2-14 become P_ANALOG_OUT_n or P_SPEAKER_OUT_n; 12V TRIGGER OUT is plain text unless it becomes a port (P_12V_OUT_15)
+[ ] Code: rename AUDIO to ANALOG in *VD:SIGNAL-LAYERS* (VidCommonRedux)
+[ ] Code: add a VID prefix setting in VidCommon; type-to-block words become VID - SOURCE etc.
 [ ] VidCommonRedux section 3A comment still mentions visibility states
-[ ] Video-Blocks-and-Rules.xlsx still lists hub DEVICE_MODEL and block name = DEVICE MODEL
 [ ] Code: Grid must not let a second row for the same source use its next output; a video source has one output (decided Dec 18)
 [ ] Code: delete VD:SortItems from VidCommonRedux (unused; Light OK'd removing it)
 [ ] Later: optional setting to wrap room frames into more columns (Dec 15)

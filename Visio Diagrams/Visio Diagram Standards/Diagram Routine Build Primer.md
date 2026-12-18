@@ -2,7 +2,7 @@ Diagram routine build primer
 Dec 18, 2026 · @Light
 How to build each new diagram routine (power, control, audio, network) in six steps, using the Steiner Systems Configuration workbook as the example. The video routine (VidCommonRedux, VidGridRedux, VidConnectRedux) is the worked model. Block, attribute and port rules are in Diagram Block and Naming Standards; where the two differ, the standard wins. Each routine's own plan and decisions live in its <Type> Diagram Routine, plan, blocks and decisions file.
 Ground rules for every step: Claude confirms its understanding before doing anything, writes no code until asked, and writes new code as Redux copies that Light reviews and commits.
-Excel files (extracts, sample sheets, Blocks-and-Rules workbooks) are kept out of the repo, in Light's local LISP Visio Diagrams folder, one subfolder per routine. Claude opens them only when Light names one.
+Excel files (extracts, sample sheets, <Sys>-Blocks.xlsx block lists) are kept out of the repo, in Light's local LISP Visio Diagrams folder, one subfolder per routine. Claude opens them only when Light names one.
 
 1. Extract the system's rows
 Pull every row and column that belongs to the system out of the Steiner sheet onto its own workbook, so it can be compared side by side.
@@ -64,7 +64,7 @@ Port rules:
 The pill block (VID TAG for video) has one LABEL attribute; its insertion point sits on the line. Where pills go is set per routine.
 
 5. Rules list
-Write the system's blocks list and numbered rules as tab-separated text that pastes straight into Excel, plus an .xlsx copy (video: Video-Blocks-and-Rules.xlsx). The rules cover:
+Write the rules in the routine's plan file (<Type> Diagram Routine, plan, blocks and decisions). Keep the block list, one row per attribute with a blank row between blocks, in <Sys>-Blocks.xlsx (video: Video-Blocks.xlsx). No rules text in Excel (decided Dec 18). The rules cover:
 1.  How the sheet is read (rows, headers, ignored columns, required columns).
 2.  What each TYPE does and where its link goes (source to hub input, hub output to device, hub to hub on input 1).
 3.  Naming defaults and numbering (video: display = zone + device name; balun = <ZONE> AV BALUN, numbered when a zone has two).
