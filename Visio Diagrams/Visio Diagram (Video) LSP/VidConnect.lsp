@@ -9,8 +9,7 @@
 ;; Shared settings (prefix, pill word, signal layers, routing, xdata apps) are in VidCommon.lsp.
 ;; ----------------------------------------------------------------------------
 (setq *VC:PILL-DIST* 12.0) ; Distance along the line from each port to its pill's insertion point
-(setq *VC:PILL-TEXT-W* 11.0) ; Widest LABEL text that fits inside the pill (12" pill, 1/2" each end)
-(setq *VC:PILL-MIN-WF* 0.7)  ; Narrowest width factor before the LABEL height is lowered instead
+(setq *VC:PILL-TEXT-W* 11.0) ; Widest line of LABEL text before it stacks (12" pill, 1/2" each end)
 
 ;; ----------------------------------------------------------------------------
 ;; 2. VIDCOMMON CHECK
@@ -166,6 +165,35 @@
           ;; Center justification sits on the baseline, so lift by half the height lost
           (vlax-put a 'TextAlignmentPoint
                     (list (car ap) (+ (cadr ap) (/ (- h nh) 2.0)) (caddr ap))))))))
+;; Width of txt in attribute a's text style and height.
+(defun VC:TextWidth (a txt / sty box)
+  (setq sty (vla-get-StyleName a)
+        box (textbox (list (cons 1 txt)
+                           (cons 7 sty)
+                           (cons 40 (vla-get-Height a))
+                           (cons 41 (cdr (assoc 41 (tblsearch "STYLE" sty)))))))
+  (- (caadr box) (caar box)))
+
+;; Fills LABEL attribute a, starting a new line (\P) at a space when a line would pass
+;; *VC:PILL-TEXT-W*, or a's own text width when that is set and narrower.
+;; A single-line LABEL is filled as is, since it would show the \P.
+(defun VC:StackLabel (a txt / own w i word line new out)
+  (if (= (vla-get-MTextAttribute a) :vlax-true)
+    (progn
+      (setq own (vla-get-MTextBoundaryWidth a)
+            w   (if (< 0.0 own *VC:PILL-TEXT-W*) own *VC:PILL-TEXT-W*)
+            out "")
+      (while (/= txt "")
+        (setq i    (vl-string-search " " txt)
+              word (if i (substr txt 1 i) txt)
+              txt  (if i (substr txt (+ i 2)) "")
+              new  (if line (strcat line " " word) word))
+        (if (and line (> (VC:TextWidth a new) w))
+          (setq out  (strcat out line "\\P")
+                line word)
+          (setq line new)))
+      (setq txt (strcat out (if line line "")))))
+  (vla-put-TextString a txt))
 
 (defun VC:Pill (space pline dist text tags / name pt obj)
   (setq name (VD:BlockName *VD:PILL-WORD*))
@@ -176,7 +204,7 @@
       (vla-put-Layer obj (vla-get-Layer pline))
       (foreach a (vlax-invoke obj 'GetAttributes)
         (if (= (strcase (vla-get-TagString a)) "LABEL")
-          (progn (vla-put-TextString a (strcase text)) (VC:FitLabel a))))
+          (VC:StackLabel a (strcase text))))
       (VD:PutXdata (vlax-vla-object->ename obj) *VD:XDATA-APP* (append tags '("PILL"))))))
 
 ;; ----------------------------------------------------------------------------
