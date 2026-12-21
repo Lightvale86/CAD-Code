@@ -329,7 +329,7 @@
     (setq out (append out (VG:HubTree h hubs links nil))))
   (append out (vl-remove-if '(lambda (h) (member h out)) hubs)))
 
-(defun VG:PlaceAll (devs links / srcs hubs rooms key closet box rb fb x y n)
+(defun VG:PlaceAll (devs links / srcs hubs rooms key closet box rb x y n)
   (setq n 0)
   (foreach d devs
     (cond
@@ -353,18 +353,19 @@
           closet (VG:Union closet box)
           y      (- (cadar box) *VG:HUB-GAP*)
           n      (1+ n)))
-  (if closet (setq fb (VG:Frame closet *VD:HEADEND-NAME*)))
-  ;; Room column, top level with the closet frame's top
-  (setq y (if fb (cadadr fb) 0.0))
+  (if closet (VG:Frame closet *VD:HEADEND-NAME*))
+  ;; Room column, top level with the closet's top block. Gaps are block to block
+  (setq y (if closet (cadadr closet) 0.0))
   (foreach rm rooms
-    (setq x  (+ (if fb (caadr fb) 0.0) *VG:ROOM-GAP-X* *VG:FRAME-PAD*)
+    (setq x  (+ (if closet (caadr closet) 0.0) *VG:ROOM-GAP-X*)
           rb nil)
     (foreach d (vl-remove-if-not '(lambda (d) (= (strcase (VG:Get d "LOCATION")) (car rm))) devs)
-      (setq box (VG:PlaceTL d (list x (- y *VG:FRAME-PAD*)) links)
+      (setq box (VG:PlaceTL d (list x y) links)
             rb  (VG:Union rb box)
             x   (+ (caadr box) *VG:ROOM-DEV-GAP*)
             n   (1+ n)))
-    (setq y (- (cadar (VG:Frame rb (cadr rm))) *VG:ROOM-GAP-Y*)))
+    (VG:Frame rb (cadr rm))
+    (setq y (- (cadar rb) *VG:ROOM-GAP-Y*)))
   n)
 
 ;; ----------------------------------------------------------------------------
