@@ -53,7 +53,7 @@ IR	IR - Speaker
 RS232	RS 232 Straight
 RS232 NULL	RS 232 Null
 A missing layer falls back to the current layer, and layers are never created.
-Pills: every run gets a VID - TAG at both ends, 12" along the line (*VC:PILL-DIST*). Each pill names the far end: a far hub = its port label, a far source = its name, a far device in another room = that room, otherwise the far block's DEVICE_NAME. Long labels are fitted inside the pill (VC:FitLabel). No arrows. Reruns delete and redraw the old lines and pills.
+Pills: every run gets a VID - TAG at both ends, 12" along the line (*VC:PILL-DIST*). Each pill names the far end: a far hub = its port label, a far source = its name, a far device in another room = that room, otherwise the far block's DEVICE_NAME. Long labels stack onto more lines inside the pill at full text height (VC:StackLabel). No arrows. Reruns delete and redraw the old lines and pills.
 Placement: the EQUIPMENT CLOSET frame is at 0,0 with sources in one column (sheet order), the main hub to the right, and fed hubs under their feeder. Room frames stack in one column on the right, in the order each ZONE DESCRIPTION first appears; inside, balun then display. Frames are drawn by the code as a closed polyline plus a title (the VID ROOM block is not used).
 Files and fixed lists
 File	Holds
@@ -104,9 +104,10 @@ Dec 21	Connect signal	VidConnect takes the signal and layer from the output's ta
 Dec 21	Hand-inserted blocks	None: blocks only come from VIDGRID, and a change means a rerun. VidConnect reads hub/source type only from VIDGRID's xdata, with no fallback from the block name
 Dec 21	Room gap	Balun to display gap is 46" (3'-10") so both pills fit on the run (*VG:ROOM-DEV-GAP*, VidGrid Change 3)
 Dec 21	Pill size	VID - TAG is 12" x 3", LABEL 3/4" Center justified in the middle of the pill. Pill stacking at a hub follows the hub block's port pitch, not code
-Dec 21	Pill text	VidConnect fits each LABEL to *VC:PILL-TEXT-W* (11"): width factor first, down to *VC:PILL-MIN-WF* (0.7), then a lower height lifted to stay centered (VC:FitLabel, VidConnect Change 2)
+Dec 21	Pill text	VidConnect fits each LABEL to *VC:PILL-TEXT-W* (11"): width factor first, down to *VC:PILL-MIN-WF* (0.7), then a lower height lifted to stay centered (VC:FitLabel, VidConnect Change 2). Replaced by Pill stacking, Dec 21
 Dec 21	Back run	A hub-to-hub run into a lower hub takes a lane 6" above that hub's top (*VD:BACK-LANE*) and turns down 18" left of its input (*VD:BACK-STUB*), fixed distances, no lane search (VidCommon Change 2)
 Dec 21	Frames	Room frames: 6" pad, 3" title 3" under the blocks, frames 1'-0" apart (*VG:ROOM-GAP-Y* 27, block to block). Closet keeps a 12" pad and 4-1/2" title (VidGrid Change 4)
+Dec 21	Pill stacking	Pill text stacks onto more lines instead of shrinking. LABEL in VID - TAG is Multiple lines, middle center, and VC:StackLabel starts a new line at a space when a line would pass *VC:PILL-TEXT-W* (11"). VC:FitLabel and *VC:PILL-MIN-WF* are removed (VidConnect Change 3). Video only for now; the general standard keeps shrink to fit
 Open items
 [x] Code (VidGrid Change 1, via VD:HubBlock): Grid finds hub blocks (named VID - <WORD> (<DEVICE MODEL>), e.g. VID - MATRIX (AV PRO AC-AXION-8)) by the VID -  start and by the (MODEL) ending, with a plain string compare
 [x] Code (VidCommon/VidGrid/VidConnect Change 1): ports read as P_<SIGNAL>_IN_n / P_<SIGNAL>_OUT_n, signal from the output's tag, no *VD:LINK-SIGNALS*
