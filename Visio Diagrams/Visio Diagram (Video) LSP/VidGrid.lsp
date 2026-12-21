@@ -11,8 +11,8 @@
 (setq *VG:COL-GAP* 60.0)      ; Gap from the sources column to the hub column
 (setq *VG:HUB-GAP* 24.0)      ; Gap between stacked hubs
 (setq *VG:FRAME-PAD* 12.0)    ; Gap from blocks to the EQUIPMENT CLOSET frame
-(setq *VG:ROOM-PAD* 12.0)     ; Gap from blocks to each room frame
-(setq *VG:TEXT-H* 4.5)        ; Frame title text height
+(setq *VG:ROOM-PAD* 6.0)      ; Gap from blocks to each room frame
+(setq *VG:TEXT-H* 3.0)        ; Frame title text height
 (setq *VG:TEXT-GAP* 3.0)      ; Gap from a frame's bottom edge up to its title (inside the frame)
 (setq *VG:ROOM-GAP-X* 132.0)  ; Gap from the closet blocks to the room blocks
 (setq *VG:ROOM-GAP-Y* 36.0)   ; Gap between the blocks of stacked rooms
