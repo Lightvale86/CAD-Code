@@ -12,7 +12,9 @@
 (setq *VG:HUB-GAP* 24.0)      ; Gap between stacked hubs
 (setq *VG:FRAME-PAD* 12.0)    ; Gap from blocks to the EQUIPMENT CLOSET frame
 (setq *VG:ROOM-PAD* 6.0)      ; Gap from blocks to each room frame
-(setq *VG:TEXT-H* 3.0)        ; Frame title text height
+(setq *VG:TEXT-H* 4.5)        ; EQUIPMENT CLOSET title text height
+(setq *VG:ROOM-TEXT-H* 3.0)   ; Room frame title text height
+(setq *VG:ROOM-TITLE-GAP* 3.0) ; Gap from a room's blocks down to its title
 (setq *VG:TEXT-GAP* 3.0)      ; Gap from a frame's bottom edge up to its title (inside the frame)
 (setq *VG:ROOM-GAP-X* 132.0)  ; Gap from the closet blocks to the room blocks
 (setq *VG:ROOM-GAP-Y* 36.0)   ; Gap between the blocks of stacked rooms
@@ -289,17 +291,17 @@
   (mapcar '(lambda (p) (list (+ (car p) dx) (+ (cadr p) dy))) box))
 
 ;; Draws the frame on the current layer, p from the blocks, title centered inside along the bottom.
-;; Returns the frame's box.
-(defun VG:Frame (box title p / space lo hi pl txt pt)
+;; th = title height, tb = gap from the blocks down to the title. Returns the frame's box.
+(defun VG:Frame (box title p th tb / space lo hi pl txt pt)
   (setq space (vla-get-ModelSpace (vla-get-ActiveDocument (vlax-get-acad-object)))
         ;; Bottom edge leaves room for the title under the blocks
-        lo    (list (- (caar box) p) (- (cadar box) p *VG:TEXT-H* *VG:TEXT-GAP*))
+        lo    (list (- (caar box) p) (- (cadar box) tb th *VG:TEXT-GAP*))
         hi    (list (+ (caadr box) p) (+ (cadadr box) p))
         pl    (VD:CreateLWPolyline space (list lo (list (car hi) (cadr lo)) hi (list (car lo) (cadr hi)))
                                    (getvar "CLAYER"))
         pt    (vlax-3d-point (/ (+ (car lo) (car hi)) 2.0) (+ (cadr lo) *VG:TEXT-GAP*) 0.0))
   (vla-put-Closed pl :vlax-true)
-  (setq txt (vla-AddText space title pt *VG:TEXT-H*))
+  (setq txt (vla-AddText space title pt th))
   (vla-put-Alignment txt acAlignmentBottomCenter)
   (vla-put-TextAlignmentPoint txt pt)
   (list lo hi))
@@ -355,7 +357,7 @@
           closet (VG:Union closet box)
           y      (- (cadar box) *VG:HUB-GAP*)
           n      (1+ n)))
-  (if closet (VG:Frame closet *VD:HEADEND-NAME* *VG:FRAME-PAD*))
+  (if closet (VG:Frame closet *VD:HEADEND-NAME* *VG:FRAME-PAD* *VG:TEXT-H* *VG:FRAME-PAD*))
   ;; Room column, top level with the closet's top block. Gaps are block to block
   (setq y (if closet (cadadr closet) 0.0))
   (foreach rm rooms
@@ -366,7 +368,7 @@
             rb  (VG:Union rb box)
             x   (+ (caadr box) *VG:ROOM-DEV-GAP*)
             n   (1+ n)))
-    (VG:Frame rb (cadr rm) *VG:ROOM-PAD*)
+    (VG:Frame rb (cadr rm) *VG:ROOM-PAD* *VG:ROOM-TEXT-H* *VG:ROOM-TITLE-GAP*)
     (setq y (- (cadar rb) *VG:ROOM-GAP-Y*)))
   n)
 
