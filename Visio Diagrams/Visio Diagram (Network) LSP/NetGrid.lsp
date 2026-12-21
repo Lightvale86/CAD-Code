@@ -253,12 +253,31 @@
   (vla-Move (car item) (vlax-3d-point 0.0 0.0 0.0) (vlax-3d-point dx dy 0.0))
   (mapcar '(lambda (p) (list (+ (car p) dx) (+ (cadr p) dy))) box))
 
-;; Fills multiple-line attribute a, wrapped at its own width when that is set and fits in w, else at w.
-(defun NG:SetWrapped (a txt w / own)
-  (setq own (vla-get-MTextBoundaryWidth a))
-  (vla-put-MTextAttributeContent a txt)
-  (vla-put-MTextBoundaryWidth a (if (< 0.0 own w) own w))
-  (vla-UpdateMTextAttribute a))
+;; Width of txt in attribute a's text style and height.
+(defun NG:TextWidth (a txt / sty box)
+  (setq sty (vla-get-StyleName a)
+        box (textbox (list (cons 1 txt)
+                           (cons 7 sty)
+                           (cons 40 (vla-get-Height a))
+                           (cons 41 (cdr (assoc 41 (tblsearch "STYLE" sty)))))))
+  (- (caadr box) (caar box)))
+
+;; Fills multiple-line attribute a, starting a new line (\P) at a space when a line would pass its
+;; own width, or w when its own is 0 or wider than w.
+(defun NG:SetWrapped (a txt w / own i word line new out)
+  (setq own (vla-get-MTextBoundaryWidth a)
+        w   (if (< 0.0 own w) own w)
+        out "")
+  (while (/= txt "")
+    (setq i    (vl-string-search " " txt)
+          word (if i (substr txt 1 i) txt)
+          txt  (if i (substr txt (+ i 2)) "")
+          new  (if line (strcat line " " word) word))
+    (if (and line (> (NG:TextWidth a new) w))
+      (setq out  (strcat out line "\\P")
+            line word)
+      (setq line new)))
+  (vla-put-TextString a (strcat out (if line line ""))))
 
 ;; pairs: (("TAG" . "value") ...). Tags not in the block are ignored. w = widest wrapped line.
 (defun NG:SetAtts (obj pairs w / hit)
