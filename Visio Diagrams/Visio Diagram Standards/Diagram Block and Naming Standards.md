@@ -4,6 +4,9 @@ Dec 18, 2026 · @Light
 Purpose
 Every diagram routine (video, audio, power, control, network) uses the same block kinds, block names, attribute tags and port tags, so one set of habits covers all of them. This standard comes out of the audio routine build and the video routine (VidCommon, VidGrid, VidConnect), which is the model. Where audio added something, it is marked as new.
 
+Match the example PDF
+Every routine's finished diagram matches its example PDF as closely as possible, with the same formatting and block placement. The example PDF is in the routine's Visio Diagram (<Type>) LSP folder. Differences Light decides on are recorded in the routine's plan file (decided Dec 21, from network).
+
 Repository layout
 All diagram folders sit under Visio Diagrams in the repo:
 • Visio Diagram Standards: this file, Diagram Routine Build Primer (the step-by-step for building a routine) and one plan file per routine (Video, Audio, ...). Every project reads these.
@@ -55,6 +58,9 @@ Rules for names:
 • Generic blocks (VID - SOURCE, VID - BALUN, VID - DISPLAY) are prefix plus a plain word and never take a value in parentheses. Speakers are the only generic block with one, <PREFIX> - SPEAKERS (<LAYOUT>).
 • Within one routine, two blocks must never end in the same (DEVICE MODEL). Different routines may (VID - AVR (MARANTZ CINEMA 40) and AV - AVR (MARANTZ CINEMA 40)), because the prefix tells them apart.
 • The full block list per routine is kept in the routine’s <Sys>-Blocks.xlsx; its rules are in the routine’s plan file.
+
+Room bank (optional)
+A routine's sheet may hold a ROOM BANK table to the right of the device table, laid out like the room frames on the drawing: one column per column of rooms (LEFT, RIGHT), read left to right, row by row, with each room named once. A blank cell leaves that spot empty. Every device follows its room by ZONE DESCRIPTION, so no order number is typed per device. It is an option, not a requirement: use it where the default order doesn't match the example PDF. Without one, the routine uses its own default order. Video doesn't need it (decided Dec 21, from network).
 
 Undecided uplinks
 A non-hub sheet row whose UPLINK is blank or ? is skipped (a hub with a blank uplink is still the main hub) by Grid and not listed as an error, because some wiring (such as Lutron processors on a network) is decided late in the job (decided Dec 21, from network). Not final: there may be devices that must be drawn even with a blank uplink, so revisit this rule when one turns up.

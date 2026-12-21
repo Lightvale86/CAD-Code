@@ -8,7 +8,7 @@ Step	What	Output	State
 2	Compare against the drawing and sort differences	Step 2 review (below)	Done Dec 21; questions open
 3	Build the routine's sheet (one row per device)	Network-Diagram-Sample-Devices.xlsx	Draft Dec 21; Light to adjust
 4	Blocks and attributes	Network-Blocks.xlsx	Done (Dec 21; Light checked the final tags)
-5	Rules list	This file (rules); Network-Blocks.xlsx (block list)	Not started
+5	Rules list	This file (rules); Network-Blocks.xlsx (block list)	Done Dec 21, except line routing (settled with Light before the routing code)
 6	Code: NetCommon, NetGrid, NetConnect	Visio Diagram (Network) LSP	Not started
 The Excel files in the Output column are not in the repo. They are in Light's local LISP Visio Diagrams folder, Network subfolder.
 The old files in the OLD folder use the same command names (NETGRID, NETCONNECT), so never load them in the same session as the new files.
@@ -37,15 +37,16 @@ For Steps 4-5 (seen on the PDF)
 3. Placement: closet frame left with modem, router, two switches in a column, closet devices in two staggered columns to their right, AVB switch at the bottom with the SIPAs outside the closet to its right. Room frames in two columns on the right. WiFi-only zones (Elevator Lobby, Service Hall, Dining Room) are small frames across the top. WiFi devices sit at the top of their room frame.
 4. Switch blocks show 24-26 ports (PORT 1-26 on #1, 1-24 on #2) though both are SW-505-24P-R.
 Network sheet
-Draft Dec 21 (Network-Diagram-Sample-Devices.xlsx, first pass; Light to adjust). Row 1 holds the titles (IP TABLE, NETWORK TABLE), row 2 the headers, and data starts on row 3. The first blank row ends the data. Columns are found by header text, so their order is free, and Category, VLAN and IP are ignored. Required columns: TYPE, DEVICE NAME, NETWORK UPLINK, NETWORK PORT.
+Draft Dec 21 (Network-Diagram-Sample-Devices.xlsx, first pass; Light to adjust). Row 1 holds the titles (IP TABLE, NETWORK TABLE), row 2 the headers, and data starts on row 3. The first row with every device column blank ends the data (the room bank column doesn't count, since it can be longer). Columns are found by header text, so their order is free, and Category, VLAN and IP are ignored. Required columns: TYPE, DEVICE NAME, NETWORK UPLINK, NETWORK PORT.
 Column	Meaning
 TYPE	MODEM (always NET - MODEM, acts as the main hub), HUB (router, switches, AVB switch) or DEVICE, typed by hand
 DEVICE MODEL	Top line on generic blocks. For a hub, the value its block name ends in: <WORD> (<DEVICE MODEL>). OFE = owner furnished
 DEVICE NAME	Bottom line, and the unique key other rows uplink to (POE SWITCH 1)
-ZONE DESCRIPTION	Room frame title. A zone starting EQUIPMENT CLOSET goes in the closet frame (to confirm)
+ZONE DESCRIPTION	Room frame title. A zone starting EQUIPMENT CLOSET goes in the closet frame, except devices fed by the Motu (see Placement)
 NETWORK UPLINK	DEVICE NAME of the hub this device plugs into. WIFI = wireless, placed in its zone with no run. Blank or ? on a DEVICE = skipped. Blank on the MODEM = main hub (also on a HUB, if a job has no modem row)
 NETWORK PORT	Port number on the uplink hub. A hub fed by another hub lands on its own port 1 (as video)
 POE	POE = power over ethernet run, blank = plain Network run (decided Dec 21)
+• Room bank: a table on the main sheet to the right of the device table, laid out like the room frames on the drawing. The title is ROOM BANK, with the column headers LEFT and RIGHT under it. Each room is named once. The code finds the title by its text, reads each row left to right, and stops at the first row with every cell blank. A blank cell leaves that spot empty on the drawing. No dropdowns, since other people use the sheet.
 • Sample values follow the PDF where Light ruled it right: AVB SWITCH #1 on POE Switch 2 port 6, SIPA 1-3 on Motu ports 4, 3, 2, WAP 5 on POE Switch 1 port 13, doorbells WIFI, cable boxes added (OFE, POE Switch 2 ports 4, 5), Apple TVs split into model APPLE TV 4K and names APPLE TV 1, 2.
 • Open: the modem to router link (modem LAN to router WAN) is written as ROUTER uplink MODEM port 1 for now.
 Block list
@@ -62,13 +63,52 @@ NET - SWITCH (SAVANT MOTU)	Unique (drawn Dec 21, tags checked)	P_PORT_IN_1	P_POR
 Tags above are the final set; Light checked the blocks Dec 21.
 Every block has DEVICE_TAG (hidden), DEVICE_NAME (bottom line) and a hidden SRC_n per input. DEVICE_MODEL (top line) is on generic blocks only. Exceptions: NET - WIFI DEVICE has DEVICE_TAG and DEVICE_MODEL only; NET - WIFI has no attributes; NET - TAG has LABEL only.
 Ports, signals, layers and pills
-The signal comes from the output's port tag (P_<SIGNAL>_OUT_n), every tag numbered, as in the standard. The signal words are PORT (switches, router) and LAN (modem), both treated as Network. The POE layer, pill text and pill placement are to be decided.
+The signal comes from the output's port tag (P_<SIGNAL>_OUT_n), every tag numbered, as in the standard. The signal words are PORT (switches, router) and LAN (modem), both treated as Network. The one exception is POE: a row marked POE is stored as POE in SRC_n (FROM|PORT|POE), so NETCONNECT picks the layer from the drawing alone.
 Signal	Layer
 PORT	Network
 LAN	Network
-POE runs (POE column)	To be decided
+POE (from the POE column)	POE
 A missing layer falls back to the current layer, and layers are never created.
-Placement: to be decided. Line routing: Claude asks Light for the routing rules before writing any routing code (primer Step 6.7).
+Rules list
+Goal (Light, Dec 21): the finished diagram matches 1100 Uptown Network.pdf as closely as possible, in formatting and block placement. Where a rule below is silent, follow the PDF. The sheet still wins on wiring and names.
+Port edges (as the PDF; Light confirmed the blocks are drawn this way, Dec 21)
+1. Switches: every port on the right edge, port 1 included. Port 1 is still the input (P_PORT_IN_1).
+2. Router: WAN on the left edge, ports 1-5 on the right.
+3. Modem: LAN on the left edge, WAN on the right, with TO ISP WAN and its line above the modem.
+4. Port 1 and the modem are exceptions to the standard's inputs left, outputs right rule. Network only.
+Names
+1. Room devices: ZONE DESCRIPTION + DEVICE NAME (KITCHEN WAP 1), used for DEVICE_TAG and DEVICE_NAME. Closet devices and hubs: DEVICE NAME only.
+2. Curly and straight apostrophes count as the same (Dan's Bath).
+Pills
+1. A NET - TAG at both ends of every run, on the run's layer. No arrowheads.
+2. Hub end: the far device's name (KITCHEN TOUCHPANEL). Device end: the hub port (PORT 8).
+3. Hub to hub: each end names the other hub (ROUTER, POE SWITCH 1).
+4. Modem to router: line only, no pills.
+5. POE switch to Motu: pills only, no line. The switch end reads MOTU SWITCH, the Motu end reads the switch port (PORT 6).
+6. Pill name overrides: a fixed list in NetCommon gives a hub model its own pill text in place of the sheet's DEVICE NAME (SAVANT MOTU = MOTU SWITCH). The block itself still shows the sheet name.
+Closet placement
+1. Left column, top to bottom: modem, router, then switches in sheet order.
+2. Each switch's closet devices sit to its right in two staggered columns, in port order from the top, starting in the right column and alternating.
+3. The Motu sits at the bottom right inside the closet frame. Its devices (SIPAs) sit just outside the frame to its right, in Motu port order from the top. The Motu model is a fixed list in NetCommon, so another model can be added later.
+Room placement
+1. Two columns of room frames right of the closet, as the PDF. The number of columns comes from the room bank's headers, so a bigger job can add a third.
+2. Each room frame goes in its room bank spot (row and column), with frames in a row lined up at the top. A blank cell stays empty. A row where no room has anything to draw is closed up. A room missing from the bank is still drawn, below the last row by feeding switch and lowest port, and is listed at the end so a misspelled zone shows up.
+3. Inside a room: WiFi devices at the top in sheet order, each with its NET - WIFI bubble on the left, then wired devices by switch and port.
+4. A WiFi device goes in its zone's room frame. A zone with only WiFi devices gets a small frame in its room bank spot (the top rows, as the PDF), or above the room columns if it isn't in the bank.
+5. The SIPAs use the empty left spot beside the last room (Media Room), as the PDF. If that spot is taken, the Motu and SIPAs go below the last row.
+Line routing (starting point; Light settles it in Step 6 before any routing code)
+1. Out, vertical, in, as video. Verticals nest so lines from one switch don't cross.
+2. Lines to the second room column run through the gaps between frames, not across a room.
+3. Router to the first switch: out right, down, into port 1 from the right. Router to a lower switch: out right, back left above the first switch, down its left side, back right below it, down, into port 1 from the right.
+4. Lines route around blocks. Ports in numeric order should keep this simple.
+Row checks (the row is skipped and listed at the end)
+1. The uplink name isn't on the sheet as a hub or modem.
+2. The port isn't on that hub, or another row already uses it.
+3. A device is on a switch's port 1, which is kept for the uplink.
+4. A hub's block isn't in the drawing, or its model holds /.
+5. The name is a duplicate, or a name or model holds | or ;.
+6. A DEVICE with a blank or ? uplink is skipped without being listed.
+7. A row whose DEVICE MODEL starts with LUTRON is always skipped without being listed, even with an uplink. The start word is a fixed list in NetCommon. The Savant Lutron LEAP Bridge starts with SAVANT, so it is drawn, as on the PDF.
 Files and fixed lists
 File	Holds
 NetCommon.lsp	Settings (prefix NET, type to block, signal to layer, pill word, defaults, required columns), workbook reader, port reading, routing helpers
@@ -103,10 +143,28 @@ Dec 21	WiFi device text	NET - WIFI DEVICE shows DEVICE_MODEL (as on the PDF) ins
 Dec 21	Future proofing	Steiner is the base job, but blocks are also made for later jobs where possible, e.g. the 48-port switch. Light confirmed the four Luxul switch model names
 Dec 21	Modem block	One generic block, NET - MODEM, for every provider, since modem ports don't differ by model. The sheet's TYPE is MODEM and DEVICE MODEL holds the provider. Replaces NET - MODEM (ISP)
 Dec 21	Standard	Generic hub rule (same ports on every model = one generic block with its own TYPE) added to Diagram Block and Naming Standards, from the modem block
+Dec 21	Goal	The output matches 1100 Uptown Network.pdf as closely as possible, with the same formatting and block placement
+Dec 21	POE layer	POE runs use the template layer POE
+Dec 21	Pills	One at each end: the switch end names the device, the device end reads PORT n; hub to hub names the other hub
+Dec 21	Arrowheads	None
+Dec 21	Names	Room devices are zone + device name; closet devices use the device name only
+Dec 21	Closet	Hubs in a left column, devices staggered in two columns in port order. The Motu is in the closet with the SIPAs just outside it at the bottom (hard-coded)
+Dec 21	Rooms	Two columns (a setting), ordered by switch and port. WiFi devices go in their room; WiFi with no room frame goes above the room groups
+Dec 21	Routing	Video's out, vertical, in is the starting point. Light adjusts it later to follow the PDF's placement and route around blocks
+Dec 21	Row checks	Bad uplink, bad or used port, missing hub block and duplicate names are skipped and listed. Port 1 on a switch is the uplink only. SRC_n stores POE. Apostrophe styles match
+Dec 21	Port edges	As the PDF, and the blocks are drawn that way: switch port 1 on the right, modem LAN left and WAN right
+Dec 21	Motu uplink	No line, pills only. The switch pill reads MOTU SWITCH from a pill name list in NetCommon, not the sheet name
+Dec 21	Standard	Match the example PDF as closely as possible, added to Diagram Block and Naming Standards
+Dec 21	Room order	Optional ROOM ORDER column on the sheet sets each room frame's position, so the layout can match the PDF. Blank = port order
+Dec 21	Room bank	A ROOM BANK list on the main sheet (moved there by Light) names each room once, in order, and every device with that zone follows it. Replaces the ROOM ORDER column, to avoid data entry errors
+Dec 21	Standard	Room bank added to Diagram Block and Naming Standards as an option, not a requirement. Video doesn't need it
+Dec 21	Room table	The room bank is a table with LEFT and RIGHT columns that mirrors the PDF's two columns of rooms, read left to right, row by row. A blank cell is an empty spot. No dropdowns on the sheet. Replaces the single list
+Dec 21	Lutron	Lutron devices stay on the sheet but are never on the diagram, and their rooms aren't in the room bank. Replaces the earlier Lutron decision. The Savant Lutron LEAP Bridge is still drawn (on the PDF, POE Switch 2 port 11)
 Open items
 [x] List the network blocks already drawn (names, ports, attributes) in the block list and Network-Blocks.xlsx (Dec 21)
-[ ] Decide the edge for port 1 on the switches and for the modem's WAN and LAN (with placement)
-[ ] Steps 1-3: extract, compare and build the network sheet
-[ ] Decide the layer for POE runs (signal words decided Dec 21: PORT and LAN = Network)
-[ ] Decide pill text and placement for network runs
-[ ] Ask Light for the network routing rules before any routing code
+[x] Light confirms the port edges: as the PDF (port 1 right, modem LAN left and WAN right)
+[x] Room order: room bank added to the sheet (Dec 21)
+[x] Steps 1-3: extract, compare and build the network sheet (sheet checked Dec 21)
+[x] Decide the layer for POE runs (signal words decided Dec 21: PORT and LAN = Network)
+[x] Decide pill text and placement for network runs
+[ ] Settle the network routing rules with Light before any routing code (starting point in the rules list)
