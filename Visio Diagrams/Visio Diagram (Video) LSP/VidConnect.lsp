@@ -143,8 +143,6 @@
 ;; tagged like the line plus "PILL" so a rerun deletes it. Skipped when the
 ;; drawing has no VID - TAG block.
 ;; ----------------------------------------------------------------------------
-;; Fits LABEL attribute a inside the pill: narrows its width factor down to
-;; *VC:PILL-MIN-WF*, then lowers its height, lifted so it stays centered.
 (defun VC:FitLabel (a / lo hi w wf h nh ap)
   (vla-Update a)
   (vla-GetBoundingBox a 'lo 'hi)
