@@ -16,10 +16,11 @@ There are three kinds of block: generic blocks reused for many devices, unique b
 
 Kind	Used for	One block per	Examples
 Generic	Devices that all look alike on the diagram: sources, baluns, displays, speakers	Variation	VID - SOURCE, VID - BALUN, VID - DISPLAY, AV - SPEAKERS (LR)
-Unique	Hubs and amplifiers whose ports differ by model	Equipment model	VID - MATRIX (AV PRO AC-AXION-8), AV - AMP (B&W CDA-2HD)
+Unique	Hubs and amplifiers whose ports differ by model (a hub with the same ports on every model is generic, see below)	Equipment model	VID - MATRIX (AV PRO AC-AXION-8), AV - AMP (B&W CDA-2HD)
 Pill	The label at the end of a run	Routine	VID - TAG for video; audio has its own
 
 • Sources stay generic even when the source has a model. Cable boxes and Apple TVs use the routine's SOURCE block (VID - SOURCE, AV - SOURCE). Each routine has its own blocks; no block is shared between routines (decided Dec 18).
+• A hub whose ports are the same for every model is one generic block with its own word in the sheet's TYPE column (not HUB), e.g. TYPE MODEM = NET - MODEM for every provider. It keeps DEVICE_MODEL, which prints the sheet's model. A hub whose ports change by model stays a unique block with TYPE HUB (decided Dec 21, from network).
 • A source with ports unlike every other source gets its own block. The audio Pro Host (headphone outlet, analog) is the first case.
 • Where pills go is set by each routine, because it is unique to each diagram.
 • Every pill's label is fitted inside the pill by the Connect code: the width factor is narrowed first, down to a minimum (0.7 in video), then the height is lowered and the text kept centered. The fit width and minimum are settings in the Connect file; the pill block itself is never stretched (decided Dec 21, from video VC:FitLabel).
@@ -54,6 +55,9 @@ Rules for names:
 • Generic blocks (VID - SOURCE, VID - BALUN, VID - DISPLAY) are prefix plus a plain word and never take a value in parentheses. Speakers are the only generic block with one, <PREFIX> - SPEAKERS (<LAYOUT>).
 • Within one routine, two blocks must never end in the same (DEVICE MODEL). Different routines may (VID - AVR (MARANTZ CINEMA 40) and AV - AVR (MARANTZ CINEMA 40)), because the prefix tells them apart.
 • The full block list per routine is kept in the routine’s <Sys>-Blocks.xlsx; its rules are in the routine’s plan file.
+
+Undecided uplinks
+A non-hub sheet row whose UPLINK is blank or ? is skipped (a hub with a blank uplink is still the main hub) by Grid and not listed as an error, because some wiring (such as Lutron processors on a network) is decided late in the job (decided Dec 21, from network). Not final: there may be devices that must be drawn even with a blank uplink, so revisit this rule when one turns up.
 
 Attributes and port tags
 Every block carries the same core attributes. The code fills only the attributes a block actually has.
