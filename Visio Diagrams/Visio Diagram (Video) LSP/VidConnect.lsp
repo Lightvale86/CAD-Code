@@ -9,6 +9,8 @@
 ;; Shared settings (prefix, pill word, signal layers, routing, xdata apps) are in VidCommon.lsp.
 ;; ----------------------------------------------------------------------------
 (setq *VC:PILL-DIST* 12.0) ; Distance along the line from each port to its pill's insertion point
+(setq *VC:PILL-TEXT-W* 11.0) ; Widest LABEL text that fits inside the pill (12" pill, 1/2" each end)
+(setq *VC:PILL-MIN-WF* 0.7)  ; Narrowest width factor before the LABEL height is lowered instead
 
 ;; ----------------------------------------------------------------------------
 ;; 2. VIDCOMMON CHECK
