@@ -26,7 +26,7 @@ RECEIVER NAME	Balun name. Blank = <ZONE> AV BALUN, numbered 1, 2 when a zone has
 • One row per device, not per run. Every display gets a balun, which is never on the sheet: hub output > BALUN > DISPLAY.
 • A hub fed by another hub always lands on its own input 1.
 • Display name on the drawing = ZONE DESCRIPTION + DEVICE NAME (SITTING ROOM HDTV), and must be unique.
-• Names are matched ignoring case, and every attribute value is written in upper case. A name or model can't contain |, ; or /. Any / is changed to - by hand.
+• Names are matched ignoring case, and every attribute value is written in upper case. A name or model can't contain | or ;. A hub's DEVICE MODEL can't contain / (it is part of the block name; change it to - by hand), but names may (A/V MATRIX 1).
 Block list
 One block per variation, with no visibility states and no STATE column. Every name starts with VID - . Blocks drawn Dec 18; full attribute list in Video-Blocks.xlsx.
 Block	Kind	Inputs	Outputs
@@ -98,13 +98,14 @@ Dec 18	Routing	VidCommon Change 1 leaves out the block-aware routing (old sectio
 Dec 18	Block box	GetBoundingBox replaces VD:VisibleBox's explode, since there are few or no dynamic blocks. Added to the standard
 Dec 18	Ports	VidCommon reads ports with VD:ParseTag (tag gives (side num signal)) and VD:BuildBlockCache returns (side num signal pt tag) per port
 Dec 18	Routing rule	Copy the 1100 Uptown routing. Every line is out, vertical, in. Runs are grouped by the shared hub. The vertical X = the group's leftmost input X - stub - step x k. Down runs count k from the highest start, up runs from the lowest start, each from 0. A target left of its output (hub to hub) goes out, down, left, down, right on a lane halfway between the blocks. Level ports get a straight line. No block avoidance (VidCommon section 4)
+Dec 21	Slash	AutoCAD block names cannot hold /, so only a hub's DEVICE MODEL (part of its block name) is refused with / (VidGrid skips the row). Names (DEVICE NAME, RECEIVER NAME, ZONE DESCRIPTION) may hold / in Excel and CAD, e.g. A/V MATRIX 1
 Open items
-[ ] Code: Grid finds hub blocks (named VID - <WORD> (<DEVICE MODEL>), e.g. VID - MATRIX (AV PRO AC-AXION-8)) by the VID -  start and by the (MODEL) ending, with a plain string compare
+[x] Code (VidGrid Change 1, via VD:HubBlock): Grid finds hub blocks (named VID - <WORD> (<DEVICE MODEL>), e.g. VID - MATRIX (AV PRO AC-AXION-8)) by the VID -  start and by the (MODEL) ending, with a plain string compare
 [ ] Code: read P_<SIGNAL>_IN_n / P_<SIGNAL>_OUT_n, take the signal from the tag, and drop *VD:LINK-SIGNALS* (VD:BuildBlockCache, VG:LinkProblem, VC:PairPorts, VC:PillText)
 [ ] Code: rename AUDIO to ANALOG in *VD:SIGNAL-LAYERS* (VidCommonRedux)
 [ ] Code: add a VID prefix setting in VidCommon; type-to-block words become VID - SOURCE etc.
 [ ] VidCommonRedux section 3A comment still mentions visibility states
-[ ] Code: Grid must not let a second row for the same source use its next output; a video source has one output (decided Dec 18)
+[x] Code (VidGrid Change 1): Grid must not let a second row for the same source use its next output; a video source has one output (decided Dec 18)
 [ ] Code: delete VD:SortItems from VidCommonRedux (unused; Light OK'd removing it)
 [ ] Later: optional setting to wrap room frames into more columns (Dec 15)
 [ ] Later: lane ordering left out on purpose; Light plans to rebuild NetGrid/NetConnect using the video code as the base

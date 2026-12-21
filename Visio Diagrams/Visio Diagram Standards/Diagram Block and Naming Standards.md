@@ -49,7 +49,7 @@ How the code finds a block:
 Rules for names:
 • Sheet names are matched ignoring case, and every attribute value is written in upper case.
 • Never use | or ; in a device name, model or block name. Both are separators inside SRC_n.
-• Never use / in the sheet or in CAD. A model with / is written with - instead, changed by hand before any run, so the code never swaps it.
+• AutoCAD block names cannot hold /, so / is refused only where a value becomes part of a block name: the DEVICE MODEL of a unique block (hub, amp). Such a model is written with - instead, changed by hand before any run, so the code never swaps it; Grid skips a row whose unique-block model holds /. Names (DEVICE NAME, ZONE DESCRIPTION and the like) may hold / in the sheet and in CAD, e.g. A/V MATRIX 1 (decided Dec 21).
 • Generic blocks (VID - SOURCE, VID - BALUN, VID - DISPLAY) are prefix plus a plain word and never take a value in parentheses. Speakers are the only generic block with one, <PREFIX> - SPEAKERS (<LAYOUT>).
 • Within one routine, two blocks must never end in the same (DEVICE MODEL). Different routines may (VID - AVR (MARANTZ CINEMA 40) and AV - AVR (MARANTZ CINEMA 40)), because the prefix tells them apart.
 • The full block list per routine is kept in the routine’s <Sys>-Blocks.xlsx; its rules are in the routine’s plan file.

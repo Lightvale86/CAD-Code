@@ -30,7 +30,7 @@ Turn the extract into the sheet the routine reads: one row per device, laid out 
 2.  Copy Category, VLAN and IP across as they are. The code ignores them.
 3.  Add the diagram columns. The code finds them by header text, so their order is free.
 4.  Fill anything the Steiner sheet does not record (ports, OFE items) from the drawing.
-5.  Names are matched ignoring case. Never use |, ; or / in a name or model (write - for /, by hand).
+5.  Names are matched ignoring case. Never use | or ; in a name or model. / is allowed in names, but not in a hub's or amp's DEVICE MODEL, which becomes part of its block name (write - for /, by hand).
 Column	Required	Meaning
 TYPE	Yes	Device role, typed by hand (video: SOURCE, HUB, DISPLAY)
 DEVICE MODEL	Hubs	Top line on generic blocks. For a hub, the value its block name ends in: <WORD> (<DEVICE MODEL>). OFE = owner furnished
