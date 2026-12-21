@@ -43,6 +43,8 @@
 (setq *VD:XDATA-APP* "VIDCONNECT") ; Xdata app that tags VIDCONNECT lines and pills
 (setq *VD:STUB-LEN* 24.0) ; Room for a pill: forward runs turn this far before the input, back runs out and in
 (setq *VD:TURN-STEP* 6.0) ; Gap between the verticals of runs in one group (4B)
+(setq *VD:BACK-LANE* 6.0)  ; Back (hub to hub) run: lane height above the target block's top
+(setq *VD:BACK-STUB* 18.0) ; Back run: last vertical this far left of the target's input
 
 ;; ----------------------------------------------------------------------------
 ;; 2. SHARED BY ALL VIDEO COMMANDS
@@ -297,7 +299,7 @@
      (list o (list x (cadr o) z) (list x (cadr i) z) i))))
 
 ;; Out, down, left, down, right for a target left of its output.
-;; Lane: halfway between the two blocks, or below both when they overlap in height.
+;; Lane: *VD:BACK-LANE* above a target block below it, else halfway or below both.
 (defun VD:BackRoute (run / o i z ob ib x1 x2 ly)
   (setq o  (nth 2 run)
         i  (nth 3 run)
@@ -305,29 +307,15 @@
         ob (nth 4 run)
         ib (nth 5 run)
         x1 (+ (car o) *VD:STUB-LEN*)
-        x2 (- (car i) *VD:STUB-LEN*)
+        x2 (- (car i) *VD:BACK-STUB*)
         ly (cond
              ((not (and ob ib)) (/ (+ (cadr o) (cadr i)) 2.0))
-             ;; Target block below the output's block
-             ((< (cadadr ib) (cadar ob)) (/ (+ (cadadr ib) (cadar ob)) 2.0))
+             ;; Target block below the output's block: lane just above the target
+             ((< (cadadr ib) (cadar ob)) (+ (cadadr ib) *VD:BACK-LANE*))
              ;; Target block above the output's block
              ((> (cadar ib) (cadadr ob)) (/ (+ (cadar ib) (cadadr ob)) 2.0))
              (T (- (min (cadar ob) (cadar ib)) *VD:STUB-LEN*))))
   (list o (list x1 (cadr o) z) (list x1 ly z) (list x2 ly z) (list x2 (cadr i) z) i))
-
-;; Lane Y between lo and hi: the middle of the widest gap not crossed by another
-;; run's output or input height, so a back run's lane keeps clear of nearby lines.
-(defun VD:LaneY (lo hi runs / ys best ly)
-  (setq ys   (vl-sort
-               (append (list lo hi)
-                       (vl-remove-if-not '(lambda (y) (< lo y hi))
-                         (apply 'append
-                                (mapcar '(lambda (r) (list (cadr (nth 2 r)) (cadr (nth 3 r)))) runs))))
-               '<)
-        best -1.0)
-  (mapcar '(lambda (a b) (if (> (- b a) best) (setq best (- b a) ly (/ (+ a b) 2.0))))
-          ys (cdr ys))
-  ly)
 
 ;; ----------------------------------------------------------------------------
 ;; 5. VIDGRID AND VIDCONNECT INPUT
