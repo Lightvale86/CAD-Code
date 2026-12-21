@@ -1,7 +1,7 @@
 Diagram routine build primer
 Dec 18, 2026 · @Light
-How to build each new diagram routine (power, control, audio, network) in six steps, using the Steiner Systems Configuration workbook as the example. The video routine (VidCommonRedux, VidGridRedux, VidConnectRedux) is the worked model. Block, attribute and port rules are in Diagram Block and Naming Standards; where the two differ, the standard wins. Each routine's own plan and decisions live in its <Type> Diagram Routine, plan, blocks and decisions file.
-Ground rules for every step: Claude confirms its understanding before doing anything, writes no code until asked, and writes new code as Redux copies that Light reviews and commits.
+How to build each new diagram routine (power, control, audio, network) in six steps, using the Steiner Systems Configuration workbook as the example. The video routine (VidCommon, VidGrid, VidConnect in Visio Diagram (Video) LSP, tested Dec 21) is the worked model. Block, attribute and port rules are in Diagram Block and Naming Standards; where the two differ, the standard wins. Each routine's own plan and decisions live in its <Type> Diagram Routine, plan, blocks and decisions file.
+Ground rules for every step: Claude confirms its understanding before doing anything, writes no code until asked, and writes new code into the routine's own LSP folder for Light to review and commit.
 Excel files (extracts, sample sheets, <Sys>-Blocks.xlsx block lists) are kept out of the repo, in Light's local LISP Visio Diagrams folder, one subfolder per routine. Claude opens them only when Light names one.
 
 1. Extract the system's rows
@@ -77,12 +77,12 @@ Write the rules in the routine's plan file (<Type> Diagram Routine, plan, blocks
 6. Code
 Each routine is three files in its own Visio Diagram (<Type>) LSP folder, with its own Common file (no shared Common). Every hard-coded list lives in the settings section at the top of the Common file.
 File	Holds
-<Sys>CommonRedux.lsp	Settings (type to block, signal to layer, defaults, required columns), workbook reader, shared helpers
-<Sys>GridRedux.lsp	Reads the sheet, checks rows, places blocks in frames, fills attributes, then runs Connect
-<Sys>ConnectRedux.lsp	Reads SRC_n, routes lines on the signal layer, adds pills; reruns replace old lines
+<Sys>Common.lsp	Settings (prefix, type to block, signal to layer, defaults, required columns), workbook reader, port list, routing helpers
+<Sys>Grid.lsp	Reads the sheet, checks rows, places blocks in frames, fills attributes, then runs Connect
+<Sys>Connect.lsp	Reads SRC_n, routes lines on the signal layer, adds pills; reruns replace old lines
 1.  Claude sends the full change list (Change #, steps ordered bottom of file up) and waits for Light's OK.
-2.  New versions are Redux copies (VidGridRedux.lsp), written straight into the repo. The originals stay untouched.
-3.  Redux files load each other by their Redux names and set their own loaded flags, so an old file already loaded is never used. Command names stay the same, so never load old and Redux in one session.
+2.  New files use plain names (VidGrid.lsp, no Redux), written into Visio Diagram (<Type>) LSP. Earlier code stays untouched in Visio Diagram OLD Code.
+3.  Each file sets its own loaded flag (video: *VD:LOADED*, *VC:LOADED*) and loads the others by name when the flag is nil. Old files use the same command names, so never load old and new files in one session.
 4.  Change numbering: the last Change # in that file's commits + 1; a file with none starts at Change 1.
 5.  Light tests in AutoCAD and commits. Claude never commits or pushes.
 6.  After all steps, Claude reviews only the changed lines and reports what it finds.

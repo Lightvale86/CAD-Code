@@ -2,12 +2,12 @@ Diagram block and naming standard
 Dec 18, 2026 · @Light
 
 Purpose
-Every diagram routine (video, audio, power, control, network) uses the same block kinds, block names, attribute tags and port tags, so one set of habits covers all of them. This standard comes out of the audio routine build and follows the video Redux routine, which stays the model. Where audio added something, it is marked as new, and the last section lists what video would change to match.
+Every diagram routine (video, audio, power, control, network) uses the same block kinds, block names, attribute tags and port tags, so one set of habits covers all of them. This standard comes out of the audio routine build and the video routine (VidCommon, VidGrid, VidConnect), which is the model. Where audio added something, it is marked as new.
 
 Repository layout
 All diagram folders sit under Visio Diagrams in the repo:
 • Visio Diagram Standards: this file, Diagram Routine Build Primer (the step-by-step for building a routine) and one plan file per routine (Video, Audio, ...). Every project reads these.
-• Visio Diagram (<Type>) LSP (AV, Control, Network, Power, Video): where each routine's new code goes. Empty since Dec 18 except the example PDF for that diagram.
+• Visio Diagram (<Type>) LSP (AV, Control, Network, Power, Video): where each routine's new code goes, beside the example PDF for that diagram. Video holds VidCommon, VidGrid and VidConnect (Dec 21).
 • Visio Diagram OLD Code: every earlier version of the diagram routines (originals, Redux files and old plan files), one folder per routine named Visio Diagram (<Type>) LSP OLD. Read only, for reference when a project needs the earlier iterations.
 • Excel files (extracts, sample sheets, <Sys>-Blocks.xlsx block lists) stay out of the repo. They live in Light's local LISP Visio Diagrams folder, one subfolder per diagram, which is a separate folder from the repo's Visio Diagrams. Open them only when Light names one.
 
@@ -86,7 +86,7 @@ SRC_1 = MEDIA RM SURROUND SOUND|13|ANALOG;MEDIA RM SURROUND SOUND|14|ANALOG
 An input with one feed looks exactly as it does in video, so the change is backward compatible. Multiple feeds are allowed only where a fixed list in Common permits them, such as the Marantz output groups. Anything else is skipped and listed at the end.
 
 Fixed lists in Common settings
-Anything hard-coded lives as a short list in the settings section at the top of the routine’s own <Sys>CommonRedux.lsp, never as if-statements in Grid or Connect. Each routine has one Common file shared by all of its files, with no second Common.
+Anything hard-coded lives as a short list in the settings section at the top of the routine’s own <Sys>Common.lsp, never as if-statements in Grid or Connect. Each routine has one Common file shared by all of its files, with no second Common.
 
 List	Holds	Audio example
 Block prefix	The routine's prefix	AV
@@ -98,15 +98,6 @@ Model exceptions	Sheet model to block, where the name pattern can’t cover it	O
 
 A missing layer falls back to the current layer, and layers are never created.
 
-What changes for Video
-The video blocks are drawn (VID - SOURCE, VID - BALUN, VID - DISPLAY, VID - MATRIX (AV PRO AC-AXION-8), VID - AVR (MARANTZ CINEMA 40), VID - TAG), and the new video code (VidCommon, VidGrid, VidConnect) will be written to this standard. The earlier Redux code differs in these places:
-
-Area	Video Redux code	To match
-Block names	No prefix; hub block name = DEVICE MODEL exactly (AV PRO AC-AXION-8)	VID - prefix on every block; hubs found by the VID -  start and (MODEL) ending with plain string compares
-Port tags	P_IN_n / P_OUT_n, signal from a fixed link-signal table	Numbered P_<SIGNAL>_IN_n / P_<SIGNAL>_OUT_n on every block, signal from the output's tag, no link-signal table
-DEVICE_MODEL	On every block, hubs included	Generic blocks only; unique blocks show the model as plain text
-Signal word	AUDIO	ANALOG, to match the Analog Audio layer
-Pill	VID TAG	VID - TAG
-
+Video
+The video blocks (VID - SOURCE, VID - BALUN, VID - DISPLAY, VID - MATRIX (AV PRO AC-AXION-8), VID - AVR (MARANTZ CINEMA 40), VID - TAG) and the video code (VidCommon, VidGrid, VidConnect, Dec 21) follow this standard. The earlier Redux differences (no prefix, P_IN_n tags, link-signal table, AUDIO, DEVICE_MODEL on hubs) are all resolved.
 Video keeps one feed per input in SRC_n: no video block takes several feeds into one input (decided Dec 18).
-DEVICE_TAG, DEVICE_NAME, SRC_n and the one-Common-per-routine layout already match.
