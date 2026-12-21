@@ -175,7 +175,8 @@
       (setq obj (vla-InsertBlock space (vlax-3d-point pt) name 1.0 1.0 1.0 0.0))
       (vla-put-Layer obj (vla-get-Layer pline))
       (foreach a (vlax-invoke obj 'GetAttributes)
-        (if (= (strcase (vla-get-TagString a)) "LABEL") (vla-put-TextString a (strcase text))))
+        (if (= (strcase (vla-get-TagString a)) "LABEL")
+          (progn (vla-put-TextString a (strcase text)) (VC:FitLabel a))))
       (VD:PutXdata (vlax-vla-object->ename obj) *VD:XDATA-APP* (append tags '("PILL"))))))
 
 ;; ----------------------------------------------------------------------------
