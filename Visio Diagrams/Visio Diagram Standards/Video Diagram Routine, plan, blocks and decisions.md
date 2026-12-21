@@ -105,6 +105,8 @@ Dec 21	Hand-inserted blocks	None: blocks only come from VIDGRID, and a change me
 Dec 21	Room gap	Balun to display gap is 46" (3'-10") so both pills fit on the run (*VG:ROOM-DEV-GAP*, VidGrid Change 3)
 Dec 21	Pill size	VID - TAG is 12" x 3", LABEL 3/4" Center justified in the middle of the pill. Pill stacking at a hub follows the hub block's port pitch, not code
 Dec 21	Pill text	VidConnect fits each LABEL to *VC:PILL-TEXT-W* (11"): width factor first, down to *VC:PILL-MIN-WF* (0.7), then a lower height lifted to stay centered (VC:FitLabel, VidConnect Change 2)
+Dec 21	Back run	A hub-to-hub run into a lower hub takes a lane 6" above that hub's top (*VD:BACK-LANE*) and turns down 18" left of its input (*VD:BACK-STUB*), fixed distances, no lane search (VidCommon Change 2)
+Dec 21	Frames	Room frames: 6" pad, 3" title 3" under the blocks, frames 1'-0" apart (*VG:ROOM-GAP-Y* 27, block to block). Closet keeps a 12" pad and 4-1/2" title (VidGrid Change 4)
 Open items
 [x] Code (VidGrid Change 1, via VD:HubBlock): Grid finds hub blocks (named VID - <WORD> (<DEVICE MODEL>), e.g. VID - MATRIX (AV PRO AC-AXION-8)) by the VID -  start and by the (MODEL) ending, with a plain string compare
 [ ] Code: read P_<SIGNAL>_IN_n / P_<SIGNAL>_OUT_n, take the signal from the tag, and drop *VD:LINK-SIGNALS* (VD:BuildBlockCache, VG:LinkProblem, VC:PairPorts, VC:PillText)
