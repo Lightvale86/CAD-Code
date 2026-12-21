@@ -144,6 +144,29 @@
 ;; tagged like the line plus "PILL" so a rerun deletes it. Skipped when the
 ;; drawing has no VID - TAG block.
 ;; ----------------------------------------------------------------------------
+;; Fits LABEL attribute a inside the pill: narrows its width factor down to
+;; *VC:PILL-MIN-WF*, then lowers its height, lifted so it stays centered.
+(defun VC:FitLabel (a / lo hi w wf h nh ap)
+  (vla-Update a)
+  (vla-GetBoundingBox a 'lo 'hi)
+  (setq w (- (car (vlax-safearray->list hi)) (car (vlax-safearray->list lo))))
+  (if (> w *VC:PILL-TEXT-W*)
+    (progn
+      (setq wf (* (vla-get-ScaleFactor a) (/ *VC:PILL-TEXT-W* w))
+            h  (vla-get-Height a))
+      ;; Still too wide at the minimum width factor: lower the height for the rest
+      (if (< wf *VC:PILL-MIN-WF*)
+        (setq nh (* h (/ wf *VC:PILL-MIN-WF*))
+              wf *VC:PILL-MIN-WF*))
+      (vla-put-ScaleFactor a wf)
+      (if nh
+        (progn
+          (setq ap (vlax-get a 'TextAlignmentPoint))
+          (vla-put-Height a nh)
+          ;; Center justification sits on the baseline, so lift by half the height lost
+          (vlax-put a 'TextAlignmentPoint
+                    (list (car ap) (+ (cadr ap) (/ (- h nh) 2.0)) (caddr ap))))))))
+
 (defun VC:Pill (space pline dist text tags / name pt obj)
   (setq name (VD:BlockName *VD:PILL-WORD*))
   (if (and (tblsearch "BLOCK" name)
