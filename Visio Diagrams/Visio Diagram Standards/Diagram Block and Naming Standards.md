@@ -22,6 +22,7 @@ Pill	The label at the end of a run	Routine	VID - TAG for video; audio has its ow
 • Sources stay generic even when the source has a model. Cable boxes and Apple TVs use the routine's SOURCE block (VID - SOURCE, AV - SOURCE). Each routine has its own blocks; no block is shared between routines (decided Dec 18).
 • A source with ports unlike every other source gets its own block. The audio Pro Host (headphone outlet, analog) is the first case.
 • Where pills go is set by each routine, because it is unique to each diagram.
+• Every pill's label is fitted inside the pill by the Connect code: the width factor is narrowed first, down to a minimum (0.7 in video), then the height is lowered and the text kept centered. The fit width and minimum are settings in the Connect file; the pill block itself is never stretched (decided Dec 21, from video VC:FitLabel).
 • A speaker variation is a layout: LR (pair), LR2 (two pairs), DT (single stereo), LCR (left, center, right), SUB (single sub).
 
 Block naming
@@ -73,6 +74,7 @@ Port rules:
 3.  Every port tag is numbered, single-port blocks too (P_HDMI_OUT_1, never P_HDMI_OUT). The signal always comes from the output’s tag, never from a table of link types (decided Dec 18).
 4.  Tags use letters, numbers and underscores only. Label values may hold # but not %%.
 5.  Port labels come from the block’s attribute defaults. The sheet gives port numbers only.
+6.  Each routine's Common reads a block's ports into one list, an entry per port of (side num signal pt tag), parsed from the tag (side IN or OUT, the port number, the signal word, the alignment point and the full tag). Grid and Connect use only this list, never the tags directly (decided Dec 21, from video VD:ParseTag and VD:BuildBlockCache).
 
 SRC_n and multiple feeds
 SRC_n records what feeds input n, so Connect can draw every line from the drawing alone, without Excel. Grid writes one hidden SRC_n per input as FROM|PORT|SIGNAL:

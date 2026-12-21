@@ -1,6 +1,6 @@
 Video diagram routine: plan, blocks and decisions
 Dec 18, 2026 · @Light
-The video routine is the model for every diagram routine. The Redux files (VidCommonRedux, VidGridRedux, VidConnectRedux) are the latest code and this file replaces the Dec 15 Video-Diagram-Plan.md. Since Dec 18 all earlier code and the old plan are in Visio Diagrams\Visio Diagram OLD Code\Visio Diagram (Video) LSP OLD, and Visio Diagrams\Visio Diagram (Video) LSP holds only the example PDF; new code goes there. The cross-routine rules are in Diagram Block and Naming Standards. This file is edited from the video project only; the audio project keeps its own file.
+The video routine is the model for every diagram routine. The current code is VidCommon.lsp, VidGrid.lsp and VidConnect.lsp in Visio Diagrams\Visio Diagram (Video) LSP, written Dec 18-21 and tested in AutoCAD on the NEW 1217 sample. This file replaces the Dec 15 Video-Diagram-Plan.md. All earlier code (the originals and the Redux files) and the old plan are in Visio Diagrams\Visio Diagram OLD Code\Visio Diagram (Video) LSP OLD, for reference only. The cross-routine rules are in Diagram Block and Naming Standards. This file is edited from the video project only; the audio project keeps its own file.
 Plan
 The job is Steiner (1100 Uptown, video sheet). Light draws the blocks, tests in AutoCAD and commits.
 Step	What	Output	State
@@ -9,9 +9,9 @@ Step	What	Output	State
 3	Build the routine's sheet (one row per device)	Video-Diagram-Sample-Devices.xlsx	Done
 4	Blocks and attributes	Video-Blocks.xlsx	Done (drawn Dec 18)
 5	Rules list	This file (rules); Video-Blocks.xlsx (block list)	Done
-6	Code: VidCommonRedux, VidGridRedux, VidConnectRedux	Redux written (now in Visio Diagram OLD Code\Visio Diagram (Video) LSP OLD). New code goes in Visio Diagram (Video) LSP	Redux not tested in AutoCAD
+6	Code: VidCommon, VidGrid, VidConnect	Visio Diagram (Video) LSP (earlier Redux code in Visio Diagram OLD Code)	Done; tested on the NEW 1217 sample Dec 21
 The Excel files in the Output column are not in the repo. They are in Light's local LISP Visio Diagrams folder, Video subfolder.
-The original VidCommon, VidGrid and VidConnect sit beside the Redux files in the OLD folder. The Redux files use the same command names (VIDGRID, VIDCONNECT), so only one set is loaded at a time.
+The original and Redux files in the OLD folder use the same command names (VIDGRID, VIDCONNECT), so never load them in the same session as the new files.
 Video sheet
 Row 1 holds the titles (IP TABLE, VIDEO TABLE), row 2 the headers, and data starts on row 3. The first blank row ends the data. Columns are found by header text, so their order is free, and Category, VLAN and IP are ignored. Required columns: TYPE, DEVICE NAME, VIDEO UPLINK, VIDEO PORT.
 Column	Meaning
@@ -38,7 +38,7 @@ VID - AVR (MARANTZ CINEMA 40)	Unique	P_HDMI_IN_1-7, P_ANALOG_IN_8	P_HDMI_OUT_1 (
 VID - TAG	Pill	LABEL attribute; insertion point on the line	
 Every block has DEVICE_TAG (hidden), DEVICE_NAME (bottom line) and a hidden SRC_n per input. DEVICE_MODEL (top line) is on generic blocks only; unique blocks show the model as plain text (ruling, Dec 18).
 Ports, signals, layers and pills
-Decided Dec 18: the signal comes from the port tag (P_<SIGNAL>_IN_n / P_<SIGNAL>_OUT_n), and every tag is numbered, single-port blocks too (P_HDMI_OUT_1). The code today still uses P_IN_n / P_OUT_n and the link-type table below, which goes away with that change.
+Decided Dec 18: the signal comes from the port tag (P_<SIGNAL>_IN_n / P_<SIGNAL>_OUT_n), and every tag is numbered, single-port blocks too (P_HDMI_OUT_1). There is no link-type table; the signals each link gets on the current blocks are:
 Link	Signal
 SOURCE > HUB	HDMI
 HUB > BALUN	HDBT
@@ -53,15 +53,15 @@ IR	IR - Speaker
 RS232	RS 232 Straight
 RS232 NULL	RS 232 Null
 A missing layer falls back to the current layer, and layers are never created.
-Pills: every run gets a VID - TAG at both ends, 12 units along the line. Each pill names the far end: a far hub = its port label, a far source = its name, a far device in another room = that room, otherwise the far block's DEVICE_NAME. No arrows. Reruns delete and redraw the old lines and pills.
+Pills: every run gets a VID - TAG at both ends, 12" along the line (*VC:PILL-DIST*). Each pill names the far end: a far hub = its port label, a far source = its name, a far device in another room = that room, otherwise the far block's DEVICE_NAME. Long labels are fitted inside the pill (VC:FitLabel). No arrows. Reruns delete and redraw the old lines and pills.
 Placement: the EQUIPMENT CLOSET frame is at 0,0 with sources in one column (sheet order), the main hub to the right, and fed hubs under their feeder. Room frames stack in one column on the right, in the order each ZONE DESCRIPTION first appears; inside, balun then display. Frames are drawn by the code as a closed polyline plus a title (the VID ROOM block is not used).
 Files and fixed lists
 File	Holds
-VidCommon.lsp	Settings (type to block, signal to layer, link signals, balun default, OFE text, closet name, routing distances), the workbook reader, port reading, routing helpers
+VidCommon.lsp	Settings (prefix, type to block, signal to layer, pill word, balun default, OFE text, closet name, routing distances), the workbook reader, port reading, routing helpers
 VidGrid.lsp	Reads the sheet, checks rows, places blocks in frames, fills attributes and SRC_n, then runs VidConnect on the placed blocks
 VidConnect.lsp	Reads SRC_n, routes lines on the signal layer, adds pills. Also runs alone as VIDCONNECT
 One Common for the routine, no shared Common with other routines. Connect works from the drawing alone: any block with a DEVICE_TAG is equipment, others are ignored.
-The new files in Visio Diagram (Video) LSP use the plain names VidCommon.lsp, VidGrid.lsp and VidConnect.lsp (no Redux), each starting at Change 1. They are not written yet.
+The files in Visio Diagram (Video) LSP use the plain names VidCommon.lsp, VidGrid.lsp and VidConnect.lsp (no Redux); each started at Change 1.
 Decision log
 Date	Topic	Decision
 Dec 15	Layers	From the template, shared by all routines, fallback to the current layer
@@ -109,11 +109,11 @@ Dec 21	Back run	A hub-to-hub run into a lower hub takes a lane 6" above that hub
 Dec 21	Frames	Room frames: 6" pad, 3" title 3" under the blocks, frames 1'-0" apart (*VG:ROOM-GAP-Y* 27, block to block). Closet keeps a 12" pad and 4-1/2" title (VidGrid Change 4)
 Open items
 [x] Code (VidGrid Change 1, via VD:HubBlock): Grid finds hub blocks (named VID - <WORD> (<DEVICE MODEL>), e.g. VID - MATRIX (AV PRO AC-AXION-8)) by the VID -  start and by the (MODEL) ending, with a plain string compare
-[ ] Code: read P_<SIGNAL>_IN_n / P_<SIGNAL>_OUT_n, take the signal from the tag, and drop *VD:LINK-SIGNALS* (VD:BuildBlockCache, VG:LinkProblem, VC:PairPorts, VC:PillText)
-[ ] Code: rename AUDIO to ANALOG in *VD:SIGNAL-LAYERS* (VidCommonRedux)
-[ ] Code: add a VID prefix setting in VidCommon; type-to-block words become VID - SOURCE etc.
-[ ] VidCommonRedux section 3A comment still mentions visibility states
+[x] Code (VidCommon/VidGrid/VidConnect Change 1): ports read as P_<SIGNAL>_IN_n / P_<SIGNAL>_OUT_n, signal from the output's tag, no *VD:LINK-SIGNALS*
+[x] Code (VidCommon Change 1): *VD:SIGNAL-LAYERS* uses ANALOG, no AUDIO
+[x] Code (VidCommon Change 1): *VD:PREFIX* "VID"; block names built by VD:BlockName (VID - SOURCE etc.)
+[x] New VidCommon has no visibility-state comments
 [x] Code (VidGrid Change 1): Grid must not let a second row for the same source use its next output; a video source has one output (decided Dec 18)
-[ ] Code: delete VD:SortItems from VidCommonRedux (unused; Light OK'd removing it)
+[x] Code: VD:SortItems not carried into the new VidCommon; unused VD:IsBlockNamed removed Dec 21
 [ ] Later: optional setting to wrap room frames into more columns (Dec 15)
 [ ] Later: lane ordering left out on purpose; Light plans to rebuild NetGrid/NetConnect using the video code as the base
