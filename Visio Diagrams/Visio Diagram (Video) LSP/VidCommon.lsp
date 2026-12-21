@@ -61,10 +61,6 @@
 (defun VD:EffName (ename)
   (strcase (vla-get-EffectiveName (vlax-ename->vla-object ename))))
 
-;; T when the block's effective name is in names (an ALL CAPS list), else nil.
-(defun VD:IsBlockNamed (ename names)
-  (if (member (VD:EffName ename) names) T))
-
 ;; Handle string of an ename.
 (defun VD:Handle (ename)
   (cdr (assoc 5 (entget ename))))
