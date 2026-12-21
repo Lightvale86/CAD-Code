@@ -2,6 +2,7 @@ Diagram routine build primer
 Dec 18, 2026 · @Light
 How to build each new diagram routine (power, control, audio, network) in six steps, using the Steiner Systems Configuration workbook as the example. The video routine (VidCommon, VidGrid, VidConnect in Visio Diagram (Video) LSP, tested Dec 21) is the worked model. Block, attribute and port rules are in Diagram Block and Naming Standards; where the two differ, the standard wins. Each routine's own plan and decisions live in its <Type> Diagram Routine, plan, blocks and decisions file.
 Ground rules for every step: Claude confirms its understanding before doing anything, writes no code until asked, and writes new code into the routine's own LSP folder for Light to review and commit.
+Threads: when a project first starts, make one thread for each step below, titled Step n: (Thread name), e.g. Step 5: Write Network diagram rules list (decided Dec 21).
 Excel files (extracts, sample sheets, <Sys>-Blocks.xlsx block lists) are kept out of the repo, in Light's local LISP Visio Diagrams folder, one subfolder per routine. Claude opens them only when Light names one.
 
 1. Extract the system's rows

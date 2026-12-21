@@ -7,7 +7,7 @@ Step	What	Output	State
 1	Extract the network rows from the Steiner workbook	SteinerDHome_Network_Extract.xlsx	Done (Dec 21, first pass; Light to adjust)
 2	Compare against the drawing and sort differences	Step 2 review (below)	Done Dec 21; questions open
 3	Build the routine's sheet (one row per device)	Network-Diagram-Sample-Devices.xlsx	Draft Dec 21; Light to adjust
-4	Blocks and attributes	Network-Blocks.xlsx	Started (some blocks already drawn)
+4	Blocks and attributes	Network-Blocks.xlsx	Done (Dec 21; Light checked the final tags)
 5	Rules list	This file (rules); Network-Blocks.xlsx (block list)	Not started
 6	Code: NetCommon, NetGrid, NetConnect	Visio Diagram (Network) LSP	Not started
 The Excel files in the Output column are not in the repo. They are in Light's local LISP Visio Diagrams folder, Network subfolder.
@@ -59,7 +59,7 @@ NET - WIFI DEVICE	Generic, WiFi devices	None	None
 NET - WIFI	WIFI bubble, no attributes	None	None
 NET - TAG	Pill	LABEL attribute	
 NET - SWITCH (SAVANT MOTU)	Unique (drawn Dec 21, tags checked)	P_PORT_IN_1	P_PORT_OUT_2-5
-Tags above are the corrected set; Light reported the fixes made Dec 21. Only NET - SWITCH (SAVANT MOTU) and NET - TAG have been checked by screenshot in their final form.
+Tags above are the final set; Light checked the blocks Dec 21.
 Every block has DEVICE_TAG (hidden), DEVICE_NAME (bottom line) and a hidden SRC_n per input. DEVICE_MODEL (top line) is on generic blocks only. Exceptions: NET - WIFI DEVICE has DEVICE_TAG and DEVICE_MODEL only; NET - WIFI has no attributes; NET - TAG has LABEL only.
 Ports, signals, layers and pills
 The signal comes from the output's port tag (P_<SIGNAL>_OUT_n), every tag numbered, as in the standard. The signal words are PORT (switches, router) and LAN (modem), both treated as Network. The POE layer, pill text and pill placement are to be decided.
@@ -104,7 +104,8 @@ Dec 21	Future proofing	Steiner is the base job, but blocks are also made for lat
 Dec 21	Modem block	One generic block, NET - MODEM, for every provider, since modem ports don't differ by model. The sheet's TYPE is MODEM and DEVICE MODEL holds the provider. Replaces NET - MODEM (ISP)
 Dec 21	Standard	Generic hub rule (same ports on every model = one generic block with its own TYPE) added to Diagram Block and Naming Standards, from the modem block
 Open items
-[ ] List the network blocks already drawn (names, ports, attributes) in the block list and Network-Blocks.xlsx
+[x] List the network blocks already drawn (names, ports, attributes) in the block list and Network-Blocks.xlsx (Dec 21)
+[ ] Decide the edge for port 1 on the switches and for the modem's WAN and LAN (with placement)
 [ ] Steps 1-3: extract, compare and build the network sheet
 [ ] Decide the layer for POE runs (signal words decided Dec 21: PORT and LAN = Network)
 [ ] Decide pill text and placement for network runs
