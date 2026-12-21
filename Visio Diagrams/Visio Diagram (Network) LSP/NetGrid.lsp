@@ -34,11 +34,11 @@
 (setq *NG:AVB-DROP* 12.0)      ; Top of the last room row down to the first AVB device
 
 ;; Rooms
-(setq *NG:ROOM-X* 8.0)         ; Closet frame to the first room column
-(setq *NG:ROOM-COL-GAP* 12.0)  ; Gap between room columns
+(setq *NG:ROOM-X* 28.0)        ; Closet frame to the first room column
+(setq *NG:ROOM-COL-GAP* 32.0)  ; Gap between room columns
 (setq *NG:ROOM-ROW-GAP* 18.0)  ; Gap below a row of rooms (lines run here)
 (setq *NG:WIFI-ROW-GAP* 8.0)   ; Gap below a row of WiFi-only rooms
-(setq *NG:ROOM-LEFT* 50.0)     ; Room frame's left edge to its wired devices (line and pill room)
+(setq *NG:ROOM-LEFT* 30.0)     ; Room frame's left edge to its wired devices (line and pill room)
 (setq *NG:ROOM-RIGHT* 11.0)    ; Wired devices to the room frame's right edge
 (setq *NG:ROOM-PAD* 6.0)       ; Top of a frame, and the sides of a WiFi-only frame, to the blocks
 (setq *NG:ROOM-DEV-GAP* 5.5)   ; Gap between wired devices
