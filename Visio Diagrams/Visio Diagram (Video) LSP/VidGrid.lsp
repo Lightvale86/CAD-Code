@@ -16,7 +16,7 @@
 (setq *VG:TEXT-GAP* 3.0)      ; Gap from a frame's bottom edge up to its title (inside the frame)
 (setq *VG:ROOM-GAP-X* 132.0)  ; Gap from the closet blocks to the room blocks
 (setq *VG:ROOM-GAP-Y* 36.0)   ; Gap between the blocks of stacked rooms
-(setq *VG:ROOM-DEV-GAP* 18.0) ; Gap between blocks inside a room
+(setq *VG:ROOM-DEV-GAP* 46.0) ; Gap between blocks inside a room
 
 ;; ----------------------------------------------------------------------------
 ;; 2. VIDCOMMON CHECK
