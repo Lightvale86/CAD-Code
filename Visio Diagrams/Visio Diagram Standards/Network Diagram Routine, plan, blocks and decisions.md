@@ -9,7 +9,7 @@ Step	What	Output	State
 3	Build the routine's sheet (one row per device)	Network-Diagram-Sample-Devices.xlsx	Draft Dec 21; Light to adjust
 4	Blocks and attributes	Network-Blocks.xlsx	Done (Dec 21; Light checked the final tags)
 5	Rules list	This file (rules); Network-Blocks.xlsx (block list)	Done Dec 21, except line routing (settled with Light before the routing code)
-6	Code: NetCommon, NetGrid, NetConnect	Visio Diagram (Network) LSP	In progress: NetCommon Change 1 written Dec 21 (no routing yet), Light to test and commit
+6	Code: NetCommon, NetGrid, NetConnect	Visio Diagram (Network) LSP	In progress: NetCommon Change 1 committed Dec 21 (no routing yet); NetGrid Change 1 written Dec 21, Light to test and commit
 The Excel files in the Output column are not in the repo. They are in Light's local LISP Visio Diagrams folder, Network subfolder.
 The old files in the OLD folder use the same command names (NETGRID, NETCONNECT), so never load them in the same session as the new files.
 Reference drawing
@@ -162,6 +162,9 @@ Dec 21	Room table	The room bank is a table with LEFT and RIGHT columns that mirr
 Dec 21	Lutron	Lutron devices stay on the sheet but are never on the diagram, and their rooms aren't in the room bank. Replaces the earlier Lutron decision. The Savant Lutron LEAP Bridge is still drawn (on the PDF, POE Switch 2 port 11)
 Dec 21	OFE	No OFE on network diagrams. NetCommon has no OFE text, and the cable boxes use the model CABLE BOX, as on the PDF
 Dec 21	Code	Claude checks each change list with Light, then writes the code directly in the repo. Light commits
+Dec 21	Frames	Every frame (closet, rooms, WiFi-only rooms) is a plain rectangle with square corners, not the PDF's curved, rounded or cut corners
+Dec 21	Spacing	Gaps in NetGrid's settings are scaled from the PDF to the NET - DEVICE block (42" x 15")
+Dec 21	Closet groups	The first switch's devices start level with the router, later ones level with their own switch. A switch moves down when the devices above it need the space
 Open items
 [x] List the network blocks already drawn (names, ports, attributes) in the block list and Network-Blocks.xlsx (Dec 21)
 [x] Light confirms the port edges: as the PDF (port 1 right, modem LAN left and WAN right)
