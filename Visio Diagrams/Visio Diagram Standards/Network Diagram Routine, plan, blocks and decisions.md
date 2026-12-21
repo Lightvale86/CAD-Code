@@ -9,7 +9,7 @@ Step	What	Output	State
 3	Build the routine's sheet (one row per device)	Network-Diagram-Sample-Devices.xlsx	Draft Dec 21; Light to adjust
 4	Blocks and attributes	Network-Blocks.xlsx	Done (Dec 21; Light checked the final tags)
 5	Rules list	This file (rules); Network-Blocks.xlsx (block list)	Done Dec 21, except line routing (settled with Light before the routing code)
-6	Code: NetCommon, NetGrid, NetConnect	Visio Diagram (Network) LSP	Not started
+6	Code: NetCommon, NetGrid, NetConnect	Visio Diagram (Network) LSP	In progress: NetCommon Change 1 written Dec 21 (no routing yet), Light to test and commit
 The Excel files in the Output column are not in the repo. They are in Light's local LISP Visio Diagrams folder, Network subfolder.
 The old files in the OLD folder use the same command names (NETGRID, NETCONNECT), so never load them in the same session as the new files.
 Reference drawing
@@ -40,14 +40,14 @@ Network sheet
 Draft Dec 21 (Network-Diagram-Sample-Devices.xlsx, first pass; Light to adjust). Row 1 holds the titles (IP TABLE, NETWORK TABLE), row 2 the headers, and data starts on row 3. The first row with every device column blank ends the data (the room bank column doesn't count, since it can be longer). Columns are found by header text, so their order is free, and Category, VLAN and IP are ignored. Required columns: TYPE, DEVICE NAME, NETWORK UPLINK, NETWORK PORT.
 Column	Meaning
 TYPE	MODEM (always NET - MODEM, acts as the main hub), HUB (router, switches, AVB switch) or DEVICE, typed by hand
-DEVICE MODEL	Top line on generic blocks. For a hub, the value its block name ends in: <WORD> (<DEVICE MODEL>). OFE = owner furnished
+DEVICE MODEL	Top line on generic blocks. For a hub, the value its block name ends in: <WORD> (<DEVICE MODEL>). Never OFE: network diagrams don't use it, so the model is always typed (CABLE BOX)
 DEVICE NAME	Bottom line, and the unique key other rows uplink to (POE SWITCH 1)
 ZONE DESCRIPTION	Room frame title. A zone starting EQUIPMENT CLOSET goes in the closet frame, except devices fed by the Motu (see Placement)
 NETWORK UPLINK	DEVICE NAME of the hub this device plugs into. WIFI = wireless, placed in its zone with no run. Blank or ? on a DEVICE = skipped. Blank on the MODEM = main hub (also on a HUB, if a job has no modem row)
 NETWORK PORT	Port number on the uplink hub. A hub fed by another hub lands on its own port 1 (as video)
 POE	POE = power over ethernet run, blank = plain Network run (decided Dec 21)
 • Room bank: a table on the main sheet to the right of the device table, laid out like the room frames on the drawing. The title is ROOM BANK, with the column headers LEFT and RIGHT under it. Each room is named once. The code finds the title by its text, reads each row left to right, and stops at the first row with every cell blank. A blank cell leaves that spot empty on the drawing. No dropdowns, since other people use the sheet.
-• Sample values follow the PDF where Light ruled it right: AVB SWITCH #1 on POE Switch 2 port 6, SIPA 1-3 on Motu ports 4, 3, 2, WAP 5 on POE Switch 1 port 13, doorbells WIFI, cable boxes added (OFE, POE Switch 2 ports 4, 5), Apple TVs split into model APPLE TV 4K and names APPLE TV 1, 2.
+• Sample values follow the PDF where Light ruled it right: AVB SWITCH #1 on POE Switch 2 port 6, SIPA 1-3 on Motu ports 4, 3, 2, WAP 5 on POE Switch 1 port 13, doorbells WIFI, cable boxes added (model CABLE BOX, POE Switch 2 ports 4, 5), Apple TVs split into model APPLE TV 4K and names APPLE TV 1, 2.
 • Open: the modem to router link (modem LAN to router WAN) is written as ROUTER uplink MODEM port 1 for now.
 Block list
 One block per variation, with no visibility states and no STATE column. Every name starts with NET - . Full attribute list in Network-Blocks.xlsx.
@@ -160,6 +160,8 @@ Dec 21	Room bank	A ROOM BANK list on the main sheet (moved there by Light) names
 Dec 21	Standard	Room bank added to Diagram Block and Naming Standards as an option, not a requirement. Video doesn't need it
 Dec 21	Room table	The room bank is a table with LEFT and RIGHT columns that mirrors the PDF's two columns of rooms, read left to right, row by row. A blank cell is an empty spot. No dropdowns on the sheet. Replaces the single list
 Dec 21	Lutron	Lutron devices stay on the sheet but are never on the diagram, and their rooms aren't in the room bank. Replaces the earlier Lutron decision. The Savant Lutron LEAP Bridge is still drawn (on the PDF, POE Switch 2 port 11)
+Dec 21	OFE	No OFE on network diagrams. NetCommon has no OFE text, and the cable boxes use the model CABLE BOX, as on the PDF
+Dec 21	Code	Claude checks each change list with Light, then writes the code directly in the repo. Light commits
 Open items
 [x] List the network blocks already drawn (names, ports, attributes) in the block list and Network-Blocks.xlsx (Dec 21)
 [x] Light confirms the port edges: as the PDF (port 1 right, modem LAN left and WAN right)
