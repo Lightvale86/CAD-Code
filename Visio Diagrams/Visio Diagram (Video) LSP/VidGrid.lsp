@@ -260,7 +260,7 @@
 ;; ----------------------------------------------------------------------------
 ;; 4C. PLACE BY CORNER AND FRAMES
 ;; VG:PlaceTL inserts a device and moves it so its box's top-left is at pt.
-;; VG:Frame draws a closed box around a box with its title centered under it.
+;; VG:Frame draws a closed box around a box with its title centered inside, along the bottom.
 ;; Boxes are ((minX minY) (maxX maxY)).
 ;; ----------------------------------------------------------------------------
 ;; Smallest box holding a and b (either may be nil).
@@ -287,20 +287,21 @@
   (vla-Move obj (vlax-3d-point 0.0 0.0 0.0) (vlax-3d-point dx dy 0.0))
   (mapcar '(lambda (p) (list (+ (car p) dx) (+ (cadr p) dy))) box))
 
-;; Draws the frame on the current layer. Returns the box of frame plus title.
+;; Draws the frame on the current layer, title centered inside along the bottom. Returns the frame's box.
 (defun VG:Frame (box title / space p lo hi pl txt pt)
   (setq space (vla-get-ModelSpace (vla-get-ActiveDocument (vlax-get-acad-object)))
         p     *VG:FRAME-PAD*
-        lo    (list (- (caar box) p) (- (cadar box) p))
+        ;; Bottom edge leaves room for the title under the blocks
+        lo    (list (- (caar box) p) (- (cadar box) p *VG:TEXT-H* *VG:TEXT-GAP*))
         hi    (list (+ (caadr box) p) (+ (cadadr box) p))
         pl    (VD:CreateLWPolyline space (list lo (list (car hi) (cadr lo)) hi (list (car lo) (cadr hi)))
                                    (getvar "CLAYER"))
-        pt    (vlax-3d-point (/ (+ (car lo) (car hi)) 2.0) (- (cadr lo) *VG:TEXT-GAP*) 0.0))
+        pt    (vlax-3d-point (/ (+ (car lo) (car hi)) 2.0) (+ (cadr lo) *VG:TEXT-GAP*) 0.0))
   (vla-put-Closed pl :vlax-true)
   (setq txt (vla-AddText space title pt *VG:TEXT-H*))
-  (vla-put-Alignment txt acAlignmentTopCenter)
+  (vla-put-Alignment txt acAlignmentBottomCenter)
   (vla-put-TextAlignmentPoint txt pt)
-  (list (list (car lo) (- (cadr lo) *VG:TEXT-GAP* *VG:TEXT-H*)) hi))
+  (list lo hi))
 
 ;; ----------------------------------------------------------------------------
 ;; 4D. PLACE DEVICES
