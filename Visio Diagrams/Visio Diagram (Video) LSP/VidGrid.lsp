@@ -10,7 +10,8 @@
 (setq *VG:SRC-GAP* 6.0)       ; Gap between stacked sources
 (setq *VG:COL-GAP* 60.0)      ; Gap from the sources column to the hub column
 (setq *VG:HUB-GAP* 24.0)      ; Gap between stacked hubs
-(setq *VG:FRAME-PAD* 12.0)    ; Gap from blocks to their frame
+(setq *VG:FRAME-PAD* 12.0)    ; Gap from blocks to the EQUIPMENT CLOSET frame
+(setq *VG:ROOM-PAD* 12.0)     ; Gap from blocks to each room frame
 (setq *VG:TEXT-H* 4.5)        ; Frame title text height
 (setq *VG:TEXT-GAP* 3.0)      ; Gap from a frame's bottom edge up to its title (inside the frame)
 (setq *VG:ROOM-GAP-X* 132.0)  ; Gap from the closet blocks to the room blocks
@@ -287,10 +288,10 @@
   (vla-Move obj (vlax-3d-point 0.0 0.0 0.0) (vlax-3d-point dx dy 0.0))
   (mapcar '(lambda (p) (list (+ (car p) dx) (+ (cadr p) dy))) box))
 
-;; Draws the frame on the current layer, title centered inside along the bottom. Returns the frame's box.
-(defun VG:Frame (box title / space p lo hi pl txt pt)
+;; Draws the frame on the current layer, p from the blocks, title centered inside along the bottom.
+;; Returns the frame's box.
+(defun VG:Frame (box title p / space lo hi pl txt pt)
   (setq space (vla-get-ModelSpace (vla-get-ActiveDocument (vlax-get-acad-object)))
-        p     *VG:FRAME-PAD*
         ;; Bottom edge leaves room for the title under the blocks
         lo    (list (- (caar box) p) (- (cadar box) p *VG:TEXT-H* *VG:TEXT-GAP*))
         hi    (list (+ (caadr box) p) (+ (cadadr box) p))
@@ -354,7 +355,7 @@
           closet (VG:Union closet box)
           y      (- (cadar box) *VG:HUB-GAP*)
           n      (1+ n)))
-  (if closet (VG:Frame closet *VD:HEADEND-NAME*))
+  (if closet (VG:Frame closet *VD:HEADEND-NAME* *VG:FRAME-PAD*))
   ;; Room column, top level with the closet's top block. Gaps are block to block
   (setq y (if closet (cadadr closet) 0.0))
   (foreach rm rooms
@@ -365,7 +366,7 @@
             rb  (VG:Union rb box)
             x   (+ (caadr box) *VG:ROOM-DEV-GAP*)
             n   (1+ n)))
-    (VG:Frame rb (cadr rm))
+    (VG:Frame rb (cadr rm) *VG:ROOM-PAD*)
     (setq y (- (cadar rb) *VG:ROOM-GAP-Y*)))
   n)
 
