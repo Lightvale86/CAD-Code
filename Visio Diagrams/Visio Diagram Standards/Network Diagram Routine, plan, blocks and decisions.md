@@ -165,8 +165,9 @@ Dec 21	Code	Claude checks each change list with Light, then writes the code dire
 Dec 21	Frames	Every frame (closet, rooms, WiFi-only rooms) is a plain rectangle with square corners, not the PDF's curved, rounded or cut corners
 Dec 21	Spacing	Gaps in NetGrid's settings are scaled from the PDF to the NET - DEVICE block (42" x 15")
 Dec 21	Closet groups	The first switch's devices start level with the router, later ones level with their own switch. A switch moves down when the devices above it need the space
-Dec 21	WiFi device text	DEVICE_MODEL on NET - WIFI DEVICE is a multiple-line attribute, so long models stack onto a second line as on the PDF instead of shrinking
+Dec 21	WiFi device text	DEVICE_MODEL on NET - WIFI DEVICE is a multiple-line attribute, so long models stack onto a second line as on the PDF
 Dec 21	Room frames	More space between the DEVICE blocks and the room title (its own setting), and the left wall sits closer to the blocks
+Dec 21	Standard	Stacked text added to Diagram Block and Naming Standards, with the steps and code in Stacked Attribute Text Primer
 Open items
 [x] List the network blocks already drawn (names, ports, attributes) in the block list and Network-Blocks.xlsx (Dec 21)
 [x] Light confirms the port edges: as the PDF (port 1 right, modem LAN left and WAN right)

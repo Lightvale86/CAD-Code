@@ -9,7 +9,7 @@ Every routine's finished diagram matches its example PDF as closely as possible,
 
 Repository layout
 All diagram folders sit under Visio Diagrams in the repo:
-• Visio Diagram Standards: this file, Diagram Routine Build Primer (the step-by-step for building a routine) and one plan file per routine (Video, Audio, ...). Every project reads these.
+• Visio Diagram Standards: this file, Diagram Routine Build Primer (the step-by-step for building a routine), Stacked Attribute Text Primer and one plan file per routine (Video, Audio, ...). Every project reads these.
 • Visio Diagram (<Type>) LSP (AV, Control, Network, Power, Video): where each routine's new code goes, beside the example PDF for that diagram. Video holds VidCommon, VidGrid and VidConnect (Dec 21).
 • Visio Diagram OLD Code: every earlier version of the diagram routines (originals, Redux files and old plan files), one folder per routine named Visio Diagram (<Type>) LSP OLD. Read only, for reference when a project needs the earlier iterations.
 • Excel files (extracts, sample sheets, <Sys>-Blocks.xlsx block lists) stay out of the repo. They live in Light's local LISP Visio Diagrams folder, one subfolder per diagram, which is a separate folder from the repo's Visio Diagrams. Open them only when Light names one.
@@ -26,7 +26,6 @@ Pill	The label at the end of a run	Routine	VID - TAG for video; audio has its ow
 • A hub whose ports are the same for every model is one generic block with its own word in the sheet's TYPE column (not HUB), e.g. TYPE MODEM = NET - MODEM for every provider. It keeps DEVICE_MODEL, which prints the sheet's model. A hub whose ports change by model stays a unique block with TYPE HUB (decided Dec 21, from network).
 • A source with ports unlike every other source gets its own block. The audio Pro Host (headphone outlet, analog) is the first case.
 • Where pills go is set by each routine, because it is unique to each diagram.
-• Every pill's label is fitted inside the pill by the Connect code: the width factor is narrowed first, down to a minimum (0.7 in video), then the height is lowered and the text kept centered. The fit width and minimum are settings in the Connect file; the pill block itself is never stretched (decided Dec 21, from video VC:FitLabel).
 • A speaker variation is a layout: LR (pair), LR2 (two pairs), DT (single stereo), LCR (left, center, right), SUB (single sub).
 
 Block naming
@@ -85,6 +84,9 @@ Port rules:
 4.  Tags use letters, numbers and underscores only. Label values may hold # but not %%.
 5.  Port labels come from the block’s attribute defaults. The sheet gives port numbers only.
 6.  Each routine's Common reads a block's ports into one list, an entry per port of (side num signal pt tag), parsed from the tag (side IN or OUT, the port number, the signal word, the alignment point and the full tag). Grid and Connect use only this list, never the tags directly (decided Dec 21, from video VD:ParseTag and VD:BuildBlockCache).
+
+Stacked text
+Text too long for its block stacks onto a second line. The attribute is set to Multiple lines, middle center, and Grid adds the line breaks at spaces. DEVICE_TAG, SRC_n and port tags are never multiple line. Block setup and code are in Stacked Attribute Text Primer (decided Dec 21, from network).
 
 SRC_n and multiple feeds
 SRC_n records what feeds input n, so Connect can draw every line from the drawing alone, without Excel. Grid writes one hidden SRC_n per input as FROM|PORT|SIGNAL:
