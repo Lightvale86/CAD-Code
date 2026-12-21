@@ -9,7 +9,7 @@ Step	What	Output	State
 3	Build the routine's sheet (one row per device)	Network-Diagram-Sample-Devices.xlsx	Draft Dec 21; Light to adjust
 4	Blocks and attributes	Network-Blocks.xlsx	Done (Dec 21; Light checked the final tags)
 5	Rules list	This file (rules); Network-Blocks.xlsx (block list)	Done Dec 21, except line routing (settled with Light before the routing code)
-6	Code: NetCommon, NetGrid, NetConnect	Visio Diagram (Network) LSP	In progress: NetCommon Change 1 committed Dec 21 (no routing yet); NetGrid Change 1 written Dec 21, Light to test and commit
+6	Code: NetCommon, NetGrid, NetConnect	Visio Diagram (Network) LSP	In progress: NetCommon Change 1 committed Dec 21 (no routing yet); NetGrid Change 1 committed Dec 21; NetConnect in progress
 The Excel files in the Output column are not in the repo. They are in Light's local LISP Visio Diagrams folder, Network subfolder.
 The old files in the OLD folder use the same command names (NETGRID, NETCONNECT), so never load them in the same session as the new files.
 Reference drawing
@@ -165,6 +165,8 @@ Dec 21	Code	Claude checks each change list with Light, then writes the code dire
 Dec 21	Frames	Every frame (closet, rooms, WiFi-only rooms) is a plain rectangle with square corners, not the PDF's curved, rounded or cut corners
 Dec 21	Spacing	Gaps in NetGrid's settings are scaled from the PDF to the NET - DEVICE block (42" x 15")
 Dec 21	Closet groups	The first switch's devices start level with the router, later ones level with their own switch. A switch moves down when the devices above it need the space
+Dec 21	WiFi device text	DEVICE_MODEL on NET - WIFI DEVICE is a multiple-line attribute, so long models stack onto a second line as on the PDF instead of shrinking
+Dec 21	Room frames	More space between the DEVICE blocks and the room title (its own setting), and the left wall sits closer to the blocks
 Open items
 [x] List the network blocks already drawn (names, ports, attributes) in the block list and Network-Blocks.xlsx (Dec 21)
 [x] Light confirms the port edges: as the PDF (port 1 right, modem LAN left and WAN right)

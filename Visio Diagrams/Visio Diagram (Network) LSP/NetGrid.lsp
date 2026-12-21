@@ -53,6 +53,9 @@
 (setq *NG:TITLE-GAP* 2.0)      ; Lowest block down to the title (closet and WiFi-only rooms)
 (setq *NG:TEXT-GAP* 1.5)       ; Title down to the frame's bottom edge
 
+;; Blocks
+(setq *NG:WRAP-PAD* 1.0)       ; Clear space each side of a multiple-line attribute inside its block
+
 ;; ----------------------------------------------------------------------------
 ;; 2. NETCOMMON CHECK
 ;; Loads NetCommon.lsp from the support path if needed. T when ready, else nil.
@@ -250,12 +253,21 @@
   (vla-Move (car item) (vlax-3d-point 0.0 0.0 0.0) (vlax-3d-point dx dy 0.0))
   (mapcar '(lambda (p) (list (+ (car p) dx) (+ (cadr p) dy))) box))
 
-;; pairs: (("TAG" . "value") ...). Tags not in the block are ignored.
-(defun NG:SetAtts (obj pairs / hit)
+;; Fills multiple-line attribute a, wrapped at its own width when that is set and fits in w, else at w.
+(defun NG:SetWrapped (a txt w / own)
+  (setq own (vla-get-MTextBoundaryWidth a))
+  (vla-put-MTextAttributeContent a txt)
+  (vla-put-MTextBoundaryWidth a (if (< 0.0 own w) own w))
+  (vla-UpdateMTextAttribute a))
+
+;; pairs: (("TAG" . "value") ...). Tags not in the block are ignored. w = widest wrapped line.
+(defun NG:SetAtts (obj pairs w / hit)
   (if (= (vla-get-HasAttributes obj) :vlax-true)
     (foreach a (vlax-invoke obj 'GetAttributes)
       (if (setq hit (assoc (strcase (vla-get-TagString a)) pairs))
-        (vla-put-TextString a (cdr hit))))))
+        (if (= (vla-get-MTextAttribute a) :vlax-true)
+          (NG:SetWrapped a (cdr hit) w)
+          (vla-put-TextString a (cdr hit)))))))
 
 (defun NG:NewDev (dev / item ename)
   (setq item  (NG:Insert (NG:Get dev "BLKNAME"))
@@ -267,7 +279,8 @@
                     (cons "SRC_1" (if (= (NG:Get dev "UP") "")
                                     ""
                                     (strcat (NG:Get dev "UP") "|" (itoa (NG:Get dev "PORT"))
-                                            "|" (NG:Get dev "SIGNAL"))))))
+                                            "|" (NG:Get dev "SIGNAL")))))
+              (- (NG:Width (cadr item)) (* 2.0 *NG:WRAP-PAD*)))
   (ND:PutXdata ename *ND:INFO-APP* (list (NG:Get dev "KIND") (NG:Get dev "ZONE")))
   (setq placed (cons ename placed))
   item)
