@@ -12,6 +12,7 @@
 (setq *NC:PILL-TAIL* 2.0) ; Straight line kept past a pill before a turn
 (setq *NC:ISP-X* 20.0)    ; TO ISP WAN text (or the modem, if wider) to the vertical on its right
 (setq *NC:ISP-GAP* 4.0)   ; TO ISP WAN text to the end of its line
+(setq *NC:WIFI-REACH* 24.0) ; Farthest a WiFi device can be from its NET - WIFI bubble
 
 ;; ----------------------------------------------------------------------------
 ;; 2. NETCOMMON CHECK
@@ -215,7 +216,47 @@
           T)))))
 
 ;; ----------------------------------------------------------------------------
-;; 5C. OLD LINE CLEANUP
+;; 5C. WIFI LINES
+;; A short straight line from each WiFi device to the NET - WIFI bubble on its left, on the
+;; network layer. Bubbles have no attributes, so the nearest one is used.
+;; ----------------------------------------------------------------------------
+;; Every NET - WIFI bubble in model space as (handle box).
+(defun NC:Bubbles (/ name ss i e box out)
+  (setq name (ND:BlockFor "WIFI")
+        ss   (ssget "_X" '((0 . "INSERT") (410 . "Model")))
+        i    0)
+  (if ss
+    (repeat (sslength ss)
+      (setq e (ssname ss i)
+            i (1+ i))
+      (if (and (= (ND:EffName e) name) (setq box (ND:BlockBox e)))
+        (setq out (cons (list (ND:Handle e) box) out)))))
+  out)
+
+;; Joins WiFi item dev to its bubble. Returns T when drawn.
+(defun NC:WifiLine (space dev bubbles / box x y b d best bestd)
+  (setq box (ND:Get dev "BOX")
+        x   (caar box)
+        y   (/ (+ (cadar box) (cadadr box)) 2.0))
+  (foreach w bubbles
+    (setq b (cadr w)
+          d (- x (caadr b)))
+    ;; Left of the device, level with it and within reach
+    (if (and (< 0.0 d *NC:WIFI-REACH*)
+             (< (cadar b) y (cadadr b))
+             (or (not best) (< d bestd)))
+      (setq best  w
+            bestd d)))
+  (if best
+    (progn
+      (NC:Line space
+               (list (list (caadr (cadr best)) y) (list x y))
+               (ND:LayerForSignal "PORT")
+               (list (car best) (ND:Get dev "HANDLE")))
+      T)))
+
+;; ----------------------------------------------------------------------------
+;; 5D. OLD LINE CLEANUP
 ;; Deletes NETCONNECT lines and pills into a selected block, or with either end gone.
 ;; Locked layers skipped. Returns count.
 ;; ----------------------------------------------------------------------------
@@ -239,7 +280,7 @@
       (princ (strcat "\n" title " " (itoa (length lst)) " connection(s):"))
       (foreach s lst (princ (strcat "\n  " s))))))
 
-(defun NC:Run (ss / olderr markStarted space skip i e x items untagged removed res drawn count)
+(defun NC:Run (ss / olderr markStarted space skip i e x items untagged removed res drawn count bubbles)
   (ND:StartCmd "NETCONNECT")
   (setq space    (vla-get-ModelSpace (vla-get-ActiveDocument (vlax-get-acad-object)))
         ;; Pills and WiFi bubbles are not equipment
@@ -259,8 +300,10 @@
         res     (NC:Pairs items)
         drawn   (NC:DrawRuns space (car res))
         count   (car drawn))
+  (setq bubbles (NC:Bubbles))
   (foreach m items
-    (if (and (= (ND:Get m "KIND") "MODEM") (NC:IspLine space m))
+    (if (cond ((= (ND:Get m "KIND") "MODEM") (NC:IspLine space m))
+              ((= (ND:Get m "KIND") "WIFI DEVICE") (NC:WifiLine space m bubbles)))
       (setq count (1+ count))))
   (ND:EndCmd)
 

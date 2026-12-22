@@ -107,6 +107,7 @@ Line routing (Light OK'd Dec 21; code in NetCommon Section 4)
 8. Router to a lower switch: out right, back left above the first switch, down its left side, back right below it, down, into port 1 from the right.
 9. Modem: a short loop on the left from LAN to the router's WAN, no pills. The WAN line leaves the right side, goes up, and runs back left to TO ISP WAN.
 10. Motu: pills only on its uplink. To the SIPAs, out right, one vertical just outside the closet frame, then in.
+11. WiFi device to its NET - WIFI bubble: a short straight line on the Network layer, no pills.
 Row checks (the row is skipped and listed at the end)
 1. The uplink name isn't on the sheet as a hub or modem.
 2. The port isn't on that hub, or another row already uses it.
@@ -181,6 +182,7 @@ Dec 22	Room rows	The batch of rooms fed by the next switch starts level with the
 Dec 22	POE text	The NETWORK word on a device fed by POE goes on the POE layer (orange), as the PDF
 Dec 22	Motu lines	The verticals to the SIPAs run 5" outside the closet frame instead of on its edge. The frame keeps its size. Differs from the PDF
 Dec 22	Room rows	The first wired row sits 14" below the WiFi-only rooms, so the Guest Bed WAP line runs straight under UPS 1
+Dec 22	WiFi lines	NETCONNECT joins each NET - WIFI DEVICE to the NET - WIFI bubble on its left with a short line on the Network layer. No arrowheads or pills
 Open items
 [x] List the network blocks already drawn (names, ports, attributes) in the block list and Network-Blocks.xlsx (Dec 21)
 [x] Light confirms the port edges: as the PDF (port 1 right, modem LAN left and WAN right)
