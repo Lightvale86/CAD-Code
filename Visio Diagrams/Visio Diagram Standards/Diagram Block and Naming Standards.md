@@ -10,7 +10,7 @@ Every routine's finished diagram matches its example PDF as closely as possible,
 Repository layout
 All diagram folders sit under Visio Diagrams in the repo:
 • Visio Diagram Standards: this file, Diagram Routine Build Primer (the step-by-step for building a routine), Stacked Attribute Text Primer and one plan file per routine (Video, Audio, ...). Every project reads these.
-• Visio Diagram (<Type>) LSP (AV, Control, Network, Power, Video): where each routine's new code goes, beside the example PDF for that diagram. Video holds VidCommon, VidGrid and VidConnect (Dec 21).
+• Visio Diagram (<Type>) LSP (AV, Control, Network, Power, Video): where each routine's new code goes, beside the example PDF for that diagram. Video holds VidCommon, VidGrid and VidConnect (Dec 21). AV holds AVCommon, AVGrid and AVConnect (Dec 22).
 • Visio Diagram OLD Code: every earlier version of the diagram routines (originals, Redux files and old plan files), one folder per routine named Visio Diagram (<Type>) LSP OLD. Read only, for reference when a project needs the earlier iterations.
 • Excel files (extracts, sample sheets, <Sys>-Blocks.xlsx block lists) stay out of the repo. They live in Light's local LISP Visio Diagrams folder, one subfolder per diagram, which is a separate folder from the repo's Visio Diagrams. Open them only when Light names one.
 
@@ -20,8 +20,8 @@ There are three kinds of block: generic blocks reused for many devices, unique b
 Kind	Used for	One block per	Examples
 Generic	Devices that all look alike on the diagram: sources, baluns, displays, speakers	Variation	VID - SOURCE, VID - BALUN, VID - DISPLAY, AV - SPEAKERS (LR)
 Unique	Hubs and amplifiers whose ports differ by model (a hub with the same ports on every model is generic, see below)	Equipment model	VID - MATRIX (AV PRO AC-AXION-8), AV - AMP (B&W CDA-2HD)
-Pill	The label at the end of a run	Routine	VID - TAG for video; audio has its own
-Arrow (optional)	The arrowhead at the end of a line	Routine	NET - ARROW
+Pill	The label at the end of a run	Routine	VID - TAG, AV - TAG
+Arrow (optional)	The arrowhead at the end of a line	Routine	NET - ARROW, VID - ARROW, AV - ARROW
 
 • Sources stay generic even when the source has a model. Cable boxes and Apple TVs use the routine's SOURCE block (VID - SOURCE, AV - SOURCE). Each routine has its own blocks; no block is shared between routines (decided Dec 18).
 • A hub whose ports are the same for every model is one generic block with its own word in the sheet's TYPE column (not HUB), e.g. TYPE MODEM = NET - MODEM for every provider. It keeps DEVICE_MODEL, which prints the sheet's model. A hub whose ports change by model stays a unique block with TYPE HUB (decided Dec 21, from network).
@@ -100,9 +100,9 @@ SRC_n records what feeds input n, so Connect can draw every line from the drawin
 SRC_1 = CABLE BOX #1|1|HDMI
 This reads as “input 1 is fed from CABLE BOX #1, output 1, HDMI”.
 
-Audio adds several feeds into one input (new). The feeds are separated by ;, and Connect draws one line per feed, all ending at the same port:
+Audio adds several feeds into one input (new). The feeds are separated by ;, and Connect draws one line per output. They merge into one line before the port, with one arrow there:
 SRC_1 = MEDIA RM SURROUND SOUND|13|ANALOG;MEDIA RM SURROUND SOUND|14|ANALOG
-An input with one feed looks exactly as it does in video, so the change is backward compatible. Multiple feeds are allowed only where a fixed list in Common permits them, such as the Marantz output groups. Anything else is skipped and listed at the end.
+An input with one feed looks exactly as it does in video, so the change is backward compatible. Multiple feeds are allowed only from one block, into a speaker or into an input listed in Common (B&W CDA-2HD input 1). Anything else is skipped and listed at the end (decided Dec 22, from audio).
 
 Fixed lists in Common settings
 Anything hard-coded lives as a short list in the settings section at the top of the routine’s own <Sys>Common.lsp, never as if-statements in Grid or Connect. Each routine has one Common file shared by all of its files, with no second Common.
@@ -111,8 +111,9 @@ List	Holds	Audio example
 Block prefix	The routine's prefix	AV
 Type to block	Generic block word per TYPE	SOURCE = SOURCE (block AV - SOURCE)
 Signal to layer	Template layer per signal word	OPTICAL = HDMI, SPEAKER = IR - Speaker
-Feed groups	Outputs allowed to share one input	Marantz 2+3, 4+5, 6+7, 8+9, 10+11+12, 13+14
-Speaker groups	Surround group name to outputs	HEIGHT 1 = 2+3, FRONTS SPEAKERS = 10+11+12
+Merge inputs	Inputs that take several feeds, by model. Speaker inputs always do	B&W CDA-2HD input 1 (Marantz 13+14)
+Speaker groups	Surround group name to outputs, by amp model	MARANTZ CINEMA 40: HEIGHT 1 = 2+3, HEIGHT 2 = 4+5, SURROUND BACK SPEAKERS = 6+7, SURROUND SPEAKERS = 8+9, FRONTS SPEAKERS = 10+11+12
+Output pills	Pill text at an output, by model. Outputs not listed get none	MARANTZ CINEMA 40: 2 = HEIGHT 1 RIGHT
 Model exceptions	Sheet model to block, where the name pattern can’t cover it	Only if still needed once blocks are named <WORD> (<MODEL>)
 
 A missing layer falls back to the current layer, and layers are never created.
@@ -120,3 +121,6 @@ A missing layer falls back to the current layer, and layers are never created.
 Video
 The video blocks (VID - SOURCE, VID - BALUN, VID - DISPLAY, VID - MATRIX (AV PRO AC-AXION-8), VID - AVR (MARANTZ CINEMA 40), VID - TAG) and the video code (VidCommon, VidGrid, VidConnect, Dec 21) follow this standard. The earlier Redux differences (no prefix, P_IN_n tags, link-signal table, AUDIO, DEVICE_MODEL on hubs) are all resolved.
 Video keeps one feed per input in SRC_n: no video block takes several feeds into one input (decided Dec 18).
+
+Audio
+The audio blocks (listed in the audio plan file) and the audio code (AVCommon, AVGrid, AVConnect, tested Dec 22) follow this standard. Audio's own exceptions are in its plan file.

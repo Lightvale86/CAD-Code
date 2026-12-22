@@ -9,7 +9,7 @@ Step	What	Output	State
 3	Build the routine's sheet	AV-Diagram-Sample-Devices.xlsx	Done Dec 22 (Light OK)
 4	Blocks and attributes	AV-Blocks.xlsx	Done Dec 22 (drawn by Light; tags checked against the list from screenshots)
 5	Rules list	This file (rules); AV-Blocks.xlsx (block list)	Done Dec 22 (rules OK by Light)
-6	Code: AVCommon, AVGrid, AVConnect	Visio Diagram (AV) LSP	Written Dec 22 (Change 1 in each file); not tested in AutoCAD yet
+6	Code: AVCommon, AVGrid, AVConnect	Visio Diagram (AV) LSP	Done Dec 22 (Change 1 in each file; tested in AutoCAD by Light, no glaring issues)
 The Excel files in the Output column are not in the repo. They are in Light's local LISP Visio Diagrams folder, in this diagram's subfolder.
 The old files in the OLD folder include AVCommon, AVGrid and AVConnect, so never load them in the same session as the new files.
 Step 2 review (Dec 22)
@@ -196,11 +196,11 @@ Open items
 [x] Step 5: CLOSET NAME added to row 1 of AV-Diagram-Sample-Devices.xlsx (Dec 22)
 [x] Step 6: Light confirms the gap between the closet and Media Room frames
 [x] Step 4: Light matches or redraws the blocks to the block list
-[ ] Step 6: test that lines land on the multiple-line port labels (SIPA, B&W, Pro Host) at the right point
+[x] Step 6: test that lines land on the multiple-line port labels (SIPA, B&W, Pro Host) at the right point
 [x] Step 4: Light confirms the speaker input is one hidden port that takes every feed (Living Room 2, surround pairs 2, fronts 3)
 [x] General standard (Light, Dec 22): stacking port labels is at Light's discretion, and SUB L and SUB R replace SUB. Both added
-[ ] Step 6: Light tests AVGRID and AVCONNECT in AutoCAD
-[ ] The audio examples in Diagram Block and Naming Standards come from the earlier audio build. Check them against the new decisions as they are made
+[x] Step 6: Light tests AVGRID and AVCONNECT in AutoCAD (Dec 22)
+[x] The audio examples in Diagram Block and Naming Standards are checked and updated to match this build (Dec 22)
 [x] Step 2: Light picks the device names (sheet or PDF)
 [x] Step 2: Light confirms whether Pro Audio 3 has no input on purpose
 [x] Step 4: matrix block name. Light: AV - MATRIX (AV PRO AC-AXION-X)
