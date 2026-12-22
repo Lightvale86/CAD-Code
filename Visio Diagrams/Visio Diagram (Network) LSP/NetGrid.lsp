@@ -22,8 +22,7 @@
 (setq *NG:DEV-X2* 245.0)       ; Hub column's left edge to the right device column
 (setq *NG:DEV-STEP* 14.0)      ; Drop from one device to the next, right column then left
 (setq *NG:GROUP-GAP* 28.0)     ; Below one switch's devices before the next switch
-(setq *NG:ISP-TEXT* "TO ISP WAN") ; Text above the modem
-(setq *NG:ISP-TEXT-H* 4.5)     ; Its height
+(setq *NG:ISP-TEXT-H* 4.5)     ; Height of the TO ISP WAN text (*ND:ISP-TEXT*)
 (setq *NG:ISP-X* 8.0)          ; Hub column's left edge to the text
 (setq *NG:ISP-GAP* 5.0)        ; Modem up to the text
 
@@ -344,10 +343,12 @@
 (defun NG:Low (y box) (if y (min y (cadar box)) (cadar box)))
 
 ;; Closed square-cornered rectangle on the current layer, title centered inside along the bottom.
+;; Tagged so NetConnect can find the gaps between frames.
 (defun NG:Frame (x1 y1 x2 y2 title th / pl txt pt)
   (setq pl (ND:CreateLWPolyline (NG:Space) (list (list x1 y1) (list x2 y1) (list x2 y2) (list x1 y2))
                                 (getvar "CLAYER")))
   (vla-put-Closed pl :vlax-true)
+  (ND:PutXdata (vlax-vla-object->ename pl) *ND:INFO-APP* (list "FRAME" title))
   (setq pt  (vlax-3d-point (/ (+ x1 x2) 2.0) (+ y1 *NG:TEXT-GAP*) 0.0)
         txt (vla-AddText (NG:Space) title pt th))
   (vla-put-Alignment txt acAlignmentBottomCenter)
@@ -430,7 +431,7 @@
 
 ;; TO ISP WAN above the modem, on the network layer.
 (defun NG:IspText (/ txt)
-  (setq txt (vla-AddText (NG:Space) *NG:ISP-TEXT* (vlax-3d-point *NG:ISP-X* *NG:ISP-GAP* 0.0) *NG:ISP-TEXT-H*))
+  (setq txt (vla-AddText (NG:Space) *ND:ISP-TEXT* (vlax-3d-point *NG:ISP-X* *NG:ISP-GAP* 0.0) *NG:ISP-TEXT-H*))
   (vla-put-Layer txt (ND:LayerForSignal "LAN")))
 
 ;; X of the closet frame's right edge.
