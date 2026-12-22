@@ -183,6 +183,7 @@ Dec 22	POE text	The NETWORK word on a device fed by POE goes on the POE layer (o
 Dec 22	Motu lines	The verticals to the SIPAs run 5" outside the closet frame instead of on its edge. The frame keeps its size. Differs from the PDF
 Dec 22	Room rows	The first wired row sits 14" below the WiFi-only rooms, so the Guest Bed WAP line runs straight under UPS 1
 Dec 22	WiFi lines	NETCONNECT joins each NET - WIFI DEVICE to the NET - WIFI bubble on its left with a short line on the Network layer. No arrowheads or pills
+Dec 22	Standard	Line order and room rows (port order, and rooms level with the next hub) added to Diagram Block and Naming Standards
 Open items
 [x] List the network blocks already drawn (names, ports, attributes) in the block list and Network-Blocks.xlsx (Dec 21)
 [x] Light confirms the port edges: as the PDF (port 1 right, modem LAN left and WAN right)

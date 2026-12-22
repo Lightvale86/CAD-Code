@@ -61,6 +61,10 @@ Rules for names:
 Room bank (optional)
 A routine's sheet may hold a ROOM BANK table to the right of the device table, laid out like the room frames on the drawing: one column per column of rooms (LEFT, RIGHT), read left to right, row by row, with each room named once. A blank cell leaves that spot empty. Every device follows its room by ZONE DESCRIPTION, so no order number is typed per device. It is an option, not a requirement: use it where the default order doesn't match the example PDF. Without one, the routine uses its own default order. Video doesn't need it (decided Dec 21, from network).
 
+Line order and room rows
+• A hub's lines reach the rooms in port order, top to bottom, so they don't cross. This decides whether a line passes above or below a room or a group of closet devices (decided Dec 22, from network).
+• The rooms fed by the next hub start level with the top of that hub, so its lines have room to run in port order (decided Dec 22, from network).
+
 Undecided uplinks
 A non-hub sheet row whose UPLINK is blank or ? is skipped (a hub with a blank uplink is still the main hub) by Grid and not listed as an error, because some wiring (such as Lutron processors on a network) is decided late in the job (decided Dec 21, from network). Not final: there may be devices that must be drawn even with a blank uplink, so revisit this rule when one turns up.
 
