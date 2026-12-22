@@ -9,7 +9,7 @@ Step	What	Output	State
 3	Build the routine's sheet (one row per device)	Network-Diagram-Sample-Devices.xlsx	Draft Dec 21; Light to adjust
 4	Blocks and attributes	Network-Blocks.xlsx	Done (Dec 21; Light checked the final tags)
 5	Rules list	This file (rules); Network-Blocks.xlsx (block list)	Done Dec 21, except line routing (settled with Light before the routing code)
-6	Code: NetCommon, NetGrid, NetConnect	Visio Diagram (Network) LSP	Done Dec 22: tested in CAD by Light (NetCommon Change 2, NetGrid Change 3, NetConnect Change 1)
+6	Code: NetCommon, NetGrid, NetConnect	Visio Diagram (Network) LSP	Done Dec 22: tested in CAD by Light (NetCommon Change 2, NetGrid Change 3, NetConnect Change 1). Arrows (NetConnect Change 2) written Dec 22, not yet tested
 The Excel files in the Output column are not in the repo. They are in Light's local LISP Visio Diagrams folder, Network subfolder.
 The old files in the OLD folder use the same command names (NETGRID, NETCONNECT), so never load them in the same session as the new files.
 Reference drawing
@@ -59,9 +59,10 @@ NET - DEVICE	Generic, wired devices	P_NETWORK_IN_1	None
 NET - WIFI DEVICE	Generic, WiFi devices	None	None
 NET - WIFI	WIFI bubble, no attributes	None	None
 NET - TAG	Pill	LABEL attribute	
+NET - ARROW	Arrow, no attributes	None	None
 NET - SWITCH (SAVANT MOTU)	Unique (drawn Dec 21, tags checked)	P_PORT_IN_1	P_PORT_OUT_2-5
 Tags above are the final set; Light checked the blocks Dec 21.
-Every block has DEVICE_TAG (hidden), DEVICE_NAME (bottom line) and a hidden SRC_n per input. DEVICE_MODEL (top line) is on generic blocks only. Exceptions: NET - WIFI DEVICE has DEVICE_TAG and DEVICE_MODEL only; NET - WIFI has no attributes; NET - TAG has LABEL only.
+Every block has DEVICE_TAG (hidden), DEVICE_NAME (bottom line) and a hidden SRC_n per input. DEVICE_MODEL (top line) is on generic blocks only. Exceptions: NET - WIFI DEVICE has DEVICE_TAG and DEVICE_MODEL only; NET - WIFI and NET - ARROW have no attributes; NET - TAG has LABEL only.
 Ports, signals, layers and pills
 The signal comes from the output's port tag (P_<SIGNAL>_OUT_n), every tag numbered, as in the standard. The signal words are PORT (switches, router) and LAN (modem), both treated as Network. The one exception is POE: a row marked POE is stored as POE in SRC_n (FROM|PORT|POE), so NETCONNECT picks the layer from the drawing alone.
 Signal	Layer
@@ -80,7 +81,7 @@ Names
 1. Room devices: ZONE DESCRIPTION + DEVICE NAME (KITCHEN WAP 1), used for DEVICE_TAG and DEVICE_NAME. Closet devices and hubs: DEVICE NAME only.
 2. Curly and straight apostrophes count as the same (Dan's Bath).
 Pills
-1. A NET - TAG at both ends of every run, on the run's layer. No arrowheads.
+1. A NET - TAG at both ends of every run, on the run's layer.
 2. Hub end: the far device's name (KITCHEN TOUCHPANEL). Device end: the hub port (PORT 8).
 3. Hub to hub: each end names the other hub (ROUTER, POE SWITCH 1).
 4. Modem to router: line only, no pills.
@@ -108,6 +109,7 @@ Line routing (Light OK'd Dec 21; code in NetCommon Section 4)
 9. Modem: a short loop on the left from LAN to the router's WAN, no pills. The WAN line leaves the right side, goes up, and runs back left to TO ISP WAN.
 10. Motu: pills only on its uplink. To the SIPAs, out right, one vertical just outside the closet frame, then in.
 11. WiFi device to its NET - WIFI bubble: a short straight line on the Network layer, no pills.
+12. Arrows: a NET - ARROW at both ends of every line, WiFi, modem and TO ISP WAN lines included, on the line's layer with the tip at the line's end. The Motu uplink has no line, so no arrows.
 Row checks (the row is skipped and listed at the end)
 1. The uplink name isn't on the sheet as a hub or modem.
 2. The port isn't on that hub, or another row already uses it.
@@ -184,6 +186,8 @@ Dec 22	Motu lines	The verticals to the SIPAs run 5" outside the closet frame ins
 Dec 22	Room rows	The first wired row sits 14" below the WiFi-only rooms, so the Guest Bed WAP line runs straight under UPS 1
 Dec 22	WiFi lines	NETCONNECT joins each NET - WIFI DEVICE to the NET - WIFI bubble on its left with a short line on the Network layer. No arrowheads or pills
 Dec 22	Standard	Line order and room rows (port order, and rooms level with the next hub) added to Diagram Block and Naming Standards
+Dec 22	Arrow block	Lines get arrows from a filled block Light draws, NET - ARROW, inserted by NETCONNECT (not drawn by the code). Each routine has its own arrow block, as with the pills. Replaces Arrowheads: None. Every line gets one at both ends, WiFi lines included (replaces no arrowheads on WiFi lines)
+Dec 22	Standard	Arrow block added to Diagram Block and Naming Standards as an option, not a requirement
 Open items
 [x] List the network blocks already drawn (names, ports, attributes) in the block list and Network-Blocks.xlsx (Dec 21)
 [x] Light confirms the port edges: as the PDF (port 1 right, modem LAN left and WAN right)

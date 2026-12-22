@@ -15,17 +15,19 @@ All diagram folders sit under Visio Diagrams in the repo:
 • Excel files (extracts, sample sheets, <Sys>-Blocks.xlsx block lists) stay out of the repo. They live in Light's local LISP Visio Diagrams folder, one subfolder per diagram, which is a separate folder from the repo's Visio Diagrams. Open them only when Light names one.
 
 Block kinds
-There are three kinds of block: generic blocks reused for many devices, unique blocks made for one equipment model, and the pill at the end of a run. No block uses visibility states. A variation gets its own block instead. There are few or no dynamic blocks, so the code measures a block with GetBoundingBox and never explodes it (decided Dec 18).
+There are three kinds of block: generic blocks reused for many devices, unique blocks made for one equipment model, and the pill at the end of a run. A routine may also have an arrow block (optional). No block uses visibility states. A variation gets its own block instead. There are few or no dynamic blocks, so the code measures a block with GetBoundingBox and never explodes it (decided Dec 18).
 
 Kind	Used for	One block per	Examples
 Generic	Devices that all look alike on the diagram: sources, baluns, displays, speakers	Variation	VID - SOURCE, VID - BALUN, VID - DISPLAY, AV - SPEAKERS (LR)
 Unique	Hubs and amplifiers whose ports differ by model (a hub with the same ports on every model is generic, see below)	Equipment model	VID - MATRIX (AV PRO AC-AXION-8), AV - AMP (B&W CDA-2HD)
 Pill	The label at the end of a run	Routine	VID - TAG for video; audio has its own
+Arrow (optional)	The arrowhead at the end of a line	Routine	NET - ARROW
 
 • Sources stay generic even when the source has a model. Cable boxes and Apple TVs use the routine's SOURCE block (VID - SOURCE, AV - SOURCE). Each routine has its own blocks; no block is shared between routines (decided Dec 18).
 • A hub whose ports are the same for every model is one generic block with its own word in the sheet's TYPE column (not HUB), e.g. TYPE MODEM = NET - MODEM for every provider. It keeps DEVICE_MODEL, which prints the sheet's model. A hub whose ports change by model stays a unique block with TYPE HUB (decided Dec 21, from network).
 • A source with ports unlike every other source gets its own block. The audio Pro Host (headphone outlet, analog) is the first case.
 • Where pills go is set by each routine, because it is unique to each diagram.
+• Arrows are optional. A routine that uses them has its own <PREFIX> - ARROW block with no attributes: a filled arrow pointing right, insertion point at the tip, everything on layer 0 with color ByLayer, linetype Continuous. Connect inserts it at the line's end, on the line's layer. The routine sets which lines get arrows (decided Dec 22, from network).
 • A speaker variation is a layout: LR (pair), LR2 (two pairs), DT (single stereo), LCR (left, center, right), SUB (single sub).
 
 Block naming

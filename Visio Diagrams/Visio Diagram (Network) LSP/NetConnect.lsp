@@ -1,6 +1,6 @@
 ;; NetConnect.lsp: command NETCONNECT. Draws a line from each hub port to the device it feeds,
 ;; as named by the hidden SRC_1 attribute NETGRID writes (FROM|PORT|SIGNAL), with a NET - TAG
-;; pill at each end. Needs NetCommon.lsp, which also holds the routing (Section 4).
+;; pill and a NET - ARROW at each end. Needs NetCommon.lsp, which also holds the routing (Section 4).
 
 (vl-load-com)
 (setq *NC:LOADED* nil) ; set to T on the last line once the file loads
@@ -8,6 +8,7 @@
 ;; 1. SETTINGS
 ;; In inches. Shared settings (layers, pill names, routing, xdata apps) are in NetCommon.lsp.
 ;; ----------------------------------------------------------------------------
+(setq *NC:ARROW-WORD* "ARROW") ; Arrow block word (NET - ARROW) at both ends of every line
 (setq *NC:PILL-GAP* 3.0)  ; Port to the near end of its pill
 (setq *NC:PILL-TAIL* 2.0) ; Straight line kept past a pill before a turn
 (setq *NC:ISP-X* 20.0)    ; TO ISP WAN text (or the modem, if wider) to the vertical on its right
@@ -162,11 +163,26 @@
       (ND:PutXdata (vlax-vla-object->ename obj) *ND:XDATA-APP* (append tags '("PILL"))))))
 
 ;; ----------------------------------------------------------------------------
-;; 5B. LINES
+;; 5B. LINES AND ARROWS
+;; Every line is drawn by NC:Line, so each one gets an arrow at both ends.
 ;; ----------------------------------------------------------------------------
-;; Polyline through pts, tagged (fromHandle toHandle) so a rerun can replace it.
-(defun NC:Line (space pts layer tags)
-  (ND:PutXdata (vlax-vla-object->ename (ND:CreateLWPolyline space pts layer)) *ND:XDATA-APP* tags))
+;; Arrow with its tip on pt, pointing away from prev (the line's next point in). The block is
+;; drawn pointing right with its insertion point at the tip. tags are the line's; "ARROW" is added.
+(defun NC:Arrow (space prev pt layer tags / name obj)
+  (setq name (ND:BlockName *NC:ARROW-WORD*))
+  (if (tblsearch "BLOCK" name)
+    (progn
+      (setq obj (vla-InsertBlock space (vlax-3d-point (car pt) (cadr pt) 0.0) name
+                                 1.0 1.0 1.0 (angle prev pt)))
+      (vla-put-Layer obj layer)
+      (ND:PutXdata (vlax-vla-object->ename obj) *ND:XDATA-APP* (append tags '("ARROW"))))))
+
+;; Polyline through pts with its arrows, tagged (fromHandle toHandle) so a rerun can replace it.
+(defun NC:Line (space pts layer tags / rev)
+  (ND:PutXdata (vlax-vla-object->ename (ND:CreateLWPolyline space pts layer)) *ND:XDATA-APP* tags)
+  (setq rev (reverse pts))
+  (NC:Arrow space (cadr pts) (car pts) layer tags)
+  (NC:Arrow space (cadr rev) (car rev) layer tags))
 
 ;; Routes every run at once so lines from all hubs stay apart, then draws lines and pills.
 ;; Returns (lineCount failedNames).
@@ -257,13 +273,13 @@
 
 ;; ----------------------------------------------------------------------------
 ;; 5D. OLD LINE CLEANUP
-;; Deletes NETCONNECT lines and pills into a selected block, or with either end gone.
+;; Deletes NETCONNECT lines, pills and arrows into a selected block, or with either end gone.
 ;; Locked layers skipped. Returns count.
 ;; ----------------------------------------------------------------------------
 (defun NC:DeleteOldLines (handles)
   (if handles
     (ND:DeleteTagged *ND:XDATA-APP*
-                     '(lambda (vals) ; vals = (from to) or (from to "PILL")
+                     '(lambda (vals) ; vals = (from to), plus "PILL" or "ARROW"
                         (or (member (cadr vals) handles)
                             (not (ND:LiveEnt (car vals)))
                             (not (ND:LiveEnt (cadr vals))))))
@@ -283,8 +299,8 @@
 (defun NC:Run (ss / olderr markStarted space skip i e x items untagged removed res drawn count bubbles)
   (ND:StartCmd "NETCONNECT")
   (setq space    (vla-get-ModelSpace (vla-get-ActiveDocument (vlax-get-acad-object)))
-        ;; Pills and WiFi bubbles are not equipment
-        skip     (list (ND:BlockName *ND:PILL-WORD*) (ND:BlockFor "WIFI"))
+        ;; Pills, WiFi bubbles and arrows are not equipment
+        skip     (list (ND:BlockName *ND:PILL-WORD*) (ND:BlockFor "WIFI") (ND:BlockName *NC:ARROW-WORD*))
         i        0
         untagged 0)
   (repeat (sslength ss)
@@ -308,10 +324,12 @@
   (ND:EndCmd)
 
   (if (> removed 0)
-    (princ (strcat "\nRemoved " (itoa removed) " old line(s) and pill(s).")))
+    (princ (strcat "\nRemoved " (itoa removed) " old line(s), pill(s) and arrow(s).")))
   (princ (strcat "\nDrew " (itoa count) " line(s) between " (itoa (length items)) " block(s)."))
   (if (and (car res) (not (tblsearch "BLOCK" (car skip))))
     (princ (strcat "\nNo " (car skip) " block in this drawing, so no pills were added.")))
+  (if (and (> count 0) (not (tblsearch "BLOCK" (caddr skip))))
+    (princ (strcat "\nNo " (caddr skip) " block in this drawing, so no arrows were added.")))
   (if (and (car res) (not (ND:TaggedBoxes "LWPOLYLINE")))
     (princ "\nNo frames from the current NETGRID found, so lines were not kept clear of the rooms. Rerun NETGRID."))
   (if (> untagged 0)
