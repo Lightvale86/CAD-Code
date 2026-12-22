@@ -9,7 +9,7 @@ Step	What	Output	State
 3	Build the routine's sheet (one row per device)	Network-Diagram-Sample-Devices.xlsx	Draft Dec 21; Light to adjust
 4	Blocks and attributes	Network-Blocks.xlsx	Done (Dec 21; Light checked the final tags)
 5	Rules list	This file (rules); Network-Blocks.xlsx (block list)	Done Dec 21, except line routing (settled with Light before the routing code)
-6	Code: NetCommon, NetGrid, NetConnect	Visio Diagram (Network) LSP	In progress: NetCommon Change 1 committed Dec 21 (no routing yet); NetGrid Change 1 committed Dec 21; NetConnect in progress
+6	Code: NetCommon, NetGrid, NetConnect	Visio Diagram (Network) LSP	In progress: NetCommon Change 2, NetGrid Change 3 and NetConnect Change 1 written Dec 21, Light to test and commit
 The Excel files in the Output column are not in the repo. They are in Light's local LISP Visio Diagrams folder, Network subfolder.
 The old files in the OLD folder use the same command names (NETGRID, NETCONNECT), so never load them in the same session as the new files.
 Reference drawing
@@ -96,11 +96,17 @@ Room placement
 3. Inside a room: WiFi devices at the top in sheet order, each with its NET - WIFI bubble on the left, then wired devices by switch and port.
 4. A WiFi device goes in its zone's room frame. A zone with only WiFi devices gets a small frame in its room bank spot (the top rows, as the PDF), or above the room columns if it isn't in the bank.
 5. The SIPAs use the empty left spot beside the last room (Media Room), as the PDF. If that spot is taken, the Motu and SIPAs go below the last row.
-Line routing (starting point; Light settles it in Step 6 before any routing code)
-1. Out, vertical, in, as video. Verticals nest so lines from one switch don't cross.
-2. Lines to the second room column run through the gaps between frames, not across a room.
-3. Router to the first switch: out right, down, into port 1 from the right. Router to a lower switch: out right, back left above the first switch, down its left side, back right below it, down, into port 1 from the right.
-4. Lines route around blocks. Ports in numeric order should keep this simple.
+Line routing (Light OK'd Dec 21; code in NetCommon Section 4)
+1. Switch to closet device: out right, one vertical, then into the device.
+2. Verticals from one switch are stepped so they don't cross. Going up, the lowest port is farthest left. Going down, the lowest port is farthest right.
+3. Left room column: same shape, straight across. If closet devices are in the way, the line runs above or below them and turns in the gap between the closet and the rooms.
+4. Right room column: the line runs in the gap between room rows, turns in the gap between the two columns, then goes into the device.
+5. One switch's lines reach the rooms in port order, top to bottom. This decides whether a line uses the gap above or below its room. A line passes through a room only when going around would cross another line, and it never touches a block.
+6. Lines sharing a gap are spread evenly.
+7. Router to the first switch: out right, down, into port 1 from the right.
+8. Router to a lower switch: out right, back left above the first switch, down its left side, back right below it, down, into port 1 from the right.
+9. Modem: a short loop on the left from LAN to the router's WAN, no pills. The WAN line leaves the right side, goes up, and runs back left to TO ISP WAN.
+10. Motu: pills only on its uplink. To the SIPAs, out right, one vertical at the closet's edge, then in.
 Row checks (the row is skipped and listed at the end)
 1. The uplink name isn't on the sheet as a hub or modem.
 2. The port isn't on that hub, or another row already uses it.
@@ -168,6 +174,9 @@ Dec 21	Closet groups	The first switch's devices start level with the router, lat
 Dec 21	WiFi device text	DEVICE_MODEL on NET - WIFI DEVICE is a multiple-line attribute, so long models stack onto a second line as on the PDF
 Dec 21	Room frames	More space between the DEVICE blocks and the room title (its own setting), and the left wall sits closer to the blocks
 Dec 21	Standard	Stacked text added to Diagram Block and Naming Standards, with the steps and code in Stacked Attribute Text Primer
+Dec 21	Routing	A line may pass through a room only when going around would cross another line, and it never touches a block (Kitchen WAP through Guest Bed, as the PDF)
+Dec 21	Routing	The ten line routing rules above are settled. Turns go in the gap between the closet and the rooms, not just inside a frame as some do on the PDF
+Dec 21	Frames	NETGRID tags each frame (FRAME and its title) so NETCONNECT can find the gaps. A diagram drawn before NetGrid Change 3 needs NETGRID run again
 Open items
 [x] List the network blocks already drawn (names, ports, attributes) in the block list and Network-Blocks.xlsx (Dec 21)
 [x] Light confirms the port edges: as the PDF (port 1 right, modem LAN left and WAN right)
@@ -175,4 +184,4 @@ Open items
 [x] Steps 1-3: extract, compare and build the network sheet (sheet checked Dec 21)
 [x] Decide the layer for POE runs (signal words decided Dec 21: PORT and LAN = Network)
 [x] Decide pill text and placement for network runs
-[ ] Settle the network routing rules with Light before any routing code (starting point in the rules list)
+[x] Settle the network routing rules with Light before any routing code (Dec 21)
