@@ -19,7 +19,7 @@
    )
 )
 (setq *ND:PILL-WORD* "TAG")    ; Pill block word (NET - TAG) at each end of a run
-(setq *ND:INFO-APP* "NETGRID") ; Xdata app on placed blocks: (type location), read by NetConnect
+(setq *ND:INFO-APP* "NETGRID") ; Xdata app on placed blocks (type location) and frames (FRAME title), read by NetConnect
 ;; Signal word (SRC_n's third part) -> template layer. Missing layers use the current layer.
 (setq *ND:SIGNAL-LAYERS*
   '(
@@ -31,6 +31,7 @@
 ;; Hub models drawn as the AVB switch: bottom right of the closet, devices outside the
 ;; frame, and pills with no line on the uplink.
 (setq *ND:AVB-MODELS* '("SAVANT MOTU"))
+(setq *ND:ISP-TEXT* "TO ISP WAN") ; Text above the modem; NetGrid places it, NetConnect runs a line to it
 
 ;; NetGrid only
 (setq *ND:HEADER-ROW* 2) ; Row 1 holds table titles; headers on row 2, data from row 3
@@ -45,6 +46,15 @@
 (setq *ND:XDATA-APP* "NETCONNECT") ; Xdata app that tags NETCONNECT lines and pills
 ;; Hub model -> pill text used in place of its DEVICE NAME
 (setq *ND:PILL-NAMES* '(("SAVANT MOTU" . "MOTU SWITCH")))
+;; Routing, in inches (Section 4)
+(setq *ND:VERT-STEP* 5.0)   ; Widest step between a switch's verticals
+(setq *ND:VERT-CLEAR* 12.0) ; Switch pills to the nearest vertical (router lines run here)
+(setq *ND:LANE-STEP* 6.0)   ; Widest step between lines sharing a gap
+(setq *ND:LINE-CLEAR* 1.0)  ; Closest a line passes a block or another room's frame
+(setq *ND:MIN-GAP* 1.0)     ; Narrowest gap a line may use
+(setq *ND:HUB-STEP* 3.0)    ; Step between the router's lines
+(setq *ND:HUB-DROP* 7.0)    ; Bottom of a switch down to a router line passing under it
+(setq *ND:LOOP-X* 6.0)      ; Modem and router to the loop on their left
 
 ;; ----------------------------------------------------------------------------
 ;; 2. SHARED BY ALL NETWORK COMMANDS
@@ -228,11 +238,393 @@
       (list (list (car mn) (cadr mn)) (list (car mx) (cadr mx))))))
 
 ;; ----------------------------------------------------------------------------
-;; 4. NETGRID AND NETCONNECT INPUT
+;; 3E. PLACED ITEMS
+;; Boxes of everything NETGRID tagged in model space: "INSERT" for devices,
+;; "LWPOLYLINE" for the closet and room frames.
+;; ----------------------------------------------------------------------------
+(defun ND:TaggedBoxes (etype / ss i box out)
+  (if (setq ss (ssget "_X" (list (cons 0 etype) '(410 . "Model") (list -3 (list *ND:INFO-APP*)))))
+    (progn
+      (setq i 0)
+      (repeat (sslength ss)
+        (if (setq box (ND:BlockBox (ssname ss i)))
+          (setq out (cons box out)))
+        (setq i (1+ i)))))
+  out)
+
+;; Smallest box holding a and b (either may be nil).
+(defun ND:JoinBox (a b)
+  (cond
+    ((not a) b)
+    ((not b) a)
+    (T (list (mapcar 'min (car a) (car b)) (mapcar 'max (cadr a) (cadr b))))))
+
+;; Value under key in an item (NAME (key . value) ...), or nil.
+(defun ND:Get (item key) (cdr (assoc key (cdr item))))
+
+;; item with key set to val.
+(defun ND:Put (item key val) (cons (car item) (cons (cons key val) (cdr item))))
+
+;; ----------------------------------------------------------------------------
+;; 4. ROUTING
+;; A run is (n (key . value) ...), built by NetConnect: FROM (hub handle), OP and IP (output
+;; and input points), FB and TB (hub and device boxes), AVB (T from an AVB switch).
+;; ND:RouteRuns returns (n pt pt ...) per run. The functions in this section read its
+;; frames, blocks (boxes to stay clear of) and pz (length a pill needs beside a port).
+;; ----------------------------------------------------------------------------
+(defun ND:RouteRuns (runs frames blocks pz / kind box loops hubs devs)
+  (foreach r runs
+    (setq kind (ND:RunKind r))
+    (cond
+      ((= kind "LOOP") (setq loops (cons r loops)))
+      ((= kind "HUB")  (setq hubs (cons r hubs)))
+      (T               (setq devs (cons r devs)))))
+  ;; An AVB switch and its devices count as one box, so no other line runs between them
+  (foreach grp (ND:ByHub (vl-remove-if-not '(lambda (r) (ND:Get r "AVB")) devs))
+    (setq box (ND:Get (car grp) "FB"))
+    (foreach r grp (setq box (ND:JoinBox box (ND:Get r "TB"))))
+    (setq blocks (cons box blocks)))
+  (append (mapcar 'ND:LoopRoute loops)
+          (apply 'append (mapcar 'ND:HubRoutes (ND:ByHub (ND:TopDown hubs))))
+          (ND:DeviceRoutes (ND:TopDown devs))))
+
+;; LOOP: both ports on the left (modem to router). HUB: both on the right (switch port 1).
+(defun ND:RunKind (run / o i)
+  (setq o (ND:OnRight (ND:Get run "OP") (ND:Get run "FB"))
+        i (ND:OnRight (ND:Get run "IP") (ND:Get run "TB")))
+  (cond ((and o i) "HUB")
+        ((or o i) "DEVICE")
+        (T "LOOP")))
+
+;; ----------------------------------------------------------------------------
+;; 4A. ROUTING HELPERS
+;; ----------------------------------------------------------------------------
+;; T when pt is on the right half of box.
+(defun ND:OnRight (pt box) (> (car pt) (/ (+ (caar box) (caadr box)) 2.0)))
+
+;; Frame holding box's center, or nil.
+(defun ND:FrameOf (box / x y)
+  (setq x (/ (+ (caar box) (caadr box)) 2.0)
+        y (/ (+ (cadar box) (cadadr box)) 2.0))
+  (vl-some '(lambda (f) (if (and (< (caar f) x (caadr f)) (< (cadar f) y (cadadr f))) f)) frames))
+
+;; T when a and b are the same box.
+(defun ND:SameBox (a b) (and a b (equal a b 1e-3)))
+
+;; Runs by hub from the top down, then by port from the top down.
+(defun ND:TopDown (runs)
+  (vl-sort runs
+           '(lambda (a b / ta tb)
+              (setq ta (cadadr (ND:Get a "FB"))
+                    tb (cadadr (ND:Get b "FB")))
+              (if (equal ta tb 1e-3)
+                (> (cadr (ND:Get a "OP")) (cadr (ND:Get b "OP")))
+                (> ta tb)))))
+
+;; Runs split into one list per hub, order kept.
+(defun ND:ByHub (runs / h g out)
+  (foreach r runs
+    (setq h   (ND:Get r "FROM")
+          g   (assoc h out)
+          out (if g
+                (subst (append g (list r)) g out)
+                (append out (list (list h r))))))
+  (mapcar 'cdr out))
+
+;; Vertical order that keeps lines from crossing. spans are (n y1 y2), turning from y1 to y2.
+;; Going up, the top line is farthest left; going down, the top line is farthest right. Ups and
+;; downs share slots unless they would overlap. Returns (slotCount (n . slot) ...), slot 0 on the left.
+(defun ND:Slots (spans / ups downs total i out)
+  (setq spans (vl-sort spans '(lambda (a b) (> (cadr a) (cadr b))))
+        ups   (vl-remove-if-not '(lambda (s) (> (- (caddr s) (cadr s)) 1e-3)) spans)
+        downs (vl-remove-if-not '(lambda (s) (> (- (cadr s) (caddr s)) 1e-3)) spans)
+        total (if (vl-some '(lambda (u)
+                              (vl-some '(lambda (d) (and (< (cadr u) (cadr d)) (> (caddr u) (caddr d)))) downs))
+                           ups)
+                (+ (length ups) (length downs))
+                (max (length ups) (length downs)))
+        i     0)
+  (foreach u ups
+    (setq out (cons (cons (car u) i) out)
+          i   (1+ i)))
+  (setq i (1- total))
+  (foreach d downs
+    (setq out (cons (cons (car d) i) out)
+          i   (1- i)))
+  (cons total out))
+
+;; pts without repeated neighbors.
+(defun ND:CleanPts (pts / out)
+  (foreach p pts
+    (setq p (list (car p) (cadr p)))
+    (if (not (and out (equal p (car out) 1e-3))) (setq out (cons p out))))
+  (reverse out))
+
+;; ----------------------------------------------------------------------------
+;; 4B. HUB TO HUB
+;; ----------------------------------------------------------------------------
+;; Modem to router: out left, down, in from the left.
+(defun ND:LoopRoute (run / o i x)
+  (setq o (ND:Get run "OP")
+        i (ND:Get run "IP")
+        x (- (min (caar (ND:Get run "FB")) (caar (ND:Get run "TB"))) *ND:LOOP-X*))
+  (cons (car run) (ND:CleanPts (list o (list x (cadr o)) (list x (cadr i)) i))))
+
+;; Blocks in tb's column between the bottom of fb and the top of tb, top one first.
+(defun ND:Between (fb tb)
+  (vl-sort (vl-remove-if-not '(lambda (b) (and (< (caar b) (caadr tb))
+                                               (> (caadr b) (caar tb))
+                                               (< (cadadr b) (+ (cadar fb) 1e-3))
+                                               (> (cadar b) (- (cadadr tb) 1e-3))))
+                             blocks)
+           '(lambda (a b) (> (cadadr a) (cadadr b)))))
+
+;; One hub's runs into other hubs' port 1, top port first. With nothing between: out right, down,
+;; in from the right. Otherwise back left above the first block between, down the left side,
+;; back right above the target, then down and in.
+(defun ND:HubRoutes (runs / n i j low right bet fb tb o p fr x y xl yl xf m out)
+  (setq n     (length runs)
+        i     0
+        j     0
+        low   (length (vl-remove-if-not '(lambda (r) (ND:Between (ND:Get r "FB") (ND:Get r "TB"))) runs))
+        right (apply 'max (append (mapcar '(lambda (r) (caadr (ND:Get r "FB"))) runs)
+                                  (mapcar '(lambda (r) (caadr (ND:Get r "TB"))) runs))))
+  (foreach r runs
+    (setq fb  (ND:Get r "FB")
+          tb  (ND:Get r "TB")
+          o   (ND:Get r "OP")
+          p   (ND:Get r "IP")
+          bet (ND:Between fb tb)
+          ;; Top port on the outside
+          x   (+ right pz (* (- n 1 i) *ND:HUB-STEP*))
+          i   (1+ i))
+    (if (not bet)
+      (setq out (cons (cons (car r) (ND:CleanPts (list o (list x (cadr o)) (list x (cadr p)) p))) out))
+      (progn
+        ;; Later ports turn higher and run farther left
+        (setq j  (1+ j)
+              m  (/ (float j) (1+ low))
+              fr (ND:FrameOf fb)
+              xl (apply 'min (mapcar 'caar (cons fb (cons tb bet))))
+              xf (if fr (caar fr) (- xl 20.0))
+              xl (- xl (* m (- xl xf)))
+              y  (cadadr (car bet))
+              y  (+ y (* m (- (cadar fb) y)))
+              yl (cadar (last bet))
+              yl (- yl (min *ND:HUB-DROP* (/ (- yl (cadadr tb)) 2.0)))
+              out (cons (cons (car r)
+                              (ND:CleanPts (list o (list x (cadr o)) (list x y) (list xl y) (list xl yl)
+                                                 (list (+ right pz) yl) (list (+ right pz) (cadr p)) p)))
+                        out)))))
+  out)
+
+;; ----------------------------------------------------------------------------
+;; 4C. SWITCH TO DEVICE
+;; Out right to X1, up or down to LANE, right to X2, up or down to the device, then in. A line
+;; with a clear path has its lane level with the device and needs no X2.
+;; ----------------------------------------------------------------------------
+(defun ND:DeviceRoutes (runs)
+  (mapcar 'ND:DevicePts (ND:SetX2 (ND:SetX1 (ND:SpreadLanes (ND:SetLanes runs))))))
+
+(defun ND:DevicePts (run / o p x1 x2 y)
+  (setq o  (ND:Get run "OP")
+        p  (ND:Get run "IP")
+        y  (ND:Get run "LANE")
+        x1 (ND:Get run "X1")
+        x2 (ND:Get run "X2"))
+  (cons (car run)
+        (ND:CleanPts
+          (append (list o)
+                  (if x1 (list (list x1 (cadr o)) (list x1 y)))
+                  (if x2 (list (list x2 y) (list x2 (cadr p))))
+                  (list p)))))
+
+;; ----------------------------------------------------------------------------
+;; 4D. LANES
+;; LANE is the height a line crosses the closet and rooms at. Lanes follow port order from
+;; the top down, which decides whether a line passes above or below its room.
+;; ----------------------------------------------------------------------------
+;; Heights blocked between run's hub and x: (low high) per block, and per other room when rooms is T.
+(defun ND:Walls (run x rooms / fb tb hub skip)
+  (setq fb   (ND:Get run "FB")
+        tb   (ND:Get run "TB")
+        hub  (caadr fb)
+        skip (list fb tb (ND:FrameOf fb) (ND:FrameOf tb)))
+  (mapcar '(lambda (b) (list (- (cadar b) *ND:LINE-CLEAR*) (+ (cadadr b) *ND:LINE-CLEAR*)))
+          (vl-remove-if '(lambda (b)
+                           (or (>= (caar b) x)
+                               (<= (caadr b) hub)
+                               (vl-some '(lambda (s) (ND:SameBox s b)) skip)))
+                        (if rooms (append frames blocks) blocks))))
+
+;; Open bands (low high) left between walls.
+(defun ND:Bands (walls / y out)
+  (setq y -1e9)
+  (foreach w (vl-sort walls '(lambda (a b) (< (car a) (car b))))
+    (if (> (car w) y) (setq out (cons (list y (car w)) out)))
+    (setq y (max y (cadr w))))
+  (cons (list y 1e9) out))
+
+;; Part of a band between lo and hi that is nearest to y, or nil when none is wide enough.
+(defun ND:PickBand (bands lo hi y / b1 b2 d best bestd)
+  (foreach b bands
+    (setq b1 (max lo (car b))
+          b2 (min hi (cadr b)))
+    (if (> (- b2 b1) *ND:MIN-GAP*)
+      (progn
+        (setq d (max 0.0 (- b1 y) (- y b2)))
+        (if (or (not best) (< d bestd))
+          (setq best  (list b1 b2)
+                bestd d)))))
+  best)
+
+;; Band for a run whose straight path is blocked, kept between the lanes above (hi) and below (lo).
+;; It passes through a room only when no gap keeps the port order; it never touches a block.
+(defun ND:BandFor (run lo hi / x y around)
+  (setq x      (cadr (ND:TurnGap run))
+        y      (cadr (ND:Get run "IP"))
+        around (ND:Bands (ND:Walls run x T)))
+  (cond
+    ((and (< lo hi) (ND:PickBand around lo hi y)))
+    ((and (< lo hi) (ND:PickBand (ND:Bands (ND:Walls run x nil)) lo hi y)))
+    (T (ND:PickBand around -1e9 1e9 y))))
+
+;; Adds LANE to runs with a clear path (always for an AVB switch) and BAND to the rest.
+(defun ND:SetLanes (runs / y hi lo band out)
+  (setq runs (mapcar '(lambda (r)
+                        (setq y (cadr (ND:Get r "IP")))
+                        (if (or (ND:Get r "AVB")
+                                (not (vl-some '(lambda (w) (< (car w) y (cadr w)))
+                                              (ND:Walls r (car (ND:Get r "IP")) T))))
+                          (ND:Put r "LANE" y)
+                          r))
+                     runs)
+        hi   1e9)
+  (while runs
+    (setq r    (car runs)
+          runs (cdr runs))
+    (if (ND:Get r "LANE")
+      (setq hi (ND:Get r "LANE"))
+      (setq lo   (vl-some '(lambda (q) (ND:Get q "LANE")) runs)
+            band (ND:BandFor r (if lo lo -1e9) hi)
+            hi   (cadr band)
+            r    (ND:Put r "BAND" band)))
+    (setq out (cons r out)))
+  (reverse out))
+
+;; Spreads the runs sharing a band evenly across it, top port on top. A band wider than
+;; needed is filled from the side nearest the devices.
+(defun ND:SpreadLanes (runs / band hit groups g rs lo hi n span mid top i lanes)
+  (foreach r runs
+    (if (setq band (ND:Get r "BAND"))
+      (progn
+        ;; A group is (low high run ...), last run first
+        (setq hit (vl-some '(lambda (q)
+                              (if (> (- (min (cadr q) (cadr band)) (max (car q) (car band)))
+                                     (* *ND:MIN-GAP* (length q)))
+                                q))
+                           groups))
+        (setq groups
+          (if hit
+            (subst (append (list (max (car hit) (car band)) (min (cadr hit) (cadr band)) r) (cddr hit))
+                   hit groups)
+            (append groups (list (list (car band) (cadr band) r))))))))
+  (foreach g groups
+    (setq lo   (car g)
+          hi   (cadr g)
+          rs   (reverse (cddr g))
+          n    (length rs)
+          span (min (- hi lo) (* (1+ n) *ND:LANE-STEP*))
+          mid  (/ (apply '+ (mapcar '(lambda (r) (cadr (ND:Get r "IP"))) rs)) n)
+          top  (max (+ lo span) (min hi (+ mid (/ span 2.0))))
+          i    0)
+    (foreach r rs
+      (setq i     (1+ i)
+            lanes (cons (cons (car r) (- top (* i (/ span (1+ n))))) lanes))))
+  (mapcar '(lambda (r) (if (ND:Get r "LANE") r (ND:Put r "LANE" (cdr (assoc (car r) lanes))))) runs))
+
+;; ----------------------------------------------------------------------------
+;; 4E. VERTICALS
+;; X1 is stepped between a switch's pills and its closet devices, or from the closet's edge for
+;; an AVB switch. X2 is spread across the gap left of the device's room.
+;; ----------------------------------------------------------------------------
+;; (left right) limits for X1 of a hub's runs.
+(defun ND:X1Range (runs / r box fr lo hi)
+  (setq r   (car runs)
+        box (ND:Get r "FB")
+        fr  (ND:FrameOf box))
+  (if (ND:Get r "AVB")
+    (setq lo (if fr (caadr fr) (+ (caadr box) pz))
+          hi (max (+ lo 2.0) (- (apply 'min (mapcar '(lambda (q) (car (ND:Get q "IP"))) runs)) pz)))
+    (progn
+      ;; Nearest block to the right in the same frame
+      (foreach b blocks
+        (if (and (> (caar b) (caadr box)) (ND:SameBox fr (ND:FrameOf b)))
+          (setq hi (if hi (min hi (caar b)) (caar b)))))
+      (setq hi (cond (hi (- hi pz))
+                     (fr (- (caadr fr) *ND:VERT-STEP*))
+                     (T (+ (caadr box) pz 60.0)))
+            lo (min (+ (caadr box) pz *ND:VERT-CLEAR*) (- hi *ND:VERT-STEP*)))))
+  (list lo hi))
+
+(defun ND:SetX1 (runs / slots n rng step ys y1 y2 hits used shift s out)
+  (foreach grp (ND:ByHub runs)
+    (setq slots (ND:Slots (mapcar '(lambda (r) (list (car r) (cadr (ND:Get r "OP")) (ND:Get r "LANE"))) grp))
+          n     (car slots)
+          rng   (ND:X1Range grp)
+          step  (min *ND:VERT-STEP* (/ (- (cadr rng) (car rng)) (float (max 1 (1- n)))))
+          ys    (append (mapcar '(lambda (r) (cadr (ND:Get r "OP"))) grp)
+                        (mapcar '(lambda (r) (ND:Get r "LANE")) grp))
+          y1    (apply 'min ys)
+          y2    (apply 'max ys)
+          ;; A hub whose verticals overlap another hub's is shifted between them
+          hits  (length (vl-remove-if-not '(lambda (u) (and (< (car u) y2) (> (cadr u) y1))) used))
+          shift (/ (* step hits) (1+ hits))
+          used  (cons (list y1 y2) used))
+    (foreach r grp
+      (setq s   (cdr (assoc (car r) (cdr slots)))
+            out (cons (cond ((not s) r)
+                            ((ND:Get r "AVB") (ND:Put r "X1" (+ (car rng) (* s step))))
+                            (T (ND:Put r "X1" (- (cadr rng) (* (- n 1 s) step) shift))))
+                      out))))
+  (reverse out))
+
+;; (left right) of the gap where run turns toward its device: left of the device's room, or
+;; just left of its pill when it shares the hub's frame.
+(defun ND:TurnGap (run / fr xl xr)
+  (setq fr (ND:FrameOf (ND:Get run "TB"))
+        xr (- (car (ND:Get run "IP")) pz))
+  (if (and fr (not (ND:SameBox fr (ND:FrameOf (ND:Get run "FB")))))
+    (progn
+      (setq xr (min xr (caar fr)))
+      (foreach f frames
+        (if (< (caadr f) (+ (caar fr) 1e-3))
+          (setq xl (if xl (max xl (caadr f)) (caadr f)))))))
+  (if (or (not xl) (>= xl xr)) (setq xl (- xr 10.0)))
+  (list xl xr))
+
+(defun ND:SetX2 (runs / gap hit groups slots step xs)
+  (foreach r runs
+    (if (not (equal (ND:Get r "LANE") (cadr (ND:Get r "IP")) 1e-3))
+      (setq gap    (ND:TurnGap r)
+            hit    (vl-some '(lambda (g) (if (equal (car g) gap 1e-3) g)) groups)
+            groups (if hit
+                     (subst (append hit (list r)) hit groups)
+                     (append groups (list (list gap r)))))))
+  (foreach g groups
+    (setq gap   (car g)
+          slots (ND:Slots (mapcar '(lambda (r) (list (car r) (ND:Get r "LANE") (cadr (ND:Get r "IP")))) (cdr g)))
+          step  (/ (- (cadr gap) (car gap)) (1+ (car slots))))
+    (foreach s (cdr slots)
+      (setq xs (cons (cons (car s) (+ (car gap) (* step (1+ (cdr s))))) xs))))
+  (mapcar '(lambda (r / x) (if (setq x (cdr (assoc (car r) xs))) (ND:Put r "X2" x) r)) runs))
+
+;; ----------------------------------------------------------------------------
+;; 5. NETGRID AND NETCONNECT INPUT
 ;; ----------------------------------------------------------------------------
 
 ;; ----------------------------------------------------------------------------
-;; 4A. LOOKUPS
+;; 5A. LOOKUPS
 ;; Signal -> layer, TYPE -> full block name, whole numbers.
 ;; ----------------------------------------------------------------------------
 (defun ND:LayerForSignal (sig)
@@ -248,7 +640,7 @@
   (if (and s (setq n (distof s 2)) (> n 0) (equal n (fix n) 1e-9)) (fix n)))
 
 ;; ----------------------------------------------------------------------------
-;; 4B. WORKBOOK READER
+;; 5B. WORKBOOK READER
 ;; ND:ReadWorkbook picks an xlsx, lists its sheets, asks which diagram sheet to
 ;; use and reads it through Excel (one COM call). Returns (sheetName bank row ...); a
 ;; row is (rowNum ("HEADER" . "value") ...), bank is from ND:RoomBank (nil without one).
