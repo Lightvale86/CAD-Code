@@ -484,13 +484,14 @@
   (setq x      (cadr (ND:TurnGap run))
         y      (cadr (ND:Get run "IP"))
         around (ND:Bands (ND:Walls run x T)))
+  ;; if, not and: and returns T instead of the band
   (cond
-    ((and (< lo hi) (ND:PickBand around lo hi y)))
-    ((and (< lo hi) (ND:PickBand (ND:Bands (ND:Walls run x nil)) lo hi y)))
+    ((if (< lo hi) (ND:PickBand around lo hi y)))
+    ((if (< lo hi) (ND:PickBand (ND:Bands (ND:Walls run x nil)) lo hi y)))
     (T (ND:PickBand around -1e9 1e9 y))))
 
 ;; Adds LANE to runs with a clear path (always for an AVB switch) and BAND to the rest.
-(defun ND:SetLanes (runs / y hi lo band out)
+(defun ND:SetLanes (runs / r y hi lo band out)
   (setq runs (mapcar '(lambda (r)
                         (setq y (cadr (ND:Get r "IP")))
                         (if (or (ND:Get r "AVB")
