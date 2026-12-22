@@ -11,7 +11,7 @@ How to make long attribute text stack onto a second line inside its block instea
 6.  Save the block. Nothing else in the drawing needs to change.
 
 2. What to leave as single line
-1.  DEVICE_TAG, SRC_n and the port tags. Connect reads these, and a line break would break the match.
+1.  DEVICE_TAG and SRC_n. Connect reads these, and a line break would break the match. Port labels too, unless Light chooses to stack them.
 2.  DEVICE_NAME, unless that routine's Connect turns \P back into a space when it reads the name. The line break is stored in the text as \P, so it would show up in the pills.
 
 3. Add the code to the Grid file

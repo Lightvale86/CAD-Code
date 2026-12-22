@@ -136,12 +136,13 @@ Dec 22	Subs (Light)	A left and a right sub block instead of one SUB: AV - SPEAKE
 Dec 22	Name justify (Light)	DEVICE_NAME on the matrix, AVR and SIPA amp blocks is Top center, single line. Their names are not stacked, so Middle center isn't needed
 Dec 22	Stacked text (Light)	No AV block stacks text unless Light asks for it. Only AV - TAG stacks by default: LABEL is Multiple lines, Middle center. Every other attribute is single line (except the port labels below). Added to Diagram Block and Naming Standards
 Dec 22	ROOM tag (Light)	The speaker blocks' room number tag is ROOM, not ROOM_NUM. Changed in Diagram Block and Naming Standards too
-Dec 22	Stacked port labels (Light)	The port labels on the SIPA (10), B&W (4) and Pro Host (1) are Multiple lines on purpose, to match the PDF. They are fixed text that never changes. An exception to the standard, which says port tags are never multiple line
+Dec 22	Stacked port labels (Light)	The port labels on the SIPA (10), B&W (4) and Pro Host (1) are Multiple lines on purpose, to match the PDF. They are fixed text that never changes. The standard now leaves stacking port labels to Light's discretion
 Dec 22	Blocks drawn (Light)	All 14 blocks are drawn, AV - ARROW included, with ports justified correctly (Light's list had inputs Middle Left and outputs Middle Right). The Justify column is removed from AV-Blocks.xlsx. B&W speaker outs read SPEAKER OUT LEFT and SPEAKER OUT RIGHT
 Open items
 [x] Step 4: Light matches or redraws the blocks to the block list
 [ ] Step 6: test that lines land on the multiple-line port labels (SIPA, B&W, Pro Host) at the right point
 [x] Step 4: Light confirms the speaker input is one hidden port that takes every feed (Living Room 2, surround pairs 2, fronts 3)
+[x] General standard (Light, Dec 22): stacking port labels is at Light's discretion, and SUB L and SUB R replace SUB. Both added
 [ ] The audio examples in Diagram Block and Naming Standards come from the earlier audio build. Check them against the new decisions as they are made
 [x] Step 2: Light picks the device names (sheet or PDF)
 [x] Step 2: Light confirms whether Pro Audio 3 has no input on purpose

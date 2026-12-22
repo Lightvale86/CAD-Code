@@ -28,7 +28,7 @@ Arrow (optional)	The arrowhead at the end of a line	Routine	NET - ARROW
 • A source with ports unlike every other source gets its own block. The audio Pro Host (headphone outlet, analog) is the first case.
 • Where pills go is set by each routine, because it is unique to each diagram.
 • Arrows are optional. A routine that uses them has its own <PREFIX> - ARROW block with no attributes: a filled arrow pointing right, insertion point at the tip, everything on layer 0 with color ByLayer, linetype Continuous. Connect inserts it at the line's end, on the line's layer. The routine sets which lines get arrows (decided Dec 22, from network). How to add them: Line Arrow Primer.md, in this folder.
-• A speaker variation is a layout: LR (pair), LR2 (two pairs), DT (single stereo), LCR (left, center, right), SUB (single sub).
+• A speaker variation is a layout: LR (pair), LR2 (two pairs), DT (single stereo), LCR (left, center, right), SUB L (left sub), SUB R (right sub).
 
 Block naming
 Every block name starts with its routine's prefix, then space, hyphen, space: <PREFIX> - <WORD> or <PREFIX> - <WORD> (<VALUE>), all in capitals (decided Dec 18). The word says what the block is, and the value in parentheses is what the code matches.
@@ -92,7 +92,7 @@ Port rules:
 6.  Each routine's Common reads a block's ports into one list, an entry per port of (side num signal pt tag), parsed from the tag (side IN or OUT, the port number, the signal word, the alignment point and the full tag). Grid and Connect use only this list, never the tags directly (decided Dec 21, from video VD:ParseTag and VD:BuildBlockCache).
 
 Stacked text
-No block stacks text unless Light asks for it. Only the pill block stacks by default (decided Dec 22, from audio). Where text stacks, the attribute is set to Multiple lines, middle center, and the code adds the line breaks at spaces (Grid for equipment blocks, Connect for pills). DEVICE_TAG, SRC_n and port tags are never multiple line. DEVICE_NAME stays single line too, unless the routine's Connect turns the line break (\P) back into a space, because the break would show in the pills (decided Dec 22, from network). Block setup and code are in Stacked Attribute Text Primer (decided Dec 21, from network).
+No block stacks text unless Light asks for it. Only the pill block stacks by default (decided Dec 22, from audio). Where text stacks, the attribute is set to Multiple lines, middle center, and the code adds the line breaks at spaces (Grid for equipment blocks, Connect for pills). DEVICE_TAG and SRC_n are never multiple line. Port labels are single line unless Light chooses to stack them (decided Dec 22, from audio). DEVICE_NAME stays single line too, unless the routine's Connect turns the line break (\P) back into a space, because the break would show in the pills (decided Dec 22, from network). Block setup and code are in Stacked Attribute Text Primer (decided Dec 21, from network).
 
 SRC_n and multiple feeds
 SRC_n records what feeds input n, so Connect can draw every line from the drawing alone, without Excel. Grid writes one hidden SRC_n per input as FROM|PORT|SIGNAL:
