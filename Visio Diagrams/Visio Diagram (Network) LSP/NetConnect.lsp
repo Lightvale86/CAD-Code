@@ -9,7 +9,8 @@
 ;; In inches. Shared settings (layers, pill names, routing, xdata apps) are in NetCommon.lsp.
 ;; ----------------------------------------------------------------------------
 (setq *NC:ARROW-WORD* "ARROW") ; Arrow block word (NET - ARROW) at both ends of every line
-(setq *NC:PILL-GAP* 3.0)  ; Port to the near end of its pill
+(setq *NC:PORT-GAP* 0.5)  ; Port (attribute justification point) to the end of its line and arrow tip
+(setq *NC:PILL-GAP* 3.5)  ; Port to the near end of its pill (PORT-GAP plus the arrow's length)
 (setq *NC:PILL-TAIL* 2.0) ; Straight line kept past a pill before a turn
 (setq *NC:ISP-X* 20.0)    ; TO ISP WAN text (or the modem, if wider) to the vertical on its right
 (setq *NC:ISP-GAP* 4.0)   ; TO ISP WAN text to the end of its line
@@ -177,6 +178,10 @@
       (vla-put-Layer obj layer)
       (ND:PutXdata (vlax-vla-object->ename obj) *ND:XDATA-APP* (append tags '("ARROW"))))))
 
+;; pts with the first point moved *NC:PORT-GAP* along the line, clear of its port.
+(defun NC:OffPort (pts)
+  (cons (polar (car pts) (angle (car pts) (cadr pts)) *NC:PORT-GAP*) (cdr pts)))
+
 ;; Polyline through pts with its arrows, tagged (fromHandle toHandle) so a rerun can replace it.
 (defun NC:Line (space pts layer tags / rev)
   (ND:PutXdata (vlax-vla-object->ename (ND:CreateLWPolyline space pts layer)) *ND:XDATA-APP* tags)
@@ -199,7 +204,8 @@
     (cond
       ((not (ND:Get r "LINE")))
       ((cdr pts)
-       (NC:Line space pts (ND:Get r "LAYER") tags)
+       ;; Both ends are ports
+       (NC:Line space (reverse (NC:OffPort (reverse (NC:OffPort pts)))) (ND:Get r "LAYER") tags)
        (setq count (1+ count)))
       (T (setq failed (cons (ND:Get r "NAME") failed))))
     (NC:Pill space edges (ND:Get r "OP") (ND:Get r "FB") (ND:Get r "OUTPILL") (ND:Get r "LAYER") tags)
@@ -226,7 +232,8 @@
           (setq x (+ (max (caadr best) (caadr box)) *NC:ISP-X*)
                 y (/ (+ (cadar best) (cadadr best)) 2.0))
           (NC:Line space
-                   (list pt (list x (cadr pt)) (list x y) (list (+ (caadr best) *NC:ISP-GAP*) y))
+                   (NC:OffPort (list pt (list x (cadr pt)) (list x y)
+                                     (list (+ (caadr best) *NC:ISP-GAP*) y)))
                    (ND:LayerForSignal "LAN")
                    (list (ND:Get modem "HANDLE") (ND:Get modem "HANDLE")))
           T)))))

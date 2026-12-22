@@ -109,7 +109,7 @@ Line routing (Light OK'd Dec 21; code in NetCommon Section 4)
 9. Modem: a short loop on the left from LAN to the router's WAN, no pills. The WAN line leaves the right side, goes up, and runs back left to TO ISP WAN.
 10. Motu: pills only on its uplink. To the SIPAs, out right, one vertical just outside the closet frame, then in.
 11. WiFi device to its NET - WIFI bubble: a short straight line on the Network layer, no pills.
-12. Arrows: a NET - ARROW at both ends of every line, WiFi, modem and TO ISP WAN lines included, on the line's layer with the tip at the line's end. The Motu uplink has no line, so no arrows.
+12. Arrows: a NET - ARROW at both ends of every line, WiFi, modem and TO ISP WAN lines included, on the line's layer with the tip at the line's end. A line stops 1/2" short of a port's justification point, and its pill starts 3 1/2" from that point. The Motu uplink has no line, so no arrows.
 Row checks (the row is skipped and listed at the end)
 1. The uplink name isn't on the sheet as a hub or modem.
 2. The port isn't on that hub, or another row already uses it.
@@ -187,6 +187,7 @@ Dec 22	Room rows	The first wired row sits 14" below the WiFi-only rooms, so the 
 Dec 22	WiFi lines	NETCONNECT joins each NET - WIFI DEVICE to the NET - WIFI bubble on its left with a short line on the Network layer. No arrowheads or pills
 Dec 22	Standard	Line order and room rows (port order, and rooms level with the next hub) added to Diagram Block and Naming Standards
 Dec 22	Arrow block	Lines get arrows from a filled block Light draws, NET - ARROW, inserted by NETCONNECT (not drawn by the code). Each routine has its own arrow block, as with the pills. Replaces Arrowheads: None. Every line gets one at both ends, WiFi lines included (replaces no arrowheads on WiFi lines)
+Dec 22	Port gap	Lines and arrows stop 1/2" from the port attribute's justification point (a setting in NetConnect), and pills move out 1/2" to fit. WiFi lines and the TO ISP WAN text end don't change
 Dec 22	Standard	Arrow block added to Diagram Block and Naming Standards as an option, not a requirement
 Open items
 [x] List the network blocks already drawn (names, ports, attributes) in the block list and Network-Blocks.xlsx (Dec 21)
