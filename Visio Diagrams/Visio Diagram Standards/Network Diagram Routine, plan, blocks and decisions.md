@@ -92,7 +92,7 @@ Closet placement
 3. The Motu sits at the bottom right inside the closet frame. Its devices (SIPAs) sit just outside the frame to its right, in Motu port order from the top. The Motu model is a fixed list in NetCommon, so another model can be added later.
 Room placement
 1. Two columns of room frames right of the closet, as the PDF. The number of columns comes from the room bank's headers, so a bigger job can add a third.
-2. Each room frame goes in its room bank spot (row and column), with frames in a row lined up at the top. A blank cell stays empty. A row where no room has anything to draw is closed up. A room missing from the bank is still drawn, below the last row by feeding switch and lowest port, and is listed at the end so a misspelled zone shows up.
+2. Each room frame goes in its room bank spot (row and column), with frames in a row lined up at the top. A blank cell stays empty. A row where no room has anything to draw is closed up. A room missing from the bank is still drawn, below the last row by feeding switch and lowest port, and is listed at the end so a misspelled zone shows up. For each switch after the first, the first row it feeds (with no row below still fed by a switch above) starts level with the top of that switch.
 3. Inside a room: WiFi devices at the top in sheet order, each with its NET - WIFI bubble on the left, then wired devices by switch and port.
 4. A WiFi device goes in its zone's room frame. A zone with only WiFi devices gets a small frame in its room bank spot (the top rows, as the PDF), or above the room columns if it isn't in the bank.
 5. The SIPAs use the empty left spot beside the last room (Media Room), as the PDF. If that spot is taken, the Motu and SIPAs go below the last row.
@@ -106,7 +106,7 @@ Line routing (Light OK'd Dec 21; code in NetCommon Section 4)
 7. Router to the first switch: out right, down, into port 1 from the right.
 8. Router to a lower switch: out right, back left above the first switch, down its left side, back right below it, down, into port 1 from the right.
 9. Modem: a short loop on the left from LAN to the router's WAN, no pills. The WAN line leaves the right side, goes up, and runs back left to TO ISP WAN.
-10. Motu: pills only on its uplink. To the SIPAs, out right, one vertical at the closet's edge, then in.
+10. Motu: pills only on its uplink. To the SIPAs, out right, one vertical just outside the closet frame, then in.
 Row checks (the row is skipped and listed at the end)
 1. The uplink name isn't on the sheet as a hub or modem.
 2. The port isn't on that hub, or another row already uses it.
@@ -177,6 +177,10 @@ Dec 21	Standard	Stacked text added to Diagram Block and Naming Standards, with t
 Dec 21	Routing	A line may pass through a room only when going around would cross another line, and it never touches a block (Kitchen WAP through Guest Bed, as the PDF)
 Dec 21	Routing	The ten line routing rules above are settled. Turns go in the gap between the closet and the rooms, not just inside a frame as some do on the PDF
 Dec 21	Frames	NETGRID tags each frame (FRAME and its title) so NETCONNECT can find the gaps. A diagram drawn before NetGrid Change 3 needs NETGRID run again
+Dec 22	Room rows	The batch of rooms fed by the next switch starts level with the top of that switch, as the PDF, so its lines can run below the closet devices in port order
+Dec 22	POE text	The NETWORK word on a device fed by POE goes on the POE layer (orange), as the PDF
+Dec 22	Motu lines	The verticals to the SIPAs run 5" outside the closet frame instead of on its edge. The frame keeps its size. Differs from the PDF
+Dec 22	Room rows	The first wired row sits 14" below the WiFi-only rooms, so the Guest Bed WAP line runs straight under UPS 1
 Open items
 [x] List the network blocks already drawn (names, ports, attributes) in the block list and Network-Blocks.xlsx (Dec 21)
 [x] Light confirms the port edges: as the PDF (port 1 right, modem LAN left and WAN right)

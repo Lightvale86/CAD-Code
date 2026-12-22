@@ -36,7 +36,8 @@
 (setq *NG:ROOM-X* 28.0)        ; Closet frame to the first room column
 (setq *NG:ROOM-COL-GAP* 32.0)  ; Gap between room columns
 (setq *NG:ROOM-ROW-GAP* 18.0)  ; Gap below a row of rooms (lines run here)
-(setq *NG:WIFI-ROW-GAP* 8.0)   ; Gap below a row of WiFi-only rooms
+(setq *NG:WIFI-ROW-GAP* 8.0)   ; Gap between rows of WiFi-only rooms
+(setq *NG:WIFI-ROOM-GAP* 14.0) ; Last WiFi-only row down to the first wired row (its lines clear the closet devices)
 (setq *NG:ROOM-LEFT* 30.0)     ; Room frame's left edge to its wired devices (line and pill room)
 (setq *NG:ROOM-RIGHT* 11.0)    ; Wired devices to the room frame's right edge
 (setq *NG:ROOM-PAD* 6.0)       ; Top of a frame, and the sides of a WiFi-only frame, to the blocks
@@ -287,6 +288,15 @@
           (NG:SetWrapped a (cdr hit) w)
           (vla-put-TextString a (cdr hit)))))))
 
+;; Puts obj's input port text (NETWORK) on the POE layer, so it matches its line.
+(defun NG:PoeText (obj / port)
+  (if (= (vla-get-HasAttributes obj) :vlax-true)
+    (foreach a (vlax-invoke obj 'GetAttributes)
+      (if (and (setq port (ND:ParseTag (vla-get-TagString a))) (= (car port) "IN"))
+        (progn
+          (vla-put-Layer a (ND:LayerForSignal *ND:POE-MARK*))
+          (vla-put-Color a acByLayer))))))
+
 (defun NG:NewDev (dev / item ename)
   (setq item  (NG:Insert (NG:Get dev "BLKNAME"))
         ename (vlax-vla-object->ename (car item)))
@@ -299,6 +309,7 @@
                                     (strcat (NG:Get dev "UP") "|" (itoa (NG:Get dev "PORT"))
                                             "|" (NG:Get dev "SIGNAL")))))
               (- (NG:Width (cadr item)) (* 2.0 *NG:WRAP-PAD*)))
+  (if (and (NG:Get dev "POE") (= (NG:Get dev "KIND") "DEVICE")) (NG:PoeText (car item)))
   (ND:PutXdata ename *ND:INFO-APP* (list (NG:Get dev "KIND") (NG:Get dev "ZONE")))
   (setq placed (cons ename placed))
   item)
@@ -394,9 +405,10 @@
 ;; Hub column at x 0, first hub's top at y 0. Each hub's devices drop down two staggered
 ;; columns to its right, starting in the right one. The first group starts level with
 ;; the hub above its switch (the router), later groups level with their own switch.
-;; Returns (topOfFrame lowestBlock lowestDevice); the last is nil with no devices.
+;; Returns (topOfFrame lowestBlock lowestDevice switchTops); lowestDevice is nil with no
+;; devices, and switchTops is ((KEY . y) ...) from the top down.
 ;; ----------------------------------------------------------------------------
-(defun NG:PlaceCloset (devs / hubs y top low grpLow prev prevTop box grp i x start)
+(defun NG:PlaceCloset (devs / hubs y top low grpLow prev prevTop box grp i x start tops)
   (setq y    0.0
         top  0.0
         hubs (NG:HubColumn devs))
@@ -418,6 +430,7 @@
       (setq x      (if (= (rem i 2) 0) *NG:DEV-X2* *NG:DEV-X1*)
             grpLow (NG:Low grpLow (NG:PlaceTL d x (- start (* i *NG:DEV-STEP*))))
             i      (1+ i)))
+    (if (= (NG:HubRank h devs) 2) (setq tops (cons (cons (car h) y) tops)))
     (setq prev    h
           prevTop y))
   ;; WiFi devices in the closet go under the right device column
@@ -427,7 +440,8 @@
                                              (if grpLow (- grpLow *NG:WIFI-WIRED-GAP*) 0.0) nil)))))
   (list (+ top *NG:CLOSET-PAD*)
         (cond ((and low grpLow) (min low grpLow)) (low) (grpLow) (0.0))
-        grpLow))
+        grpLow
+        (reverse tops)))
 
 ;; TO ISP WAN above the modem, on the network layer.
 (defun NG:IspText (/ txt)
@@ -545,19 +559,50 @@
   (NG:Frame (if wired x (- (caar box) *NG:ROOM-PAD*)) low right y (car room) *NG:ROOM-TEXT-H*)
   low)
 
-;; Draws the rows down from top. Returns the first AVB device's top: beside the last room when
-;; the last row's left spot is empty, else below the last row.
-(defun NG:DrawRows (rows top / y x low spot)
-  (setq y    top
-        spot top)
+;; T when a room in row has a wired device fed by one of the hubs in keys.
+(defun NG:RowFed (row keys)
+  (vl-some '(lambda (rm) (vl-some '(lambda (d) (if (member (NG:Get d "UP") keys) T)) (caddr rm))) row))
+
+;; Rows that start level with a switch, as ((rowIndex . y) ...). Each switch after the first gets
+;; the first row it feeds that has no row below it fed by a switch above. tops is NG:PlaceCloset's.
+(defun NG:RowStarts (rows tops / prior i from hit out)
+  (setq prior (list (caar tops)))
+  (foreach sw (cdr tops)
+    (setq i    0
+          from 0
+          hit  nil)
+    (foreach row rows
+      (if (NG:RowFed row prior) (setq from i))
+      (setq i (1+ i)))
+    (setq i 0)
+    (foreach row rows
+      (if (and (not hit) (>= i from) (NG:RowFed row (list (car sw)))) (setq hit i))
+      (setq i (1+ i)))
+    (if hit (setq out (cons (cons hit (cdr sw)) out)))
+    (setq prior (cons (car sw) prior)))
+  out)
+
+;; Draws the rows down from top, moving a row down to its switch when NG:RowStarts gives one, so
+;; each switch's lines have room to run in port order. Returns the first AVB device's top: beside
+;; the last room when the last row's left spot is empty, else below the last row.
+(defun NG:DrawRows (rows top tops / starts i y x low spot)
+  (setq starts (NG:RowStarts rows tops)
+        i      0
+        y      top
+        spot   top)
   (foreach row rows
-    (setq x   (+ (NG:ClosetRight) *NG:ROOM-X*)
+    (foreach s starts (if (= (car s) i) (setq y (min y (cdr s)))))
+    (setq i   (1+ i)
+          x   (+ (NG:ClosetRight) *NG:ROOM-X*)
           low nil)
     (foreach rm row
       (if rm (setq low (if low (min low (NG:DrawRoom rm x y)) (NG:DrawRoom rm x y))))
       (setq x (+ x (NG:RoomWidth) *NG:ROOM-COL-GAP*)))
     (setq spot (if (car row) (- low *NG:ROOM-ROW-GAP*) (- y *NG:AVB-DROP*))
-          y    (- low (if (vl-some 'caddr row) *NG:ROOM-ROW-GAP* *NG:WIFI-ROW-GAP*))))
+          ;; i is already the next row's index
+          y    (- low (cond ((vl-some 'caddr row) *NG:ROOM-ROW-GAP*)
+                            ((vl-some 'caddr (nth i rows)) *NG:WIFI-ROOM-GAP*)
+                            (T *NG:WIFI-ROW-GAP*)))))
   spot)
 
 ;; ----------------------------------------------------------------------------
@@ -569,7 +614,7 @@
         top   (car res)
         low   (cadr res)
         limit (caddr res)
-        y     (NG:DrawRows (NG:RoomRows devs bank) top))
+        y     (NG:DrawRows (NG:RoomRows devs bank) top (cadddr res)))
   (foreach h (vl-remove-if-not 'NG:Avb devs)
     (setq limit (NG:PlaceAvb h devs y limit)
           low   (min low limit)

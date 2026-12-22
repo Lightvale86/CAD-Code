@@ -49,6 +49,7 @@
 ;; Routing, in inches (Section 4)
 (setq *ND:VERT-STEP* 5.0)   ; Widest step between a switch's verticals
 (setq *ND:VERT-CLEAR* 12.0) ; Switch pills to the nearest vertical (router lines run here)
+(setq *ND:AVB-CLEAR* 5.0)   ; Closet frame to the nearest vertical from an AVB switch
 (setq *ND:LANE-STEP* 6.0)   ; Widest step between lines sharing a gap
 (setq *ND:LINE-CLEAR* 1.0)  ; Closest a line passes a block or another room's frame
 (setq *ND:MIN-GAP* 1.0)     ; Narrowest gap a line may use
@@ -546,8 +547,8 @@
 
 ;; ----------------------------------------------------------------------------
 ;; 4E. VERTICALS
-;; X1 is stepped between a switch's pills and its closet devices, or from the closet's edge for
-;; an AVB switch. X2 is spread across the gap left of the device's room.
+;; X1 is stepped between a switch's pills and its closet devices, or from just outside the closet
+;; for an AVB switch. X2 is spread across the gap left of the device's room.
 ;; ----------------------------------------------------------------------------
 ;; (left right) limits for X1 of a hub's runs.
 (defun ND:X1Range (runs / r box fr lo hi)
@@ -555,7 +556,7 @@
         box (ND:Get r "FB")
         fr  (ND:FrameOf box))
   (if (ND:Get r "AVB")
-    (setq lo (if fr (caadr fr) (+ (caadr box) pz))
+    (setq lo (if fr (+ (caadr fr) *ND:AVB-CLEAR*) (+ (caadr box) pz))
           hi (max (+ lo 2.0) (- (apply 'min (mapcar '(lambda (q) (car (ND:Get q "IP"))) runs)) pz)))
     (progn
       ;; Nearest block to the right in the same frame
