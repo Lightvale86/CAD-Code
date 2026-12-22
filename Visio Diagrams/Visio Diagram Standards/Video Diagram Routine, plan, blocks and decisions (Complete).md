@@ -36,6 +36,7 @@ VID - DISPLAY	Generic	P_HDMI_IN_1	None
 VID - MATRIX (AV PRO AC-AXION-8)	Unique	P_HDMI_IN_1-8	P_HDBT_OUT_1-8, P_HDMI_OUT_9 (label HDMI #4)
 VID - AVR (MARANTZ CINEMA 40)	Unique	P_HDMI_IN_1-7, P_ANALOG_IN_8	P_HDMI_OUT_1 (monitor), P_SPEAKER_OUT_2-12, P_ANALOG_OUT_13-14 (line out subs). 12V trigger is plain text
 VID - TAG	Pill	LABEL attribute; insertion point on the line	
+VID - ARROW	Arrow, no attributes	None	None
 Every block has DEVICE_TAG (hidden), DEVICE_NAME (bottom line) and a hidden SRC_n per input. DEVICE_MODEL (top line) is on generic blocks only; unique blocks show the model as plain text (ruling, Dec 18).
 Ports, signals, layers and pills
 Decided Dec 18: the signal comes from the port tag (P_<SIGNAL>_IN_n / P_<SIGNAL>_OUT_n), and every tag is numbered, single-port blocks too (P_HDMI_OUT_1). There is no link-type table; the signals each link gets on the current blocks are:
@@ -53,7 +54,7 @@ IR	IR - Speaker
 RS232	RS 232 Straight
 RS232 NULL	RS 232 Null
 A missing layer falls back to the current layer, and layers are never created.
-Pills: every run gets a VID - TAG at both ends, 12" along the line (*VC:PILL-DIST*). Each pill names the far end: a far hub = its port label, a far source = its name, a far device in another room = that room, otherwise the far block's DEVICE_NAME. Long labels stack onto more lines inside the pill at full text height (VC:StackLabel). No arrows. Reruns delete and redraw the old lines and pills.
+Pills: every run gets a VID - TAG at both ends, 12" along the line (*VC:PILL-DIST*). Each pill names the far end: a far hub = its port label, a far source = its name, a far device in another room = that room, otherwise the far block's DEVICE_NAME. Long labels stack onto more lines inside the pill at full text height (VC:StackLabel). Arrows: a VID - ARROW at both ends of every line, on the line's layer; the line and the arrow tip stop 1/2" short of the port's justification point (*VC:PORT-GAP*). Reruns delete and redraw the old lines, pills and arrows.
 Placement: the EQUIPMENT CLOSET frame is at 0,0 with sources in one column (sheet order), the main hub to the right, and fed hubs under their feeder. Room frames stack in one column on the right, in the order each ZONE DESCRIPTION first appears; inside, balun then display. Frames are drawn by the code as a closed polyline plus a title (the VID ROOM block is not used).
 Files and fixed lists
 File	Holds
@@ -66,7 +67,7 @@ Decision log
 Date	Topic	Decision
 Dec 15	Layers	From the template, shared by all routines, fallback to the current layer
 Dec 15	Placement	1100 Uptown look: closet frame left, room frames right
-Dec 15	Pills	VID TAG at both ends of every run, names the far end, no arrows
+Dec 15	Pills	VID TAG at both ends of every run, names the far end, no arrows (arrows added Dec 22)
 Dec 15	Connection data	Hidden SRC_n = FROM|PORT|SIGNAL. VIDGRID calls Connect; VIDCONNECT also runs by hand. No VIDDIAG
 Dec 15	Common	Each routine has its own Common file
 Dec 17	Sheet	One row per device (TYPE, DEVICE MODEL, DEVICE NAME, ZONE DESCRIPTION, VIDEO UPLINK, VIDEO PORT, RECEIVER MODEL, RECEIVER NAME)
@@ -108,6 +109,7 @@ Dec 21	Pill text	VidConnect fits each LABEL to *VC:PILL-TEXT-W* (11"): width fac
 Dec 21	Back run	A hub-to-hub run into a lower hub takes a lane 6" above that hub's top (*VD:BACK-LANE*) and turns down 18" left of its input (*VD:BACK-STUB*), fixed distances, no lane search (VidCommon Change 2)
 Dec 21	Frames	Room frames: 6" pad, 3" title 3" under the blocks, frames 1'-0" apart (*VG:ROOM-GAP-Y* 27, block to block). Closet keeps a 12" pad and 4-1/2" title (VidGrid Change 4)
 Dec 21	Pill stacking	Pill text stacks onto more lines instead of shrinking. LABEL in VID - TAG is Multiple lines, middle center, and VC:StackLabel starts a new line at a space when a line would pass *VC:PILL-TEXT-W* (11"). VC:FitLabel and *VC:PILL-MIN-WF* are removed (VidConnect Change 3). Video only for now; the general standard keeps shrink to fit
+Dec 22	Arrows	Every line gets a VID - ARROW block at both ends, as the PDF and network, with a 1/2" gap at each port. Pills stay 12" from the port. Light draws the block (VidConnect Change 4, not yet tested in CAD). Replaces no arrows (Dec 15). How-to: Line Arrow Primer
 Open items
 [x] Code (VidGrid Change 1, via VD:HubBlock): Grid finds hub blocks (named VID - <WORD> (<DEVICE MODEL>), e.g. VID - MATRIX (AV PRO AC-AXION-8)) by the VID -  start and by the (MODEL) ending, with a plain string compare
 [x] Code (VidCommon/VidGrid/VidConnect Change 1): ports read as P_<SIGNAL>_IN_n / P_<SIGNAL>_OUT_n, signal from the output's tag, no *VD:LINK-SIGNALS*

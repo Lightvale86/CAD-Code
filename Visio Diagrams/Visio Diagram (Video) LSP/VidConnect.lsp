@@ -1,6 +1,6 @@
 ;; VidConnect.lsp: command VIDCONNECT. Draws a line from each output to the input it feeds,
 ;; as named by the hidden SRC_n attributes VIDGRID writes (FROM|PORT|SIGNAL), with a
-;; VID - TAG pill at each end naming the far end. Needs VidCommon.lsp.
+;; VID - TAG pill naming the far end and a VID - ARROW at each end. Needs VidCommon.lsp.
 
 (vl-load-com)
 (setq *VC:LOADED* nil) ; set to T on the last line once the file loads
@@ -8,6 +8,8 @@
 ;; 1. SETTINGS
 ;; Shared settings (prefix, pill word, signal layers, routing, xdata apps) are in VidCommon.lsp.
 ;; ----------------------------------------------------------------------------
+(setq *VC:ARROW-WORD* "ARROW") ; Arrow block word (VID - ARROW) at both ends of every line
+(setq *VC:PORT-GAP* 0.5)   ; Port (attribute justification point) to the end of its line and arrow tip
 (setq *VC:PILL-DIST* 12.0) ; Distance along the line from each port to its pill's insertion point
 (setq *VC:PILL-TEXT-W* 11.0) ; Widest line of LABEL text before it stacks (12" pill, 1/2" each end)
 
@@ -186,10 +188,30 @@
       (VD:PutXdata (vlax-vla-object->ename obj) *VD:XDATA-APP* (append tags '("PILL"))))))
 
 ;; ----------------------------------------------------------------------------
+;; 5A-1. ARROWS
+;; A VID - ARROW at each end of a line, on the line's layer, tagged like the line plus
+;; "ARROW" so a rerun deletes it. Skipped when the drawing has no VID - ARROW block.
+;; ----------------------------------------------------------------------------
+;; Arrow with its tip on pt, pointing away from prev (the line's next point in). The block is
+;; drawn pointing right with its insertion point at the tip.
+(defun VC:Arrow (space prev pt layer tags / name obj)
+  (setq name (VD:BlockName *VC:ARROW-WORD*))
+  (if (tblsearch "BLOCK" name)
+    (progn
+      (setq obj (vla-InsertBlock space (vlax-3d-point (car pt) (cadr pt) 0.0) name
+                                 1.0 1.0 1.0 (angle prev pt)))
+      (vla-put-Layer obj layer)
+      (VD:PutXdata (vlax-vla-object->ename obj) *VD:XDATA-APP* (append tags '("ARROW"))))))
+
+;; pts with the first point moved *VC:PORT-GAP* along the line, clear of its port.
+(defun VC:OffPort (pts)
+  (cons (polar (car pts) (angle (car pts) (cadr pts)) *VC:PORT-GAP*) (cdr pts)))
+
+;; ----------------------------------------------------------------------------
 ;; 5B. DRAWING
 ;; Routes every pair in one VD:RouteRuns call (runs sharing a hub are stepped
 ;; apart), draws each on its signal layer tagged (fromHandle toHandle), with a pill
-;; near each end. No arrows. Returns (count failedLabels).
+;; near each end and an arrow at both ends. Returns (count failedLabels).
 ;; ----------------------------------------------------------------------------
 (defun VC:DrawPairs (space pairs / routes pts pline tags len d count failed)
   (setq routes (VD:RouteRuns (mapcar 'car pairs))
@@ -199,12 +221,16 @@
           routes (cdr routes))
     (if pts
       (progn
-        (setq pline (VD:CreateLWPolyline space pts (cadr pr))
+        ;; Both ends are ports
+        (setq pts   (reverse (VC:OffPort (reverse (VC:OffPort pts))))
+              pline (VD:CreateLWPolyline space pts (cadr pr))
               tags  (list (car (car pr)) (cadr (car pr)))
               len   (vlax-curve-getDistAtParam pline (vlax-curve-getEndParam pline))
-              ;; Short lines put each pill a third of the way in
-              d     (min *VC:PILL-DIST* (/ len 3.0)))
+              ;; PILL-DIST is from the port. Short lines put each pill a third of the way in
+              d     (min (- *VC:PILL-DIST* *VC:PORT-GAP*) (/ len 3.0)))
         (VD:PutXdata (vlax-vla-object->ename pline) *VD:XDATA-APP* tags)
+        (VC:Arrow space (cadr pts) (car pts) (cadr pr) tags)
+        (VC:Arrow space (cadr (reverse pts)) (last pts) (cadr pr) tags)
         (VC:Pill space pline d (nth 3 pr) tags)
         (VC:Pill space pline (- len d) (nth 4 pr) tags)
         (setq count (1+ count)))
@@ -213,13 +239,13 @@
 
 ;; ----------------------------------------------------------------------------
 ;; 5C. OLD LINE CLEANUP
-;; Deletes VIDCONNECT lines and pills into a selected block, or with either end gone.
+;; Deletes VIDCONNECT lines, pills and arrows into a selected block, or with either end gone.
 ;; Locked layers skipped. Returns count.
 ;; ----------------------------------------------------------------------------
 (defun VC:DeleteOldLines (handles)
   (if handles
     (VD:DeleteTagged *VD:XDATA-APP*
-                     '(lambda (vals) ; vals = (from to) or (from to "PILL")
+                     '(lambda (vals) ; vals = (from to), plus "PILL" or "ARROW"
                         (or (member (cadr vals) handles)
                             (not (VD:LiveEnt (car vals)))
                             (not (VD:LiveEnt (cadr vals))))))
@@ -230,10 +256,11 @@
 ;; VC:Run connects the blocks in ss inside its own undo mark and prints the
 ;; report. VIDGRID calls it on the blocks it just placed; VIDCONNECT on a selection.
 ;; ----------------------------------------------------------------------------
-(defun VC:Run (ss / olderr markStarted space pill i e x hs items untagged removed res drawn)
+(defun VC:Run (ss / olderr markStarted space pill arrow i e x hs items untagged removed res drawn)
   (VD:StartCmd "VIDCONNECT")
   (setq space    (vla-get-ModelSpace (vla-get-ActiveDocument (vlax-get-acad-object)))
         pill     (VD:BlockName *VD:PILL-WORD*)
+        arrow    (VD:BlockName *VC:ARROW-WORD*)
         i        0
         untagged 0)
   ;; Any block with a DEVICE_TAG is video equipment
@@ -241,8 +268,8 @@
     (setq e (ssname ss i)
           i (1+ i))
     (cond
-      ;; Pills from an earlier run are not equipment
-      ((= (VD:EffName e) pill))
+      ;; Pills and arrows from an earlier run are not equipment
+      ((member (VD:EffName e) (list pill arrow)))
       ((setq x (VC:EquipItem e))
        (setq items (cons x items)
              hs    (cons (cadr x) hs)))
@@ -255,10 +282,12 @@
   (VD:EndCmd)
 
   (if (> removed 0)
-    (princ (strcat "\nRemoved " (itoa removed) " old line(s) and pill(s).")))
+    (princ (strcat "\nRemoved " (itoa removed) " old line(s), pill(s) and arrow(s).")))
   (princ (strcat "\nDrew " (itoa (car drawn)) " line(s) between " (itoa (length items)) " block(s)."))
   (if (and (> (car drawn) 0) (not (tblsearch "BLOCK" pill)))
     (princ (strcat "\nNo " pill " block in this drawing, so no pills were added.")))
+  (if (and (> (car drawn) 0) (not (tblsearch "BLOCK" arrow)))
+    (princ (strcat "\nNo " arrow " block in this drawing, so no arrows were added.")))
   (if (cadr drawn)
     (progn
       (princ (strcat "\nNo line for " (itoa (length (cadr drawn))) " connection(s) whose ports are at the same point:"))
