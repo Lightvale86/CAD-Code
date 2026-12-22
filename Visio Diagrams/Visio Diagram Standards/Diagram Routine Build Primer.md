@@ -7,11 +7,12 @@ Excel files (extracts, sample sheets, <Sys>-Blocks.xlsx block lists) are kept ou
 
 1. Extract the system's rows
 Pull every row and column that belongs to the system out of the Steiner sheet onto its own workbook, so it can be compared side by side.
-1.  Keep the original columns, widths, row heights, fills, borders and merged cells.
+1.  Keep the original columns (except as in item 6), widths, row heights, fills, borders and merged cells.
 2.  Keep the title row, the Client Information block and the table header.
 3.  Keep only the rows for this system (for video: the Consumer Audio Video rows for displays, projector, media players, AVR and matrix).
 4.  Drop everything else: other categories, empty spare IP rows, the VLAN table, and items that never appear on this diagram (video dropped the doorbells, sub amp and TV lift).
 5.  Rename the title to the system (Network Tables became Video Tables) and list what was dropped.
+6.  Drop the User, Password and MAC Address columns, and rename Uplink to <System> Uplink and Port to <System> Port (audio: Audio Uplink, Audio Port). The values under them are still the network ones until Step 3 replaces them (decided Dec 22, from audio).
 Video result: SteinerDHome_Video_Extract.xlsx.
 
 2. Compare and sort the differences
