@@ -92,7 +92,7 @@ Port rules:
 6.  Each routine's Common reads a block's ports into one list, an entry per port of (side num signal pt tag), parsed from the tag (side IN or OUT, the port number, the signal word, the alignment point and the full tag). Grid and Connect use only this list, never the tags directly (decided Dec 21, from video VD:ParseTag and VD:BuildBlockCache).
 
 Stacked text
-Text too long for its block stacks onto a second line. The attribute is set to Multiple lines, middle center, and Grid adds the line breaks at spaces. DEVICE_TAG, SRC_n and port tags are never multiple line. Block setup and code are in Stacked Attribute Text Primer (decided Dec 21, from network).
+Text too long for its block stacks onto a second line. The attribute is set to Multiple lines, middle center, and Grid adds the line breaks at spaces. DEVICE_TAG, SRC_n and port tags are never multiple line. DEVICE_NAME stays single line too, unless the routine's Connect turns the line break (\P) back into a space, because the break would show in the pills (decided Dec 22, from network). Block setup and code are in Stacked Attribute Text Primer (decided Dec 21, from network).
 
 SRC_n and multiple feeds
 SRC_n records what feeds input n, so Connect can draw every line from the drawing alone, without Excel. Grid writes one hidden SRC_n per input as FROM|PORT|SIGNAL:
