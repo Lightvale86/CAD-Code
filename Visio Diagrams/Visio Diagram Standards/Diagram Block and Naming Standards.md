@@ -80,7 +80,7 @@ DEVICE_NAME	Yes	DEVICE NAME, or a generated name	Bottom line
 P_<SIGNAL>_IN_n	Yes	Block default = the port label	Left edge, left-justified
 P_<SIGNAL>_OUT_n	Yes	Block default = the port label	Right edge, right-justified
 SRC_n	No	Grid	One per input n. See the next section
-ROOM_NUM	Yes	ROOM #	Speakers only (new in audio)
+ROOM	Yes	ROOM #	Speakers only (new in audio)
 LABEL	Yes	Connect	Pill block only. Insertion point sits on the line
 
 Port rules:

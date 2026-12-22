@@ -7,7 +7,7 @@ Step	What	Output	State
 1	Extract the audio rows from the Steiner workbook	SteinerDHome_AV_Extract.xlsx	Done
 2	Compare against the drawing and sort differences	Step 2 review (below)	Done Dec 22
 3	Build the routine's sheet	AV-Diagram-Sample-Devices.xlsx	Done Dec 22 (Light OK)
-4	Blocks and attributes	AV-Blocks.xlsx	Block list settled Dec 22; Light to match or draw the blocks
+4	Blocks and attributes	AV-Blocks.xlsx	Done Dec 22 (drawn by Light; tags checked against the list from screenshots)
 5	Rules list	This file (rules); AV-Blocks.xlsx (block list)	Not started
 6	Code: AVCommon, AVGrid, AVConnect (proposed names)	Visio Diagram (AV) LSP	Not started
 The Excel files in the Output column are not in the repo. They are in Light's local LISP Visio Diagrams folder, in this diagram's subfolder.
@@ -99,7 +99,7 @@ AV - AMP (B&W CDA-2HD)	Unique	P_ANALOG_IN_1	P_SPEAKER_OUT_1-2, P_ANALOG_OUT_3
 AV - SPEAKERS (LR), (LR2), (DT), (LCR), (SUB L), (SUB R)	Speaker, one block each	P_SPEAKER_IN_1 (hidden, no label on the PDF)	None
 AV - TAG	Pill	LABEL attribute	
 AV - ARROW	Arrow, no attributes	None	None
-Every block except AV - TAG and AV - ARROW has DEVICE_TAG (hidden), DEVICE_NAME (bottom line) and a hidden SRC_n per input. DEVICE_MODEL (top line) is on SOURCE, SOURCE (PRO HOST) and the speakers only; unique blocks show the model as plain text. Speakers also have ROOM_NUM. Port labels keep the PDF's numbers, so a label can differ from its tag (P_ANALOG_OUT_5 reads ANALOG STEREO OUT 1).
+Every block except AV - TAG and AV - ARROW has DEVICE_TAG (hidden), DEVICE_NAME (bottom line) and a hidden SRC_n per input. DEVICE_MODEL (top line) is on SOURCE, SOURCE (PRO HOST) and the speakers only; unique blocks show the model as plain text. Speakers also have ROOM. Port labels keep the PDF's numbers, so a label can differ from its tag (P_ANALOG_OUT_5 reads ANALOG STEREO OUT 1).
 Ports, signals, layers and pills
 Not decided yet (Steps 4 and 5). The signal comes from the output's port tag, as in the standard.
 Link	Signal
@@ -134,9 +134,13 @@ Dec 22	Matrix name (Light)	AV - MATRIX (AV PRO AC-AXION-X), without a second MAT
 Dec 22	Speaker input (Light)	Every speaker block has one hidden input, P_SPEAKER_IN_1, that takes all of its feeds
 Dec 22	Subs (Light)	A left and a right sub block instead of one SUB: AV - SPEAKERS (SUB L) and (SUB R). LAYOUT on the sheet is SUB L or SUB R
 Dec 22	Name justify (Light)	DEVICE_NAME on the matrix, AVR and SIPA amp blocks is Top center, single line. Their names are not stacked, so Middle center isn't needed
-Dec 22	Stacked text (Light)	No AV block stacks text unless Light asks for it. Only AV - TAG stacks by default: LABEL is Multiple lines, Middle center. Every other attribute is single line. Added to Diagram Block and Naming Standards
+Dec 22	Stacked text (Light)	No AV block stacks text unless Light asks for it. Only AV - TAG stacks by default: LABEL is Multiple lines, Middle center. Every other attribute is single line (except the port labels below). Added to Diagram Block and Naming Standards
+Dec 22	ROOM tag (Light)	The speaker blocks' room number tag is ROOM, not ROOM_NUM. Changed in Diagram Block and Naming Standards too
+Dec 22	Stacked port labels (Light)	The port labels on the SIPA (10), B&W (4) and Pro Host (1) are Multiple lines on purpose, to match the PDF. They are fixed text that never changes. An exception to the standard, which says port tags are never multiple line
+Dec 22	Blocks drawn (Light)	All 14 blocks are drawn, AV - ARROW included, with ports justified correctly (Light's list had inputs Middle Left and outputs Middle Right). The Justify column is removed from AV-Blocks.xlsx. B&W speaker outs read SPEAKER OUT LEFT and SPEAKER OUT RIGHT
 Open items
-[ ] Step 4: Light matches or redraws the blocks to the block list
+[x] Step 4: Light matches or redraws the blocks to the block list
+[ ] Step 6: test that lines land on the multiple-line port labels (SIPA, B&W, Pro Host) at the right point
 [x] Step 4: Light confirms the speaker input is one hidden port that takes every feed (Living Room 2, surround pairs 2, fronts 3)
 [ ] The audio examples in Diagram Block and Naming Standards come from the earlier audio build. Check them against the new decisions as they are made
 [x] Step 2: Light picks the device names (sheet or PDF)
