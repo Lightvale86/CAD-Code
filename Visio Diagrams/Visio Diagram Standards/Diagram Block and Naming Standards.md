@@ -27,7 +27,7 @@ Arrow (optional)	The arrowhead at the end of a line	Routine	NET - ARROW
 • A hub whose ports are the same for every model is one generic block with its own word in the sheet's TYPE column (not HUB), e.g. TYPE MODEM = NET - MODEM for every provider. It keeps DEVICE_MODEL, which prints the sheet's model. A hub whose ports change by model stays a unique block with TYPE HUB (decided Dec 21, from network).
 • A source with ports unlike every other source gets its own block. The audio Pro Host (headphone outlet, analog) is the first case.
 • Where pills go is set by each routine, because it is unique to each diagram.
-• Arrows are optional. A routine that uses them has its own <PREFIX> - ARROW block with no attributes: a filled arrow pointing right, insertion point at the tip, everything on layer 0 with color ByLayer, linetype Continuous. Connect inserts it at the line's end, on the line's layer. The routine sets which lines get arrows (decided Dec 22, from network).
+• Arrows are optional. A routine that uses them has its own <PREFIX> - ARROW block with no attributes: a filled arrow pointing right, insertion point at the tip, everything on layer 0 with color ByLayer, linetype Continuous. Connect inserts it at the line's end, on the line's layer. The routine sets which lines get arrows (decided Dec 22, from network). How to add them: Line Arrow Primer.md, in this folder.
 • A speaker variation is a layout: LR (pair), LR2 (two pairs), DT (single stereo), LCR (left, center, right), SUB (single sub).
 
 Block naming
