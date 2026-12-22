@@ -9,7 +9,7 @@ Step	What	Output	State
 3	Build the routine's sheet (one row per device)	Network-Diagram-Sample-Devices.xlsx	Draft Dec 21; Light to adjust
 4	Blocks and attributes	Network-Blocks.xlsx	Done (Dec 21; Light checked the final tags)
 5	Rules list	This file (rules); Network-Blocks.xlsx (block list)	Done Dec 21, except line routing (settled with Light before the routing code)
-6	Code: NetCommon, NetGrid, NetConnect	Visio Diagram (Network) LSP	In progress: NetCommon Change 2, NetGrid Change 3 and NetConnect Change 1 written Dec 21, Light to test and commit
+6	Code: NetCommon, NetGrid, NetConnect	Visio Diagram (Network) LSP	Done Dec 22: tested in CAD by Light (NetCommon Change 2, NetGrid Change 3, NetConnect Change 1)
 The Excel files in the Output column are not in the repo. They are in Light's local LISP Visio Diagrams folder, Network subfolder.
 The old files in the OLD folder use the same command names (NETGRID, NETCONNECT), so never load them in the same session as the new files.
 Reference drawing
