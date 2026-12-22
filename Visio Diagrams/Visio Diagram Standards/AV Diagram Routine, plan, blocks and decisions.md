@@ -7,7 +7,7 @@ Step	What	Output	State
 1	Extract the audio rows from the Steiner workbook	SteinerDHome_AV_Extract.xlsx	Done
 2	Compare against the drawing and sort differences	Step 2 review (below)	Done Dec 22
 3	Build the routine's sheet	AV-Diagram-Sample-Devices.xlsx	Done Dec 22 (Light OK)
-4	Blocks and attributes	AV-Blocks.xlsx (proposed name)	Not started. Light has some blocks made but will likely redo all of them
+4	Blocks and attributes	AV-Blocks.xlsx	Block list settled Dec 22; Light to match or draw the blocks
 5	Rules list	This file (rules); AV-Blocks.xlsx (block list)	Not started
 6	Code: AVCommon, AVGrid, AVConnect (proposed names)	Visio Diagram (AV) LSP	Not started
 The Excel files in the Output column are not in the repo. They are in Light's local LISP Visio Diagrams folder, in this diagram's subfolder.
@@ -76,20 +76,30 @@ Column	Meaning
 AMP	DEVICE NAME of the amp on the Audio tab
 GROUP	Media Room speaker group (HEIGHT 1, LEFT SUBWOOFER). Blank for single-room speakers
 ROOM NAME, ROOM #	Room of the speaker. Rows with the same ROOM # are one room
-LAYOUT	LR (pair), LR2 (two pairs), DT (single stereo), LCR (left, center, right), SUB (single sub)
+LAYOUT	LR (pair), LR2 (two pairs), DT (single stereo), LCR (left, center, right), SUB L (left sub), SUB R (right sub)
 SPEAKER MODEL	Model shown on the speaker
 OUTPUTS	Amp output number. Blank on a surround group
 Surround group outputs: HEIGHT 1 = 2+3, HEIGHT 2 = 4+5, SURROUND BACK SPEAKERS = 6+7, SURROUND SPEAKERS = 8+9, FRONTS SPEAKERS = 10+11+12.
 Port numbers the sheet uses (Light OK Dec 22). The Step 4 blocks must use the same numbers.
 Model	Inputs	Outputs
-AV PRO AC-AXION-X MATRIX	1-8 HDMI	1-8 Toslink (optical)
+AV PRO AC-AXION-X	1-8 HDMI	1-8 Toslink (optical)
 SAVANT SIPA125SM-10	1-2 analog stereo, 3-4 digital optical	1-4 speaker, 5 analog stereo, 6 digital optical
 MARANTZ CINEMA 40	1-7 HDMI, 8 analog A/V CD	1 HDMI monitor, 2-3 Height 1 R, L, 4-5 Height 2 R, L, 6-7 SBR, SBL, 8-9 SR, SL, 10-12 front R, L, C, 13-14 line out sub, sub 2
 B&W CDA-2HD	1 analog audio (takes both line out subs)	1-2 speaker L, R, 3 analog audio
 SOURCE, PRO HOST	None	1
 Block list
-Not decided yet (Step 4). Every name starts with AV - , one block per variation, with no visibility states. Blocks Light has already made are added here once Light lists them.
+Made Dec 22 from the PDF and the port table above; Light settled the names. Every name starts with AV - , one block per variation, with no visibility states. Light matches the blocks already made to this list. Full attribute list in AV-Blocks.xlsx.
 Block	Kind	Inputs	Outputs
+AV - SOURCE	Generic	None	P_HDMI_OUT_1
+AV - SOURCE (PRO HOST)	Generic	None	P_ANALOG_OUT_1 (label HEADPHONE OUTLET)
+AV - MATRIX (AV PRO AC-AXION-X)	Unique	P_HDMI_IN_1-8	P_OPTICAL_OUT_1-8 (labels TOSLINK #1-#8)
+AV - AMP (SAVANT SIPA125SM-10)	Unique	P_ANALOG_IN_1-2, P_OPTICAL_IN_3-4	P_SPEAKER_OUT_1-4, P_ANALOG_OUT_5, P_OPTICAL_OUT_6
+AV - AVR (MARANTZ CINEMA 40)	Unique	P_HDMI_IN_1-7, P_ANALOG_IN_8	P_HDMI_OUT_1 (monitor), P_SPEAKER_OUT_2-12, P_ANALOG_OUT_13-14 (line out subs). 12V trigger is plain text
+AV - AMP (B&W CDA-2HD)	Unique	P_ANALOG_IN_1	P_SPEAKER_OUT_1-2, P_ANALOG_OUT_3
+AV - SPEAKERS (LR), (LR2), (DT), (LCR), (SUB L), (SUB R)	Speaker, one block each	P_SPEAKER_IN_1 (hidden, no label on the PDF)	None
+AV - TAG	Pill	LABEL attribute	
+AV - ARROW	Arrow, no attributes	None	None
+Every block except AV - TAG and AV - ARROW has DEVICE_TAG (hidden), DEVICE_NAME (bottom line) and a hidden SRC_n per input. DEVICE_MODEL (top line) is on SOURCE, SOURCE (PRO HOST) and the speakers only; unique blocks show the model as plain text. Speakers also have ROOM_NUM. Port labels keep the PDF's numbers, so a label can differ from its tag (P_ANALOG_OUT_5 reads ANALOG STEREO OUT 1).
 Ports, signals, layers and pills
 Not decided yet (Steps 4 and 5). The signal comes from the output's port tag, as in the standard.
 Link	Signal
@@ -118,10 +128,18 @@ Dec 22	Port numbers (Light)	As in the port table under Audio sheet
 Dec 22	Blocks (Light)	Some are made, but Light will likely redo all of them
 Dec 22	Primer (Light)	The one row per run layout, with OUTPUT and INPUT columns, is added to primer Step 3 as an option for devices with more than one feed
 Dec 22	Extract updated	SteinerDHome_AV_Extract.xlsx now has the names and models above and the Step 1 column changes. Audio Uplink and Audio Port still hold the network values until Step 3
+Dec 22	Block list (Light)	A new list is generated, and Light matches the existing blocks to it
+Dec 22	Pro Host block (Light)	Named AV - SOURCE (PRO HOST), not AV - PRO HOST. The sheet's TYPE stays PRO HOST, and the type to block list points it to this block. An exception to the standard, where only speakers and unique blocks have parentheses. AV only; the standard stays as it is (Light)
+Dec 22	Matrix name (Light)	AV - MATRIX (AV PRO AC-AXION-X), without a second MATRIX. Replaces the model AV PRO AC-AXION-X MATRIX in the rows above; the sheet's DEVICE MODEL is AV PRO AC-AXION-X so the two match
+Dec 22	Speaker input (Light)	Every speaker block has one hidden input, P_SPEAKER_IN_1, that takes all of its feeds
+Dec 22	Subs (Light)	A left and a right sub block instead of one SUB: AV - SPEAKERS (SUB L) and (SUB R). LAYOUT on the sheet is SUB L or SUB R
+Dec 22	Name justify (Light)	DEVICE_NAME on the matrix, AVR and SIPA amp blocks is Top center, single line. Their names are not stacked, so Middle center isn't needed
+Dec 22	Stacked text (Light)	No AV block stacks text unless Light asks for it. Only AV - TAG stacks by default: LABEL is Multiple lines, Middle center. Every other attribute is single line. Added to Diagram Block and Naming Standards
 Open items
-[ ] Step 4: Light redraws the blocks, or lists any already made that will be kept (block names and port tags)
+[ ] Step 4: Light matches or redraws the blocks to the block list
+[x] Step 4: Light confirms the speaker input is one hidden port that takes every feed (Living Room 2, surround pairs 2, fronts 3)
 [ ] The audio examples in Diagram Block and Naming Standards come from the earlier audio build. Check them against the new decisions as they are made
 [x] Step 2: Light picks the device names (sheet or PDF)
 [x] Step 2: Light confirms whether Pro Audio 3 has no input on purpose
-[ ] Step 4: the matrix model ends in MATRIX, so the standard's pattern gives AV - MATRIX (AV PRO AC-AXION-X MATRIX). Light to confirm the block name
+[x] Step 4: matrix block name. Light: AV - MATRIX (AV PRO AC-AXION-X)
 [x] Video and network use the AXION-8 for this same job. Light confirmed they are right as they are (Dec 22)
