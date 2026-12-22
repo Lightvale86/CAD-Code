@@ -41,6 +41,7 @@ ZONE DESCRIPTION	Room devices	Room frame title, and part of generated names
 <SYSTEM> UPLINK	All but the main hub	DEVICE NAME of the hub this device connects to
 <SYSTEM> PORT	With an uplink	Hub port number: an input for sources, an output for everything fed by the hub
 Override columns	No	Blank = a default (video: RECEIVER MODEL, RECEIVER NAME for the balun)
+More than one feed (optional): if a device can have more than one feed, use one row per run: repeat the DEVICE NAME, fill the device's details on its first row only, and replace PORT with OUTPUT (sending end) and INPUT (receiving end). Otherwise keep one row per device with one PORT (decided Dec 22, from audio).
 No STATE column: every variation has its own block.
 Video result: Video-Diagram-Sample-Devices.xlsx (the NEW 1217 sample).
 
