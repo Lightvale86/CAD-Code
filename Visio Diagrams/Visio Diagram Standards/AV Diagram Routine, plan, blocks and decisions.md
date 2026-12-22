@@ -8,8 +8,8 @@ Step	What	Output	State
 2	Compare against the drawing and sort differences	Step 2 review (below)	Done Dec 22
 3	Build the routine's sheet	AV-Diagram-Sample-Devices.xlsx	Done Dec 22 (Light OK)
 4	Blocks and attributes	AV-Blocks.xlsx	Done Dec 22 (drawn by Light; tags checked against the list from screenshots)
-5	Rules list	This file (rules); AV-Blocks.xlsx (block list)	Not started
-6	Code: AVCommon, AVGrid, AVConnect (proposed names)	Visio Diagram (AV) LSP	Not started
+5	Rules list	This file (rules); AV-Blocks.xlsx (block list)	Done Dec 22 (rules OK by Light)
+6	Code: AVCommon, AVGrid, AVConnect	Visio Diagram (AV) LSP	Written Dec 22 (Change 1 in each file); not tested in AutoCAD yet
 The Excel files in the Output column are not in the repo. They are in Light's local LISP Visio Diagrams folder, in this diagram's subfolder.
 The old files in the OLD folder include AVCommon, AVGrid and AVConnect, so never load them in the same session as the new files.
 Step 2 review (Dec 22)
@@ -71,6 +71,7 @@ ZONE DESCRIPTION	Rack location from the Steiner sheet
 AUDIO UPLINK	DEVICE NAME of the other end: the hub a SOURCE or PRO HOST feeds, or the device feeding a HUB or SURROUND. Blank on a hub = nothing feeds it (A/V MATRIX, PRO AUDIO 3)
 AUDIO OUTPUT	Output number on the sending end. Blank on a SOURCE or PRO HOST = 1
 AUDIO INPUT	Input number on the receiving end
+Closet name: row 1 of the Audio tab holds the label CLOSET NAME beside AUDIO TABLE, and the closet frame's title in the next cell to its right (2ND FLOOR EQUIPMENT CLOSET). The code finds it by the label. Blank = EQUIPMENT CLOSET.
 Speakers tab: one row per amp output. A second output for the same speaker is the next row with only OUTPUTS filled (Living Room). Each Media Room surround group is one row with OUTPUTS blank; its outputs come from the fixed list below.
 Column	Meaning
 AMP	DEVICE NAME of the amp on the Audio tab
@@ -101,16 +102,59 @@ AV - TAG	Pill	LABEL attribute
 AV - ARROW	Arrow, no attributes	None	None
 Every block except AV - TAG and AV - ARROW has DEVICE_TAG (hidden), DEVICE_NAME (bottom line) and a hidden SRC_n per input. DEVICE_MODEL (top line) is on SOURCE, SOURCE (PRO HOST) and the speakers only; unique blocks show the model as plain text. Speakers also have ROOM. Port labels keep the PDF's numbers, so a label can differ from its tag (P_ANALOG_OUT_5 reads ANALOG STEREO OUT 1).
 Ports, signals, layers and pills
-Not decided yet (Steps 4 and 5). The signal comes from the output's port tag, as in the standard.
+Decided Dec 22 (Light). The signal comes from the output's port tag, as in the standard. There is no link-type table; the signals each link gets on the current blocks are:
 Link	Signal
+SOURCE > matrix	HDMI
+PRO HOST > Savant amp	ANALOG
+Matrix > Savant amp	OPTICAL
+Savant amp > Marantz	ANALOG
+Marantz > B&W sub amp	ANALOG
+Any amp > speakers	SPEAKER
 Signal	Layer
-Pills: not decided yet.
-Arrows: not decided yet (optional in the standard).
-Placement: not decided yet.
-Line routing: not decided yet. Light sets the rules before any routing code is written.
+HDMI	HDMI
+OPTICAL	HDMI
+ANALOG	Analog Audio
+SPEAKER	IR - Speaker
+A missing layer falls back to the current layer, and layers are never created.
+Links: SOURCE and PRO HOST feed the hub in AUDIO UPLINK. HUB and SURROUND are fed by their AUDIO UPLINK, and are still drawn when it is blank. Speakers are fed by their AMP.
+Names: a speaker's DEVICE_NAME is its GROUP, or its ROOM NAME when GROUP is blank. ROOM reads ROOM #1. A speaker's hidden DEVICE_TAG is ROOM NAME + GROUP, so it is unique.
+Merged runs: runs into the same speaker always merge into one line. On the Marantz this is hardcoded in a fixed list: HEIGHT 1 R/L (2+3), HEIGHT 2 R/L (4+5), SBR/SBL (6+7), SR/SL (8+9) and R/L/C (10+11+12). The Living Room (Savant outputs 2 and 3) merges from its two sheet rows. The two Marantz line out subs (13+14) merge into B&W input 1, as on the PDF. No other input takes more than one feed.
+Pills on source runs (SOURCE and PRO HOST): one at each end. The source end reads SOURCE #1, #2 and so on, in sheet order. The hub end reads the source's DEVICE NAME, except PRO HOST, which reads its DEVICE MODEL (SAVANT PRO HOST), as on the PDF.
+Pills on Marantz and B&W outputs: at the output end only, with text from this fixed list.
+Output	Pill text
+Marantz 2, 3	HEIGHT 1 RIGHT, HEIGHT 1 LEFT
+Marantz 4, 5	HEIGHT 2 RIGHT, HEIGHT 2 LEFT
+Marantz 6, 7	SURROUND BACK RIGHT, SURROUND BACK LEFT
+Marantz 8, 9	SURROUND RIGHT, SURROUND LEFT
+Marantz 10, 11, 12	FRONT RIGHT, FRONT LEFT, CENTER
+Marantz 13, 14	LEFT SUBWOOFER, RIGHT SUBWOOFER
+B&W 1, 2	LEFT SUBWOOFER, RIGHT SUBWOOFER
+No pills: Toslink runs, Savant speaker runs, and Pro Audio 3 to the Marantz.
+Arrows: AV - ARROW at both ends of every run. Merged runs have one arrow at each output and share one at the speaker or B&W input.
+Closet placement, left to right: sources in sheet order, the matrix, then the Savant amps in one column with the Marantz and B&W below them. The frame title comes from CLOSET NAME on the sheet.
+Room placement: two columns to the right of the closet, odd ROOM # on the left and even on the right, in number order. No ROOM BANK. A room without groups is the speaker block alone, with no extra frame. A room with groups (Media Room) gets a frame titled with ROOM NAME, below the other rooms, with its groups stacked in sheet order and SUB L and SUB R side by side at the bottom.
+Media Room frame: fully outside the closet frame, with a small gap between them (on the PDF they overlap). The gap between the two frames is 2'-0".
+Row checks, skipped and listed at the end: a missing block; an unknown TYPE, LAYOUT, GROUP, uplink or amp; a port the block doesn't have; an input used twice (except merged runs); a duplicate name; a second speaker row with the same room and group; | or ; in a name or model; / in a HUB or SURROUND model.
+Skipped without being listed: a SOURCE, PRO HOST or speaker whose uplink or amp is blank or ?.
+Line routing (Light OK'd Dec 22, read from the PDF)
+1. Every line runs out, vertical, in. Lines leave in port order so they don't cross, and they never touch a block.
+2. Sources to matrix and matrix to Savant amps turn in the gap between the two blocks.
+3. Odd rooms (left column) turn once, between the amps and the rooms.
+4. Even rooms (right column) run in the gap below their own row, then turn up between the two columns.
+5. Pro Audio 3 to the Marantz goes out right, down, back left between the two blocks, down, then right into the input. The Marantz to the B&W does the same.
+6. Merged runs meet at a shared vertical and continue as one line. The two sub lines meet just before the B&W input.
+7. The right sub's line runs under the left sub, then turns up into the right sub.
+8. Pro Host to Pro Audio 1 loops around the sources and over the top, as the PDF, but stays inside the closet frame.
 Files and fixed lists
-Not decided yet (Step 6).
+Block sizes (Light, Dec 22), for scaling the PDF's spacing: AV - SOURCE is 2'-6" x 1'-7", AV - TAG is 1'-0" x 3".
 File	Holds
+AVCommon.lsp	Settings and fixed lists, workbook reader, port reading, routing helpers
+AVGrid.lsp	Reads both tabs, checks rows, places blocks and frames, fills attributes, then runs Connect
+AVConnect.lsp	Reads SRC_n, routes lines on the signal layer, adds pills and arrows. Also runs alone as AVCONNECT
+Starting gaps (settings at the top of AVGrid), block to block: sources to matrix 5'-0", matrix to amps 3'-6", amps to the left rooms 8'-0", left to right rooms 2'-0", room rows 1'-0".
+Fixed lists are in AVCommon settings: type to block, signal to layer, speaker layouts, surround groups, inputs that take several feeds (B&W input 1) and output pill text. The last three are keyed by DEVICE MODEL, so a new surround amp needs its own entry.
+Placement in the code: a room row starts no higher than the amp that feeds it. The Marantz moves down to clear the last room row, so the Media Room sits level with it. The closet frame reaches down past the last speaker, so lines cross only its right side.
+Hub with a bad uplink: a HUB or SURROUND whose AUDIO UPLINK or port is wrong is still placed; only that line is skipped and listed.
 Decision log
 Date	Topic	Decision
 Dec 22	Start over	The audio routine is rebuilt from scratch. The Dec 18 plan is outdated and none of it is copied over. Some blocks are already made and may be used
@@ -138,11 +182,24 @@ Dec 22	Stacked text (Light)	No AV block stacks text unless Light asks for it. On
 Dec 22	ROOM tag (Light)	The speaker blocks' room number tag is ROOM, not ROOM_NUM. Changed in Diagram Block and Naming Standards too
 Dec 22	Stacked port labels (Light)	The port labels on the SIPA (10), B&W (4) and Pro Host (1) are Multiple lines on purpose, to match the PDF. They are fixed text that never changes. The standard now leaves stacking port labels to Light's discretion
 Dec 22	Blocks drawn (Light)	All 14 blocks are drawn, AV - ARROW included, with ports justified correctly (Light's list had inputs Middle Left and outputs Middle Right). The Justify column is removed from AV-Blocks.xlsx. B&W speaker outs read SPEAKER OUT LEFT and SPEAKER OUT RIGHT
+Dec 22	Rules (Light)	The rules under Ports, signals, layers and pills are approved
+Dec 22	Merged runs (Light)	Marantz Height 1 R/L, Height 2 R/L, SBR/SBL, SR/SL and R/L/C always merge into one line, hardcoded in the fixed list
+Dec 22	Media Room frame (Light)	Moved outside the closet frame, but not by a large distance. Differs from the PDF, where they overlap
+Dec 22	Closet name (Light)	Typed on the sheet, not in AVCommon, because the closet location varies by job. Row 1 of the Audio tab, beside AUDIO TABLE, not its own column
+Dec 22	Room order (Light)	Odd ROOM # in the left column, even in the right
+Dec 22	Repeated speaker (Light)	A second row with the same room and group is skipped and listed
+Dec 22	Line routing (Light)	The eight rules under Line routing are approved. The Pro Host loop stays inside the closet frame, where the PDF runs partly outside it
+Dec 22	Media Room gap (Light)	2'-0" between the closet and Media Room frames
+Dec 22	File names (Light)	AVCommon.lsp, AVGrid.lsp and AVConnect.lsp. Same names as the old files, so never load both sets in one session
+Dec 22	Tag size (Light)	AV - TAG is 1'-0" x 3". Every routine's TAG block is the same size
 Open items
+[x] Step 5: CLOSET NAME added to row 1 of AV-Diagram-Sample-Devices.xlsx (Dec 22)
+[x] Step 6: Light confirms the gap between the closet and Media Room frames
 [x] Step 4: Light matches or redraws the blocks to the block list
 [ ] Step 6: test that lines land on the multiple-line port labels (SIPA, B&W, Pro Host) at the right point
 [x] Step 4: Light confirms the speaker input is one hidden port that takes every feed (Living Room 2, surround pairs 2, fronts 3)
 [x] General standard (Light, Dec 22): stacking port labels is at Light's discretion, and SUB L and SUB R replace SUB. Both added
+[ ] Step 6: Light tests AVGRID and AVCONNECT in AutoCAD
 [ ] The audio examples in Diagram Block and Naming Standards come from the earlier audio build. Check them against the new decisions as they are made
 [x] Step 2: Light picks the device names (sheet or PDF)
 [x] Step 2: Light confirms whether Pro Audio 3 has no input on purpose
