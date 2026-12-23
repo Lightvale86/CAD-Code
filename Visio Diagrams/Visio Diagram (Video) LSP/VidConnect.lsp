@@ -11,6 +11,7 @@
 (setq *VC:ARROW-WORD* "ARROW") ; Arrow block word (VID - ARROW) at both ends of every line
 (setq *VC:PORT-GAP* 0.5)   ; Port (attribute justification point) to the end of its line and arrow tip
 (setq *VC:PILL-DIST* 12.0) ; Distance along the line from each port to its pill's insertion point
+(setq *VC:BALUN-DIST* 13.0) ; Same distance at a VID - BALUN port
 (setq *VC:PILL-TEXT-W* 11.0) ; Widest line of LABEL text before it stacks (12" pill, 1/2" each end)
 
 ;; ----------------------------------------------------------------------------
@@ -102,7 +103,7 @@
 ;; ----------------------------------------------------------------------------
 ;; 4B. PAIRS
 ;; Matches each SRC_n to its FROM block's output by number. Returns (pairs skipped notes).
-;; Pair: (run layer label outPill inPill); run is (fromHandle toHandle outPt inPt
+;; Pair: (run layer label outPill inPill outType inType); run is (fromHandle toHandle outPt inPt
 ;; outBox inBox) for VD:RouteRuns. The signal and layer come from the output's tag;
 ;; notes list runs whose SRC_n signal differs from it. skipped = report strings.
 ;; ----------------------------------------------------------------------------
@@ -187,6 +188,11 @@
           (VC:StackLabel a (strcase text))))
       (VD:PutXdata (vlax-vla-object->ename obj) *VD:XDATA-APP* (append tags '("PILL"))))))
 
+;; Distance from a line's end to its pill, by the block type at that end. Both settings are
+;; from the port. Short lines put each pill a third of the way in.
+(defun VC:PillDist (typ len)
+  (min (- (if (= typ "BALUN") *VC:BALUN-DIST* *VC:PILL-DIST*) *VC:PORT-GAP*)
+       (/ len 3.0)))
 ;; ----------------------------------------------------------------------------
 ;; 5A-1. ARROWS
 ;; A VID - ARROW at each end of a line, on the line's layer, tagged like the line plus
@@ -213,7 +219,7 @@
 ;; apart), draws each on its signal layer tagged (fromHandle toHandle), with a pill
 ;; near each end and an arrow at both ends. Returns (count failedLabels).
 ;; ----------------------------------------------------------------------------
-(defun VC:DrawPairs (space pairs / routes pts pline tags len d count failed)
+(defun VC:DrawPairs (space pairs / routes pts pline tags len count failed)
   (setq routes (VD:RouteRuns (mapcar 'car pairs))
         count  0)
   (foreach pr pairs
@@ -225,14 +231,12 @@
         (setq pts   (reverse (VC:OffPort (reverse (VC:OffPort pts))))
               pline (VD:CreateLWPolyline space pts (cadr pr))
               tags  (list (car (car pr)) (cadr (car pr)))
-              len   (vlax-curve-getDistAtParam pline (vlax-curve-getEndParam pline))
-              ;; PILL-DIST is from the port. Short lines put each pill a third of the way in
-              d     (min (- *VC:PILL-DIST* *VC:PORT-GAP*) (/ len 3.0)))
+              len   (vlax-curve-getDistAtParam pline (vlax-curve-getEndParam pline)))
         (VD:PutXdata (vlax-vla-object->ename pline) *VD:XDATA-APP* tags)
         (VC:Arrow space (cadr pts) (car pts) (cadr pr) tags)
         (VC:Arrow space (cadr (reverse pts)) (last pts) (cadr pr) tags)
-        (VC:Pill space pline d (nth 3 pr) tags)
-        (VC:Pill space pline (- len d) (nth 4 pr) tags)
+        (VC:Pill space pline (VC:PillDist (nth 5 pr) len) (nth 3 pr) tags)
+        (VC:Pill space pline (- len (VC:PillDist (nth 6 pr) len)) (nth 4 pr) tags)
         (setq count (1+ count)))
       (setq failed (cons (nth 2 pr) failed))))
   (list count (reverse failed)))
