@@ -96,6 +96,7 @@ Port rules:
 4.  Tags use letters, numbers and underscores only. Label values may hold # but not %%.
 5.  Port labels come from the block’s attribute defaults. The sheet gives port numbers only.
 6.  Each routine's Common reads a block's ports into one list, an entry per port of (side num signal pt tag), parsed from the tag (side IN or OUT, the port number, the signal word, the alignment point and the full tag). Grid and Connect use only this list, never the tags directly (decided Dec 21, from video VD:ParseTag and VD:BuildBlockCache).
+7.  An output feeds one input. A second line from the same output is not drawn and is listed in the report (decided Dec 23, from audio).
 
 Stacked text
 No block stacks text unless Light asks for it. Only the pill block stacks by default (decided Dec 22, from audio). Where text stacks, the attribute is set to Multiple lines, middle center, and the code adds the line breaks at spaces (Grid for equipment blocks, Connect for pills). DEVICE_TAG and SRC_n are never multiple line. Port labels are single line unless Light chooses to stack them (decided Dec 22, from audio). DEVICE_NAME stays single line too, unless the routine's Connect turns the line break (\P) back into a space, because the break would show in the pills (decided Dec 22, from network). Block setup and code are in Stacked Attribute Text Primer (decided Dec 21, from network).

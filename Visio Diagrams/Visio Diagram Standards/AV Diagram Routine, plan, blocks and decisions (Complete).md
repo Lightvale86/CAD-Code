@@ -194,7 +194,7 @@ Dec 22	File names (Light)	AVCommon.lsp, AVGrid.lsp and AVConnect.lsp. Same names
 Dec 22	Tag size (Light)	AV - TAG is 1'-0" x 3". Every routine's TAG block is the same size
 Dec 23	TYPE words (Light)	SURROUND only sets placement, below the Pro Audio amps. Pills come from the output pill list, by DEVICE MODEL
 Dec 23	Zone column (Light)	ZONE DESCRIPTION is removed from the Audio tab. The code never read it
-Dec 23	Output used twice (Light)	A second line from an output that is already used is not drawn, and is listed in the AVGRID report
+Dec 23	Output used twice (Light)	A second line from an output that is already used is not drawn, and is listed in the AVGRID report. AVGrid Change 2, tested Dec 23. Added to Diagram Block and Naming Standards
 Open items
 [x] Step 5: CLOSET NAME added to row 1 of AV-Diagram-Sample-Devices.xlsx (Dec 22)
 [x] Step 6: Light confirms the gap between the closet and Media Room frames
