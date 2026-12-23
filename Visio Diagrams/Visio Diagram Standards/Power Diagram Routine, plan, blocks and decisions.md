@@ -10,7 +10,7 @@ Step	What	Output	State
 3	Build the routine's sheet	Power-Diagram-Sample-Devices.xlsx	Done Dec 23 (Light OK)
 4	Blocks and attributes	Power-Blocks.xlsx	Done Dec 23 (drawn by Light; tags checked against the list from screenshots)
 5	Rules list	This file (rules); Power-Blocks.xlsx (block list)	Done Dec 23 (rules OK by Light)
-6	Code: Common, Grid and Connect files	Visio Diagram (Power) LSP	Written Dec 23 (Change 1, Steps 1-12); Light to test in AutoCAD
+6	Code: Common, Grid and Connect files	Visio Diagram (Power) LSP	Done Dec 23 (tested in AutoCAD by Light)
 The Excel files in the Output column are planned names, following the other routines. They are kept out of the repo, in Light's local LISP Visio Diagrams folder, Power subfolder.
 The old files use the commands PWRGRID and PWRCONNECT. If the new files use the same names, never load old and new in the same session.
 Reference drawings
@@ -164,4 +164,4 @@ Open items
 [x] Step 6: line routing rules (Light, Dec 23)
 [x] Step 6: block sizes (Light, Dec 23)
 [x] Step 6: gaps and change list (Light, Dec 23)
-[ ] Step 6: Light tests PWRGRID and PWRCONNECT in AutoCAD
+[x] Step 6: PWRGRID and PWRCONNECT tested in AutoCAD by Light, all passed (Dec 23)
