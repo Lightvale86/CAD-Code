@@ -65,7 +65,7 @@
 (defun CD:LiveEnt (handle / e)
   (if (and handle (setq e (handent handle)) (entget e)) e))
 
-;; Full block name for a word: "DEVICE" -> "CTRL - SOURCE".
+;; Full block name for a word: "DEVICE" -> "CTRL - DEVICE".
 (defun CD:BlockName (word)
   (strcat (strcase *CD:PREFIX*) " - " (strcase word)))
 
@@ -319,7 +319,7 @@
 (defun CD:LayerForSignal (sig)
   (CD:LayerOrCurrent (cdr (assoc (strcase (if sig sig "")) *CD:SIGNAL-LAYERS*))))
 
-;; Full block name for a TYPE ("DEVICE" -> "CTRL - SOURCE"), or nil when not listed.
+;; Full block name for a TYPE ("DEVICE" -> "CTRL - DEVICE"), or nil when not listed.
 (defun CD:BlockFor (kind / w)
   (if (setq w (cdr (assoc (strcase (if kind kind "")) *CD:BLOCKS*)))
     (CD:BlockName w)))

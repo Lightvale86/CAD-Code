@@ -43,7 +43,7 @@ DEVICE	OFE	CABLE BOX 2	SIPA 1	2
 • OFE: a DEVICE MODEL of OFE prints OFE EQUIPMENT.
 • Links: the device in CONTROL UPLINK feeds this row's block, from its output number CONTROL PORT into input 1.
 • Blank uplink: a HUB is still drawn, and a sheet can have more than one. A DEVICE row with a blank or ? uplink is skipped and not listed.
-• Rows skipped and listed at the end: unknown TYPE, missing required value, duplicate DEVICE NAME, block not in the drawing, uplink name not found, port not on the block, or an output already used by an earlier row.
+• Rows skipped and listed at the end: unknown TYPE, missing required value, duplicate DEVICE NAME, block not in the drawing, uplink name not found, port not on the block, an output already used by an earlier row, | or ; in a name or model, / in a hub's DEVICE MODEL, a device uplinked to itself, a CONTROL PORT that isn't a whole number above 0, or no SRC_1 on a block that is fed.
 Block list
 One block per variation, with no visibility states. Every name starts with CTRL - . Blocks drawn by Light Dec 23. Full attribute list in Control-Blocks.xlsx.
 Block	Kind	Inputs	Outputs
