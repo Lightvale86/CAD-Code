@@ -43,7 +43,7 @@ TYPE	MODEM (always NET - MODEM, acts as the main hub), HUB (router, switches, AV
 DEVICE MODEL	Top line on generic blocks. For a hub, the value its block name ends in: <WORD> (<DEVICE MODEL>). Never OFE: network diagrams don't use it, so the model is always typed (CABLE BOX)
 DEVICE NAME	Bottom line, and the unique key other rows uplink to (POE SWITCH 1)
 ZONE DESCRIPTION	Room frame title. A zone starting EQUIPMENT CLOSET goes in the closet frame, except devices fed by the Motu (see Placement)
-NETWORK UPLINK	DEVICE NAME of the hub this device plugs into. WIFI = wireless, placed in its zone with no run. Blank or ? on a DEVICE = skipped. Blank on the MODEM = main hub (also on a HUB, if a job has no modem row)
+NETWORK UPLINK	DEVICE NAME of the hub this device plugs into. WIFI = wireless, placed in its zone with no run. Blank or ? on a DEVICE = skipped. Blank on the MODEM = main hub (also on a HUB, if a job has no modem row). ? on a HUB = still drawn with no line into it, and listed at the end
 NETWORK PORT	Port number on the uplink hub. A hub fed by another hub lands on its own port 1 (as video)
 POE	POE = power over ethernet run, blank = plain Network run (decided Dec 21)
 • Room bank: a table on the main sheet to the right of the device table, laid out like the room frames on the drawing. The title is ROOM BANK, with the column headers LEFT and RIGHT under it. Each room is named once. The code finds the title by its text, reads each row left to right, and stops at the first row with every cell blank. A blank cell leaves that spot empty on the drawing. No dropdowns, since other people use the sheet.
@@ -118,6 +118,7 @@ Row checks (the row is skipped and listed at the end)
 5. The name is a duplicate, or a name or model holds | or ;.
 6. A DEVICE with a blank or ? uplink is skipped without being listed.
 7. A row whose DEVICE MODEL starts with LUTRON is always skipped without being listed, even with an uplink. The start word is a fixed list in NetCommon. The Savant Lutron LEAP Bridge starts with SAVANT, so it is drawn, as on the PDF.
+8. A HUB whose uplink is ? is still drawn, with no line into it, and is listed at the end. A blank uplink on a HUB isn't listed.
 Files and fixed lists
 File	Holds
 NetCommon.lsp	Settings (prefix NET, type to block, signal to layer, pill word, defaults, required columns), workbook reader, port reading, routing helpers
@@ -189,6 +190,7 @@ Dec 22	Standard	Line order and room rows (port order, and rooms level with the n
 Dec 22	Arrow block	Lines get arrows from a filled block Light draws, NET - ARROW, inserted by NETCONNECT (not drawn by the code). Each routine has its own arrow block, as with the pills. Replaces Arrowheads: None. Every line gets one at both ends, WiFi lines included (replaces no arrowheads on WiFi lines)
 Dec 22	Port gap	Lines and arrows stop 1/2" from the port attribute's justification point (a setting in NetConnect), and pills move out 1/2" to fit. WiFi lines and the TO ISP WAN text end don't change
 Dec 22	Standard	Arrow block added to Diagram Block and Naming Standards as an option, not a requirement
+Dec 23	Undecided hub	A HUB with ? as its uplink is still drawn, with no line into it, and NETGRID now lists it at the end (NetGrid Change 4)
 Open items
 [x] List the network blocks already drawn (names, ports, attributes) in the block list and Network-Blocks.xlsx (Dec 21)
 [x] Light confirms the port edges: as the PDF (port 1 right, modem LAN left and WAN right)

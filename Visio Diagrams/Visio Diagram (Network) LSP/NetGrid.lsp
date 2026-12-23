@@ -107,7 +107,7 @@
       (vl-some '(lambda (m) (NG:Starts model m)) *ND:SKIP-MODELS*)
       (and (= typ "DEVICE") (member up '("" "?")))))
 
-(defun NG:Build (rows / hubs devs bad typ name zone up port model wifi closet key why)
+(defun NG:Build (rows / hubs devs bad typ name zone up port model wifi closet key undecided why)
   (foreach r rows
     (if (member (NG:UCol r "TYPE") '("MODEM" "HUB"))
       (setq hubs (cons (NG:UCol r "DEVICE NAME") hubs))))
@@ -123,6 +123,7 @@
           key    (if closet name (strcat zone " " name)))
     (if (not (NG:Ignore typ name up model))
       (progn
+        (setq undecided (and (= typ "HUB") (= up "?")))
         (if (or wifi (= up "?")) (setq up ""))
         (setq why
           (cond
@@ -147,7 +148,10 @@
                                  (cons "PORT" port)
                                  (cons "POE" (= (NG:UCol r "POE") *ND:POE-MARK*))
                                  (cons "ROW" (car r)))
-                           devs))))))
+                           devs)))
+        ;; Still drawn, but listed so the missing line isn't a surprise
+        (if (and undecided (not why))
+          (setq bad (cons (NG:Bad (car r) (strcat key ": NETWORK UPLINK is ?, so no line feeds it")) bad))))))
   (list (reverse devs) (reverse bad)))
 
 ;; ----------------------------------------------------------------------------
