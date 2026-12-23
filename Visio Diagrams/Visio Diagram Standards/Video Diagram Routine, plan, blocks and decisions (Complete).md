@@ -54,7 +54,7 @@ IR	IR - Speaker
 RS232	RS 232 Straight
 RS232 NULL	RS 232 Null
 A missing layer falls back to the current layer, and layers are never created.
-Pills: every run gets a VID - TAG at both ends, 12" along the line (*VC:PILL-DIST*). Each pill names the far end: a far hub = its port label, a far source = its name, a far device in another room = that room, otherwise the far block's DEVICE_NAME. Long labels stack onto more lines inside the pill at full text height (VC:StackLabel). Arrows: a VID - ARROW at both ends of every line, on the line's layer; the line and the arrow tip stop 1/2" short of the port's justification point (*VC:PORT-GAP*). Reruns delete and redraw the old lines, pills and arrows.
+Pills: every run gets a VID - TAG at both ends, 12" along the line (*VC:PILL-DIST*), except the pill left of a balun, 13" from its input (*VC:BALUN-DIST*) to clear the room frame. Each pill names the far end: a far hub = its port label, a far source = its name, a far device in another room = that room, otherwise the far block's DEVICE_NAME. Long labels stack onto more lines inside the pill at full text height (VC:StackLabel). Arrows: a VID - ARROW at both ends of every line, on the line's layer; the line and the arrow tip stop 1/2" short of the port's justification point (*VC:PORT-GAP*). Reruns delete and redraw the old lines, pills and arrows.
 Placement: the EQUIPMENT CLOSET frame is at 0,0 with sources in one column (sheet order), the main hub to the right, and fed hubs under their feeder. Room frames stack in one column on the right, in the order each ZONE DESCRIPTION first appears; inside, balun then display. Frames are drawn by the code as a closed polyline plus a title (the VID ROOM block is not used).
 Files and fixed lists
 File	Holds
@@ -110,6 +110,7 @@ Dec 21	Back run	A hub-to-hub run into a lower hub takes a lane 6" above that hub
 Dec 21	Frames	Room frames: 6" pad, 3" title 3" under the blocks, frames 1'-0" apart (*VG:ROOM-GAP-Y* 27, block to block). Closet keeps a 12" pad and 4-1/2" title (VidGrid Change 4)
 Dec 21	Pill stacking	Pill text stacks onto more lines instead of shrinking. LABEL in VID - TAG is Multiple lines, middle center, and VC:StackLabel starts a new line at a space when a line would pass *VC:PILL-TEXT-W* (11"). VC:FitLabel and *VC:PILL-MIN-WF* are removed (VidConnect Change 3). Video only for now; the general standard keeps shrink to fit
 Dec 22	Arrows	Every line gets a VID - ARROW block at both ends, as the PDF and network, with a 1/2" gap at each port. Pills stay 12" from the port. Light draws the block (VidConnect Change 4, tested in CAD by Light Dec 22). Replaces no arrows (Dec 15). How-to: Line Arrow Primer
+Dec 23	Balun pill	The pill left of VID - BALUN sits 13" from the balun's input port (*VC:BALUN-DIST*), 1" more than the rest, so it does not overlap the room frame. All other pills stay at 12" (VidConnect Change 5, tested in CAD by Light Dec 23)
 Open items
 [x] Code (VidGrid Change 1, via VD:HubBlock): Grid finds hub blocks (named VID - <WORD> (<DEVICE MODEL>), e.g. VID - MATRIX (AV PRO AC-AXION-8)) by the VID -  start and by the (MODEL) ending, with a plain string compare
 [x] Code (VidCommon/VidGrid/VidConnect Change 1): ports read as P_<SIGNAL>_IN_n / P_<SIGNAL>_OUT_n, signal from the output's tag, no *VD:LINK-SIGNALS*

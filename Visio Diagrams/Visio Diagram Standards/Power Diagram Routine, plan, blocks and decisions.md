@@ -7,8 +7,8 @@ The job is Steiner (1100 Uptown, power sheets 1 and 2). Light draws the blocks, 
 Step	What	Output	State
 1	Extract the power rows from the Steiner workbook	SteinerDHome_Power_Extract.xlsx	Done Dec 23 (rows OK by Light)
 2	Compare against the drawings and sort differences	Step 2 review (below)	Done Dec 23 (questions answered by Light)
-3	Build the routine's sheet	Power-Diagram-Sample-Devices.xlsx	Not started
-4	Blocks and attributes	Power-Blocks.xlsx	Not started
+3	Build the routine's sheet	Power-Diagram-Sample-Devices.xlsx	Done Dec 23 (Light OK)
+4	Blocks and attributes	Power-Blocks.xlsx	Done Dec 23 (drawn by Light; tags checked against the list from screenshots)
 5	Rules list	This file (rules); Power-Blocks.xlsx (block list)	Not started
 6	Code: Common, Grid and Connect files	Visio Diagram (Power) LSP	Not started
 The Excel files in the Output column are planned names, following the other routines. They are kept out of the repo, in Light's local LISP Visio Diagrams folder, Power subfolder.
@@ -52,32 +52,31 @@ For Steps 3-5 (seen on the PDFs)
 3. Placement: Gude, UPS, then PDUs down the left; loads to the right in two staggered columns in outlet order, odd outlets near and even outlets far. Director Lite sits at the bottom. On sheet 2 the Gude sits outside the closet frame, above it; on sheet 1 it is inside.
 4. Outlet pill names are not always the load's name (ABR 5000 ROUTER, MARANTZ AVR, HIS CABLE BOX # 2, MOTU SWITCH).
 Power sheet
-Not decided (Step 3). From the primer: row 1 holds the titles (IP TABLE, POWER TABLE), row 2 the headers, and data starts on row 3. The first blank row ends the data. Columns are found by header text, so their order is free, and Category, VLAN and IP are ignored.
+One tab (Power), one row per device: 26 rows, 8 for Power 1 and 18 for Power 2 (Light, Dec 23). Each SURGE row starts a new diagram. Row 1 holds the titles (IP TABLE, POWER TABLE), row 2 the headers, and data starts on row 3. The first blank row ends the data. Columns are found by header text, so their order is free, and Category, VLAN and IP are ignored.
 Column	Meaning
-TYPE	Device role, typed by hand. The power words are not decided
+TYPE	Device role, typed by hand: SURGE (wall surge protector, starts a new diagram), HUB (UPS, PDU), LOAD (everything else)
 DEVICE MODEL	Top line on generic blocks. For a hub with its own block, the value its block name ends in: <WORD> (<DEVICE MODEL>)
 DEVICE NAME	Bottom line, and the unique key other rows uplink to
-ZONE DESCRIPTION	Room of a room device. Not decided if power needs it
-POWER UPLINK	DEVICE NAME of the device this one is powered from
+POWER UPLINK	DEVICE NAME of the device this one is powered from, in the same diagram. Blank on a SURGE row
 POWER PORT	Outlet number on that device
 • Names are matched ignoring case, and every attribute value is written in upper case. A name or model can't contain | or ;. A unique block's DEVICE MODEL can't contain / (change it to - by hand), but names may.
 Block list
-Not decided (Step 4). One block per variation, with no visibility states. Every name starts with P - . Full attribute list goes in Power-Blocks.xlsx.
+Decided Dec 23 (Light). One block per variation, with no visibility states. Every name starts with P - . Full attribute list in Power-Blocks.xlsx.
 Block	Kind	Inputs	Outputs
+P - SURGE	Generic, wall surge protector (TYPE SURGE)	None	P_POWER_OUT_1 (label 110 POWER OUT)
+P - UPS (INNOVOLT INV-2000-KT)	Unique (TYPE HUB)	P_POWER_IN_1 (label 110 POWER IN)	P_POWER_OUT_1-8 (label OUT n)
+P - PDU (SAVANT PDU-RM12A68-00)	Unique (TYPE HUB); BANK brackets on outlets 5-6 and 7-8 are plain geometry and text	P_POWER_IN_1 (label 110 POWER IN)	P_POWER_OUT_1-8 (label OUT n)
+P - LOAD	Generic, every powered device (TYPE LOAD)	P_POWER_IN_1 (label 110 POWER IN)	None
 P - TAG	Pill, 1'-0" x 3"	LABEL attribute; insertion point on the line	
-Not decided	Wall surge protector (Gude SYSTEM 1020-7)		
-Not decided	UPS (INNOVOLT INV-2000-KT)		
-Not decided	PDU (SAVANT PDU-RM12A68-00)		
-Not decided	Loads		
-Not decided	Arrow (optional), P - ARROW if used	None	None
+P - ARROW	Arrow, no attributes	None	None
 From the standard: every equipment block has DEVICE_TAG (hidden), DEVICE_NAME (bottom line) and a hidden SRC_n per input. DEVICE_MODEL (top line) is on generic blocks only; unique blocks show the model as plain text.
 Ports, signals, layers and pills
-From the standard: the signal comes from the output's port tag (P_<SIGNAL>_IN_n / P_<SIGNAL>_OUT_n), and every tag is numbered, single-port blocks too. There is no link-type table. The power signal word is not decided.
+From the standard: the signal comes from the output's port tag (P_<SIGNAL>_IN_n / P_<SIGNAL>_OUT_n), and every tag is numbered, single-port blocks too. There is no link-type table. The one signal word is POWER, and every power run goes on the USB layer (Light, Dec 23).
 Signal	Layer
-Not decided	Not decided
+POWER	USB
 A missing layer falls back to the current layer, and layers are never created.
-Pills: not decided (Step 5).
-Arrows: not decided (Step 5).
+Pills: the outlet pill reads the DEVICE NAME of the device it feeds, with no pill text column (Light, Dec 23). The rest is not decided (Step 5).
+Arrows: a P - ARROW at both ends of every line, as the PDFs (Light, Dec 23).
 Placement: not decided (Step 5).
 Line routing: not decided. Light sets the rules before any routing code is written (Step 6).
 Files and fixed lists
@@ -94,15 +93,25 @@ Dec 23	Two diagrams (Light)	Power 1 and Power 2 are two separate systems and two
 Dec 23	Outputs (Light)	Every run follows POWER UPLINK and POWER PORT on the sheet, as in the other diagrams, not the PDF's pill text
 Dec 23	Models (Light)	LUXUL ABR-5000, INNOVOLT INV-2000-KT, AV PRO AC-AXION-8 (matrix and POH POWER BALUN), SAVANT SIPA125SM-10, CABLE BOX, SAVANT PRO HOST (name MAC MINI)
 Dec 23	Device names (Light)	The PDF's names, without the # signs
+Dec 23	Sheet layout (Light)	One row per device. Columns: CATEGORY, VLAN, IP, TYPE, DEVICE MODEL, DEVICE NAME, POWER UPLINK, POWER PORT. No ZONE DESCRIPTION
+Dec 23	TYPE words (Light)	SURGE for the Gudes, HUB for the UPSs and PDUs, LOAD for everything else
+Dec 23	Outlet pills (Light)	Use the DEVICE NAME, with no extra column
+Dec 23	Block set (Light)	P - SURGE, P - UPS (INNOVOLT INV-2000-KT), P - PDU (SAVANT PDU-RM12A68-00), P - LOAD, P - TAG and P - ARROW. SURGE and LOAD are generic, UPS and PDU unique
+Dec 23	Signal and layer (Light)	Signal word POWER (P_POWER_IN_n, P_POWER_OUT_n), mapped to layer USB in the Common file's signal to layer list
+Dec 23	Arrows (Light)	On both ends of the lines
 Open items
 [x] Step 1: kept and dropped rows checked by Light Dec 23
 [x] Step 2: the seven questions, answered by Light Dec 23 (see the review and Decision log)
 [x] Step 3: one tab for both diagrams (Light, Dec 23)
-[ ] Step 3: one row per device, or one row per run
-[ ] Step 4: signal word for power. The Dec 16 plan used POWER, which is not in the standard's list of signal words
-[ ] Step 4: whether the surge protector, UPS and PDU are unique or generic blocks, and their equipment words
-[ ] Step 5: layer name. The Dec 16 plan used Power
-[ ] Step 5: arrows. The Dec 16 plan had none, with pills at both ends; the standard now makes them optional
+[x] Step 3: one row per device (Light, Dec 23)
+[x] Step 3: Power-Diagram-Sample-Devices.xlsx checked by Light Dec 23
+[x] Step 4: signal word POWER (Light, Dec 23). Added to the standard's list of signal words (Dec 23, Light OK)
+[x] Step 4: block kinds and words (Light, Dec 23)
+[x] Step 4: Power-Blocks.xlsx checked by Light Dec 23
+[x] Step 4: P - SURGE, P - PDU, P - LOAD and P - TAG drawn, tags checked against the list from screenshots (Dec 23). P - ARROW created, points right with its base point at the tip (Light)
+[x] Step 4: P - UPS (INNOVOLT INV-2000-KT) drawn, tags checked against the list (Dec 23)
+[x] Step 5: layer USB (Light, Dec 23)
+[x] Step 5: arrows at both ends (Light, Dec 23)
 [ ] Step 5: placement. The Dec 16 plan had one closet frame, the feeding devices down the left and the loads in two staggered columns
 [ ] Step 5: names repeat between the two diagrams (SURGE PROTECTOR 1, the Gudes), so uplinks must be matched within one diagram only, and the hidden DEVICE_TAG needs something to tell the diagrams apart in one drawing
 [ ] Step 6: file and command names
