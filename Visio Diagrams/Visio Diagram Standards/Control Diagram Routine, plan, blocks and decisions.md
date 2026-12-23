@@ -9,10 +9,10 @@ Step	What	Output	State
 2	Compare against the drawing and sort differences	SteinerDHome_Control_Comparison.xlsx	Done Dec 23 (Light OK)
 3	Build the routine's sheet (one row per device)	Control-Diagram-Sample-Devices.xlsx	Done Dec 23 (Light OK)
 4	Blocks and attributes	Block list (below)	Done Dec 23 (drawn by Light; tags checked from screenshots)
-5	Rules list	This file (rules); Control-Blocks.xlsx (block list)	Done Dec 23 (rules OK by Light), except line routing
-6	Code: Common, Grid and Connect files	Visio Diagram (Control) LSP	Not started
+5	Rules list	This file (rules); Control-Blocks.xlsx (block list)	Done Dec 23 (rules OK by Light)
+6	Code: Common, Grid and Connect files	Visio Diagram (Control) LSP	Written Dec 23 (Change 1), not tested in AutoCAD yet
 The Excel files in the Output column are not in the repo. They are in Light's local LISP Visio Diagrams folder, Diagrams (Control) subfolder.
-The old files use the commands CTLGRID and CTLCONNECT. If the new files use the same names, never load old and new in the same session.
+The old files use the commands CTLGRID and CTLCONNECT. The new files use the same names, so never load old and new in the same session.
 Reference drawing
 1100 Uptown Control.pdf shows five devices in one EQUIPMENT CLOSET frame, and three control runs.
 From	Output	To	Input	Legend line
@@ -67,13 +67,18 @@ A missing layer falls back to the current layer, and layers are never created.
 Pills: none, on any line. CTRL - TAG is drawn but not used.
 Arrows: CTRL - ARROW at both ends of every line, on the line's layer, as the PDF (see Line Arrow Primer).
 Placement: every control device goes in one EQUIPMENT CLOSET frame, always. There are no room frames. Devices stack in one column in sheet order, top to bottom, except that DEVICE rows fed by the same hub go in reverse port order (CABLE BOX 2 above CABLE BOX 1), so the lines nest without crossing. Control exception to the standard's port order rule. Spacing follows the PDF.
-Line routing: Not decided. Light gives the routing rules before any routing code is written (primer Step 6).
+Line routing (Light, Dec 23), as the PDF:
+1. Every line leaves the left side of its block, runs along one vertical, then turns back right into the other device's left side. All corners are square.
+2. Each line has its own vertical, so none overlap or cross. Lines that don't reach the same height may share one.
+3. For one hub, output 1 is farthest left and each next output sits inside it.
+4. 12V lines sit farther left than IR lines.
+Starting distances, scaled from the PDF by taking CTRL - DEVICE as 2'-6" wide (not confirmed by Light): first vertical 1'-4" from the blocks, 9" between verticals, 12V 4'-9" from the blocks (top of CtlCommon). Gaps: 2'-10" between connected hubs, 1'-6" above any other hub, 1'-4" hub to device, 5" between devices, 1'-0" frame padding (top of CtlGrid). Blocks are centered in the column, as the PDF.
 Files and fixed lists
-Three files in Visio Diagram (Control) LSP, with their own Common and no shared Common. File and command names: Not decided. Each new file starts at Change 1.
+Three files in Visio Diagram (Control) LSP, with their own Common and no shared Common. Each new file starts at Change 1.
 File	Holds
-Common	Settings (prefix CTRL, type to block, signal to layer, closet name), the workbook reader, port reading, routing helpers
-Grid	Reads the sheet, checks rows, places blocks, fills attributes and SRC_n, then runs Connect
-Connect	Reads SRC_n, routes lines on the signal layer and adds arrows (no pills); reruns replace old lines
+CtlCommon.lsp	Settings (prefix CTRL, type to block, signal to layer, closet name), the workbook reader, port reading, routing helpers
+CtlGrid.lsp (CTLGRID)	Reads the sheet, checks rows, places blocks, fills attributes and SRC_n, then runs Connect
+CtlConnect.lsp (CTLCONNECT)	Reads SRC_n, routes lines on the signal layer and adds arrows (no pills); reruns replace old lines
 Decision log
 Date	Topic	Decision
 Dec 23	Sheet	One row per device (TYPE, DEVICE MODEL, DEVICE NAME, CONTROL UPLINK, CONTROL PORT). No ZONE DESCRIPTION column
@@ -93,5 +98,10 @@ Dec 23	Order (Light)	One column in sheet order; devices fed by the same hub in r
 Dec 23	OFE (Light)	Prints OFE EQUIPMENT
 Dec 23	Row rules (Light)	Required columns, blank uplinks and skipped rows as listed under Control sheet
 Dec 23	Arrow block (Light)	CTRL - ARROW is drawn
+Dec 23	Line routing (Light)	The four rules under Line routing, as the PDF
+Dec 23	Names (Light)	CtlCommon.lsp, CtlGrid.lsp and CtlConnect.lsp; commands CTLGRID and CTLCONNECT
 Open items
-[ ] Step 6: line routing rules from Light, file and command names, then the code
+[x] Step 6: line routing rules, file and command names, and the code (Dec 23)
+[ ] Step 6: test in AutoCAD (Light)
+[ ] Step 6: Light confirms the block sizes or the gaps
+[ ] An output used by two rows: the code skips and lists the second row. Light to confirm
