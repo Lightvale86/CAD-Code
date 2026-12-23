@@ -10,7 +10,7 @@ Step	What	Output	State
 3	Build the routine's sheet (one row per device)	Control-Diagram-Sample-Devices.xlsx	Done Dec 23 (Light OK)
 4	Blocks and attributes	Block list (below)	Done Dec 23 (drawn by Light; tags checked from screenshots)
 5	Rules list	This file (rules); Control-Blocks.xlsx (block list)	Done Dec 23 (rules OK by Light)
-6	Code: Common, Grid and Connect files	Visio Diagram (Control) LSP	Written Dec 23 (Change 1), not tested in AutoCAD yet
+6	Code: Common, Grid and Connect files	Visio Diagram (Control) LSP	Done Dec 23 (Change 1, Light OK)
 The Excel files in the Output column are not in the repo. They are in Light's local LISP Visio Diagrams folder, Diagrams (Control) subfolder.
 The old files use the commands CTLGRID and CTLCONNECT. The new files use the same names, so never load old and new in the same session.
 Reference drawing
@@ -43,7 +43,7 @@ DEVICE	OFE	CABLE BOX 2	SIPA 1	2
 • OFE: a DEVICE MODEL of OFE prints OFE EQUIPMENT.
 • Links: the device in CONTROL UPLINK feeds this row's block, from its output number CONTROL PORT into input 1.
 • Blank uplink: a HUB is still drawn, and a sheet can have more than one. A DEVICE row with a blank or ? uplink is skipped and not listed.
-• Rows skipped and listed at the end: unknown TYPE, missing required value, duplicate DEVICE NAME, block not in the drawing, uplink name not found, or port not on the block.
+• Rows skipped and listed at the end: unknown TYPE, missing required value, duplicate DEVICE NAME, block not in the drawing, uplink name not found, port not on the block, or an output already used by an earlier row.
 Block list
 One block per variation, with no visibility states. Every name starts with CTRL - . Blocks drawn by Light Dec 23. Full attribute list in Control-Blocks.xlsx.
 Block	Kind	Inputs	Outputs
@@ -72,7 +72,7 @@ Line routing (Light, Dec 23), as the PDF:
 2. Each line has its own vertical, so none overlap or cross. Lines that don't reach the same height may share one.
 3. For one hub, output 1 is farthest left and each next output sits inside it.
 4. 12V lines sit farther left than IR lines.
-Starting distances, scaled from the PDF by taking CTRL - DEVICE as 2'-6" wide (not confirmed by Light): first vertical 1'-4" from the blocks, 9" between verticals, 12V 4'-9" from the blocks (top of CtlCommon). Gaps: 2'-10" between connected hubs, 1'-6" above any other hub, 1'-4" hub to device, 5" between devices, 1'-0" frame padding (top of CtlGrid). Blocks are centered in the column, as the PDF.
+Starting distances, scaled from the PDF by taking CTRL - DEVICE as 2'-6" wide (Light OK Dec 23): first vertical 1'-4" from the blocks, 9" between verticals, 12V 4'-9" from the blocks (top of CtlCommon). Gaps: 2'-10" between connected hubs, 1'-6" above any other hub, 1'-4" hub to device, 5" between devices, 1'-0" frame padding (top of CtlGrid). Blocks are centered in the column, as the PDF.
 Files and fixed lists
 Three files in Visio Diagram (Control) LSP, with their own Common and no shared Common. Each new file starts at Change 1.
 File	Holds
@@ -100,8 +100,7 @@ Dec 23	Row rules (Light)	Required columns, blank uplinks and skipped rows as lis
 Dec 23	Arrow block (Light)	CTRL - ARROW is drawn
 Dec 23	Line routing (Light)	The four rules under Line routing, as the PDF
 Dec 23	Names (Light)	CtlCommon.lsp, CtlGrid.lsp and CtlConnect.lsp; commands CTLGRID and CTLCONNECT
+Dec 23	Code and spacing (Light)	Change 1 approved as written: the gaps, 12V farthest left, and one device per output (a second row on the same output is skipped and listed)
 Open items
 [x] Step 6: line routing rules, file and command names, and the code (Dec 23)
-[ ] Step 6: test in AutoCAD (Light)
-[ ] Step 6: Light confirms the block sizes or the gaps
-[ ] An output used by two rows: the code skips and lists the second row. Light to confirm
+[x] Step 6: code, gaps and the one device per output rule OK by Light (Dec 23)
