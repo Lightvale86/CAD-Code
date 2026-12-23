@@ -8,7 +8,7 @@
 ;; Sizes and gaps in inches, measured between block edges. Line distances are in PwrCommon.
 ;; ----------------------------------------------------------------------------
 (setq *PG:SURGE-GAP* 12.0)   ; SURGE down to the block it feeds
-(setq *PG:HUB-GAP* 45.0)     ; Smallest gap between stacked hubs
+(setq *PG:HUB-GAP* 18.0)     ; Smallest gap between stacked hubs
 (setq *PG:LANE-CLEAR* 12.0)  ; Last line below a hub to the next hub
 (setq *PG:LOAD-GAP-X* 75.0)  ; Hub to the near loads
 (setq *PG:FAR-GAP* 7.0)      ; Near loads to the far loads
