@@ -1,5 +1,6 @@
 Power diagram routine: plan, blocks and decisions
 Dec 22, 2026 · @Light
+Status: Complete, Dec 23, 2026. All six steps are done and tested in AutoCAD by Light. The Excel Guide and CAD Guide are in the Diagrams (Power) folder.
 The power routine is built following Diagram Routine Build Primer, with the video routine (VidCommon, VidGrid, VidConnect) as the worked model. New code goes in Visio Diagrams\Visio Diagram (Power) LSP, beside 1100 Uptown Power 1.pdf and 1100 Uptown Power 2.pdf, which are the reference drawings. The earlier code (PowerCommon, PowerGrid, PowerConnect) and the Dec 16 Power-Diagram-Plan.md are in Visio Diagrams\Visio Diagram OLD Code\Visio Diagram (Power) LSP OLD, for reference only. The cross-routine rules are in Diagram Block and Naming Standards. This file is edited from the power project only.
 Anything marked Not decided is still open. Nothing from the Dec 16 plan or from another routine counts as a power decision until it is in the Decision log below.
 Plan
@@ -11,8 +12,8 @@ Step	What	Output	State
 4	Blocks and attributes	Power-Blocks.xlsx	Done Dec 23 (drawn by Light; tags checked against the list from screenshots)
 5	Rules list	This file (rules); Power-Blocks.xlsx (block list)	Done Dec 23 (rules OK by Light)
 6	Code: Common, Grid and Connect files	Visio Diagram (Power) LSP	Done Dec 23 (tested in AutoCAD by Light)
-The Excel files in the Output column are planned names, following the other routines. They are kept out of the repo, in Light's local LISP Visio Diagrams folder, Power subfolder.
-The old files use the commands PWRGRID and PWRCONNECT. If the new files use the same names, never load old and new in the same session.
+The Excel files in the Output column are named like the other routines' files. They are kept out of the repo, in Light's local LISP Visio Diagrams folder, Power subfolder.
+The old files use the commands PWRGRID and PWRCONNECT, the same names as the new files, so never load old and new in the same session.
 Reference drawings
 Read from the text of the two PDFs (Dec 22); every line and outlet checked against the drawings Dec 23.
 Sheet	Feeding device	Outlets used
@@ -69,6 +70,7 @@ Row checks (Light, Dec 23). Grid skips these rows and lists them at the end:
 5. POWER UPLINK not found in the same diagram, or its row was skipped.
 6. POWER PORT blank, not an outlet on the feeding block, or already used.
 7. A HUB with no uplink. In power the SURGE is the start of the diagram, so a HUB is never the main hub.
+8. The row's block has no input 1 (P_<SIGNAL>_IN_1), HUB and LOAD rows only.
 A LOAD with a blank or ? uplink is skipped without being listed, as in the standard.
 Block list
 Decided Dec 23 (Light). One block per variation, with no visibility states. Every name starts with P - . Full attribute list in Power-Blocks.xlsx.
@@ -117,9 +119,9 @@ Gaps (Light, Dec 23), block edge to block edge, all settings: line distances at 
 Files and fixed lists
 The files are PwrCommon.lsp, PwrGrid.lsp and PwrConnect.lsp; the commands are PWRGRID and PWRCONNECT (Light, Dec 23). Each routine has three files and its own Common.
 File	Holds
-Common	Settings (prefix P, type to block, signal to layer, defaults, required columns), workbook reader, port list, routing helpers
+Common	Settings (prefix P, type to block, signal to layer, line distances, required columns), workbook reader, port list, routing helpers
 Grid	Reads the sheet, checks rows, places blocks in frames, fills attributes and SRC_n, then runs Connect
-Connect	Reads SRC_n, routes lines on the signal layer, adds pills. Also runs alone
+Connect	Reads SRC_n, routes lines on the signal layer, adds arrows and pills. Also runs alone
 Decision log
 Date	Topic	Decision
 Dec 22	Plan file	This file is laid out like the video plan file. The Dec 16 power plan is reference only
@@ -143,6 +145,7 @@ Dec 23	File and command names (Light)	PwrCommon, PwrGrid, PwrConnect; commands P
 Dec 23	Gaps and change list (Light)	The gaps under Line routing, and Change 1, Steps 1-12 for the three files
 Dec 23	P - SURGE and P - LOAD size (Light)	Both 3'-6" wide x 1'-3" high, was 2'-6" x 1'-7". The gap settings stay the same; the code measures the blocks
 Dec 23	Spacing after the first AutoCAD test (Light)	PDUs closer to the UPS, the 1st column 1'-0" closer to the frame with the load lines left in place, and 1'-0" between loads in a column (PwrCommon and PwrGrid, Change 2). The gaps under Line routing hold the new values
+Dec 23	Turn spacing setting put back	*PW:TURN-STEP* (3" between turns) was left out of PwrCommon by mistake in Change 2 and put back in PwrCommon Change 3, Step 1
 Dec 23	Pill draw order (Light)	Pills stay on the line and always display in front of it, in every diagram routine. Added to the general standard (Dec 23, Light OK). Committed as "Change, Pill above line" with no number; it counts as PwrConnect Change 4, so the next is 5
 Open items
 [x] Step 1: kept and dropped rows checked by Light Dec 23

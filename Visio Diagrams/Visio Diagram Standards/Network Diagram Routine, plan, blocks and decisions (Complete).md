@@ -4,12 +4,12 @@ The network routine is built mostly from scratch, following Diagram Routine Buil
 Plan
 The job is Steiner (1100 Uptown, network sheet). Light draws the blocks, tests in AutoCAD and commits.
 Step	What	Output	State
-1	Extract the network rows from the Steiner workbook	SteinerDHome_Network_Extract.xlsx	Done (Dec 21, first pass; Light to adjust)
-2	Compare against the drawing and sort differences	Step 2 review (below)	Done Dec 21; questions open
-3	Build the routine's sheet (one row per device)	Network-Diagram-Sample-Devices.xlsx	Draft Dec 21; Light to adjust
+1	Extract the network rows from the Steiner workbook	SteinerDHome_Network_Extract.xlsx	Done Dec 21
+2	Compare against the drawing and sort differences	Step 2 review (below)	Done Dec 21
+3	Build the routine's sheet (one row per device)	Network-Diagram-Sample-Devices.xlsx	Done Dec 21; sheet checked by Light
 4	Blocks and attributes	Network-Blocks.xlsx	Done (Dec 21; Light checked the final tags)
 5	Rules list	This file (rules); Network-Blocks.xlsx (block list)	Done Dec 21, except line routing (settled with Light before the routing code)
-6	Code: NetCommon, NetGrid, NetConnect	Visio Diagram (Network) LSP	Done Dec 22: tested in CAD by Light (NetCommon Change 2, NetGrid Change 3, NetConnect Change 1). Arrows added and tested in CAD by Light Dec 22 (NetConnect Change 2)
+6	Code: NetCommon, NetGrid, NetConnect	Visio Diagram (Network) LSP	Done Dec 22: tested in CAD by Light (NetCommon Change 2, NetGrid Change 3, NetConnect Change 1). Arrows added and tested in CAD by Light Dec 22 (NetConnect Change 2). Undecided hub listing tested in CAD by Light Dec 23 (NetGrid Change 4)
 The Excel files in the Output column are not in the repo. They are in Light's local LISP Visio Diagrams folder, Network subfolder.
 The old files in the OLD folder use the same command names (NETGRID, NETCONNECT), so never load them in the same session as the new files.
 Reference drawing
@@ -17,7 +17,7 @@ Reference drawing
 Step 2 review (Dec 21)
 SteinerDHome_Network_Extract.xlsx compared against 1100 Uptown Network.pdf, sorted as in primer Step 2.
 Kind	Difference	What to do
-Typed differently	Router ARR-5000 (sheet) vs ABR 5000 (PDF); UPS INV 2000 2B vs INV-2000-KT; Sitting Room TV QN75LS03FAFXZA vs QN75LS03FWFXZA; touchpanel ITP-E5500V2W-60 vs ITP-E5000V2W-00	Ignore; sheet wins. Light to confirm the touchpanel model
+Typed differently	Router ARR-5000 (sheet) vs ABR 5000 (PDF); UPS INV 2000 2B vs INV-2000-KT; Sitting Room TV QN75LS03FAFXZA vs QN75LS03FWFXZA; touchpanel ITP-E5500V2W-60 vs ITP-E5000V2W-00	Ignore; sheet wins. Touchpanel settled Dec 21: ITP-E5500V2W-60
 Typed differently, matters	Matrix "AV Pro AC AXION-8" (no hyphen) vs AC-AXION-8	A unique block's name must match the sheet model exactly; fix the sheet or name the block to match
 Model vs name split	Apple TV 4K 1/2 + Media Player (sheet) vs APPLE TV 4K / APPLE TV 1, 2 (PDF)	DEVICE MODEL and DEVICE NAME columns
 Model vs name split	Pro Host: SVR-5400S / Pro Host vs SAVANT PRO HOST / MAC MINI. The Mac Mini is the Pro Host's name, not a missing device	DEVICE MODEL and DEVICE NAME columns
@@ -26,18 +26,18 @@ Generated names	Room devices read zone + word: GUEST BED HDTV, KITCHEN WAP, KITC
 Not on sheet	Cable boxes 1, 2 on POE Switch 2 ports 4, 5	Light adds them (decided Dec 21)
 Wiring from the drawing	WAP 5 (Dan's Bath) has no uplink; PDF: POE Switch 1 port 13	Add to the sheet
 Wiring from the drawing	Doorbells have a blank uplink but are drawn with WIFI	Exception to the blank-uplink rule; write WiFi in the sheet
-Wiring differs	SIPAs: sheet AVB Switch ports 1, 2, 3 (SIPA 1, 2, 3); PDF Motu ports 2, 3, 4 (SIPA 3, 2, 1). Motu port 1 shows a PORT 6 pill with no line from POE Switch 2	Light to confirm which is right
+Wiring differs	SIPAs: sheet AVB Switch ports 1, 2, 3 (SIPA 1, 2, 3); PDF Motu ports 2, 3, 4 (SIPA 3, 2, 1). Motu port 1 shows a PORT 6 pill with no line from POE Switch 2	Settled Dec 21: follow the PDF (AVB wiring in the decision log)
 PDF error	POE Switch 1 labels ports 9/10 as Patti's Closet/Office WAP; the room pills say 10/9, which matches the sheet	Ignore; sheet wins
 Modem link	Sheet: modem uplink Router, port WAN 1. PDF: modem LAN to router WAN, modem WAN to "TO ISP WAN"	Decide in Step 3 how the modem and ISP are written
 Not on PDF	PDU8 1-3 (no uplink), TV lift (?), Lutron processors (?)	Skipped by the blank/? uplink rule
-Site info only	VLAN, IP, MAC, user, password, notes; rack (AV Rack 1, 2, Top, Bottom) in Zone	Ignore; any zone starting Equipment Closet goes in the closet frame (to confirm)
+Site info only	VLAN, IP, MAC, user, password, notes; rack (AV Rack 1, 2, Top, Bottom) in Zone	Ignore; any zone starting Equipment Closet goes in the closet frame (settled Dec 21)
 For Steps 4-5 (seen on the PDF)
 1. Two run types: POE (orange) to WAPs and touchpanels, Network (blue) to everything else. Every switch port is the same jack, so the output's tag can't tell POE from Network; this needs a decision (possible exception to the standard).
 2. Pills: switch end names the far device in a short form (MEDIA AVR, KITCHEN TP); device end reads PORT n (the switch port). Arrowhead at the device end.
 3. Placement: closet frame left with modem, router, two switches in a column, closet devices in two staggered columns to their right, AVB switch at the bottom with the SIPAs outside the closet to its right. Room frames in two columns on the right. WiFi-only zones (Elevator Lobby, Service Hall, Dining Room) are small frames across the top. WiFi devices sit at the top of their room frame.
 4. Switch blocks show 24-26 ports (PORT 1-26 on #1, 1-24 on #2) though both are SW-505-24P-R.
 Network sheet
-Draft Dec 21 (Network-Diagram-Sample-Devices.xlsx, first pass; Light to adjust). Row 1 holds the titles (IP TABLE, NETWORK TABLE), row 2 the headers, and data starts on row 3. The first row with every device column blank ends the data (the room bank column doesn't count, since it can be longer). Columns are found by header text, so their order is free, and Category, VLAN and IP are ignored. Required columns: TYPE, DEVICE NAME, NETWORK UPLINK, NETWORK PORT.
+Done Dec 21; sheet checked by Light (Network-Diagram-Sample-Devices.xlsx). Row 1 holds the titles (IP TABLE, NETWORK TABLE), row 2 the headers, and data starts on row 3. The first row with every device column blank ends the data (the room bank column doesn't count, since it can be longer). Columns are found by header text, so their order is free, and Category, VLAN and IP are ignored. Required columns: TYPE, DEVICE NAME, NETWORK UPLINK, NETWORK PORT.
 Column	Meaning
 TYPE	MODEM (always NET - MODEM, acts as the main hub), HUB (router, switches, AVB switch) or DEVICE, typed by hand
 DEVICE MODEL	Top line on generic blocks. For a hub, the value its block name ends in: <WORD> (<DEVICE MODEL>). Never OFE: network diagrams don't use it, so the model is always typed (CABLE BOX)
@@ -48,7 +48,7 @@ NETWORK PORT	Port number on the uplink hub. A hub fed by another hub lands on it
 POE	POE = power over ethernet run, blank = plain Network run (decided Dec 21)
 • Room bank: a table on the main sheet to the right of the device table, laid out like the room frames on the drawing. The title is ROOM BANK, with the column headers LEFT and RIGHT under it. Each room is named once. The code finds the title by its text, reads each row left to right, and stops at the first row with every cell blank. A blank cell leaves that spot empty on the drawing. No dropdowns, since other people use the sheet.
 • Sample values follow the PDF where Light ruled it right: AVB SWITCH #1 on POE Switch 2 port 6, SIPA 1-3 on Motu ports 4, 3, 2, WAP 5 on POE Switch 1 port 13, doorbells WIFI, cable boxes added (model CABLE BOX, POE Switch 2 ports 4, 5), Apple TVs split into model APPLE TV 4K and names APPLE TV 1, 2.
-• Open: the modem to router link (modem LAN to router WAN) is written as ROUTER uplink MODEM port 1 for now.
+• The modem to router link (modem LAN to router WAN) is written as ROUTER uplink MODEM port 1 (decided Dec 23).
 Block list
 One block per variation, with no visibility states and no STATE column. Every name starts with NET - . Full attribute list in Network-Blocks.xlsx.
 Block	Kind	Inputs	Outputs
