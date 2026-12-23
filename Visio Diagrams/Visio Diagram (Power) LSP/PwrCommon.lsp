@@ -25,6 +25,7 @@
 )
 ;; Line distances. PwrGrid also uses them to leave room for the lines
 (setq *PW:TURN-1* 24.0)    ; Hub outlet to the first turn
+(setq *PW:TURN-STEP* 3.0)  ; Gap between turns
 (setq *PW:TURN-CLEAR* 12.0) ; Extra space between a UPS's turns and its PDUs' turns
 (setq *PW:SURGE-OUT* 30.0) ; SURGE outlet to its turn
 (setq *PW:LANE-1* 6.0)     ; Hub's bottom edge to the first line running back left

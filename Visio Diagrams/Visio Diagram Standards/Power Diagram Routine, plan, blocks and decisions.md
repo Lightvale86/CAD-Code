@@ -108,10 +108,10 @@ Line routing (Light, Dec 23, read from the PDFs):
 6. UPS to a load (Director Lite): the same shape on the outermost left path, then straight right below the last PDU into the load.
 7. PDU turns start past the UPS's turns, as the PDFs, because a PDU's top loads can sit higher than the UPS's lines (found while writing the code, Dec 23).
 Gaps (Light, Dec 23), block edge to block edge, all settings: line distances at the top of PwrCommon, the rest at the top of PwrGrid.
-1. SURGE to UPS 1'-0", SURGE centered over the UPS. Hub to hub at least 3'-9"; a PDU moves down with its loads when they need the room. PDUs stack in UPS outlet order.
-2. PDU to near loads 6'-3", near to far loads 7". Each load is 1'-5" lower than the one before (2'-10" when it stays in the same column). The middle load is level with its outlet. One PDU's loads to the next PDU's 1'-6".
+1. SURGE to UPS 1'-0", SURGE centered over the UPS. Hub to hub at least 1'-6", more when several lines run under the hub (2'-6" on Power 2); a PDU moves down with its loads when they need the room. PDUs stack in UPS outlet order.
+2. PDU to near loads 7'-3", near to far loads 7". Each load is 1'-1 1/2" lower than the one before (2'-3" when it stays in the same column), which leaves 1'-0" between blocks in a column. The middle load is level with its outlet. One PDU's loads to the next PDU's 1'-6".
 3. A load fed by the UPS (Director Lite): 2'-0" below the lowest block, 4'-6" right of the PDUs. A UPS that feeds no PDU has its loads beside it, like a PDU.
-4. First turn 2'-0" from an outlet, 3" between turns (SURGE 2'-6"). First line below the UPS 6" down, 6" apart. First line down the left 1'-6" out, 3" apart.
+4. First turn 2'-0" from an outlet, 3" between turns (SURGE 2'-6"). A PDU's turns start an extra 1'-0" past the UPS's, so the UPS lines and load lines are 1'-3" apart. First line below the UPS 6" down, 6" apart. First line down the left 6" out, 3" apart.
 5. Pills centered 1'-0" from the port, arrow tips 1/2" from the port.
 6. Frame 1'-0" from blocks and lines, 4-1/2" title inside along the bottom. Power 1 frame to Power 2 frame 4'-0", tops level.
 Files and fixed lists
@@ -142,6 +142,7 @@ Dec 23	Line routing (Light)	The six rules under Line routing
 Dec 23	File and command names (Light)	PwrCommon, PwrGrid, PwrConnect; commands PWRGRID and PWRCONNECT, the same as the old files, so never load old and new in the same session
 Dec 23	Gaps and change list (Light)	The gaps under Line routing, and Change 1, Steps 1-12 for the three files
 Dec 23	P - SURGE and P - LOAD size (Light)	Both 3'-6" wide x 1'-3" high, was 2'-6" x 1'-7". The gap settings stay the same; the code measures the blocks
+Dec 23	Spacing after the first AutoCAD test (Light)	PDUs closer to the UPS, the 1st column 1'-0" closer to the frame with the load lines left in place, and 1'-0" between loads in a column (PwrCommon and PwrGrid, Change 2). The gaps under Line routing hold the new values
 Open items
 [x] Step 1: kept and dropped rows checked by Light Dec 23
 [x] Step 2: the seven questions, answered by Light Dec 23 (see the review and Decision log)
