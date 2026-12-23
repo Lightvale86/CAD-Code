@@ -67,8 +67,8 @@
 
 ;; ----------------------------------------------------------------------------
 ;; 3A. LINKS
-;; Adds output fp of fk > input tp of tk to links. An input takes one feed, except a
-;; speaker's and those in *AD:MERGE-INPUTS*, which take several from one block.
+;; Adds output fp of fk > input tp of tk to links. An output feeds one input. An input takes
+;; one feed, except a speaker's and those in *AD:MERGE-INPUTS*, which take several from one block.
 ;; ----------------------------------------------------------------------------
 (defun AG:Link (r fk fp tk tp / to old)
   (setq to  (assoc tk devs)
@@ -81,6 +81,9 @@
                     (or (= (AG:Get to "TYPE") "SPEAKER")
                         (member (cons (AG:Get to "MODEL") tp) *AD:MERGE-INPUTS*)))))
      (AG:Bad r (strcat tk " input " (itoa tp) " is already fed")))
+        ;; An output feeds one input
+    ((vl-some '(lambda (k) (and (= (car k) fk) (= (cadr k) fp))) links)
+     (AG:Bad r (strcat fk " output " (itoa fp) " is already used")))
     (T (setq links (append links (list (list fk fp tk tp)))))))
 
 ;; ----------------------------------------------------------------------------
