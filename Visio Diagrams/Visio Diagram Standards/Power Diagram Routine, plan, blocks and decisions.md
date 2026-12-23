@@ -9,8 +9,8 @@ Step	What	Output	State
 2	Compare against the drawings and sort differences	Step 2 review (below)	Done Dec 23 (questions answered by Light)
 3	Build the routine's sheet	Power-Diagram-Sample-Devices.xlsx	Done Dec 23 (Light OK)
 4	Blocks and attributes	Power-Blocks.xlsx	Done Dec 23 (drawn by Light; tags checked against the list from screenshots)
-5	Rules list	This file (rules); Power-Blocks.xlsx (block list)	Not started
-6	Code: Common, Grid and Connect files	Visio Diagram (Power) LSP	Not started
+5	Rules list	This file (rules); Power-Blocks.xlsx (block list)	Done Dec 23 (rules OK by Light)
+6	Code: Common, Grid and Connect files	Visio Diagram (Power) LSP	Written Dec 23 (Change 1, Steps 1-12); Light to test in AutoCAD
 The Excel files in the Output column are planned names, following the other routines. They are kept out of the repo, in Light's local LISP Visio Diagrams folder, Power subfolder.
 The old files use the commands PWRGRID and PWRCONNECT. If the new files use the same names, never load old and new in the same session.
 Reference drawings
@@ -52,7 +52,7 @@ For Steps 3-5 (seen on the PDFs)
 3. Placement: Gude, UPS, then PDUs down the left; loads to the right in two staggered columns in outlet order, odd outlets near and even outlets far. Director Lite sits at the bottom. On sheet 2 the Gude sits outside the closet frame, above it; on sheet 1 it is inside.
 4. Outlet pill names are not always the load's name (ABR 5000 ROUTER, MARANTZ AVR, HIS CABLE BOX # 2, MOTU SWITCH).
 Power sheet
-One tab (Power), one row per device: 26 rows, 8 for Power 1 and 18 for Power 2 (Light, Dec 23). Each SURGE row starts a new diagram. Row 1 holds the titles (IP TABLE, POWER TABLE), row 2 the headers, and data starts on row 3. The first blank row ends the data. Columns are found by header text, so their order is free, and Category, VLAN and IP are ignored.
+One tab (Power), one row per device: 26 rows, 8 for Power 1 and 18 for Power 2 (Light, Dec 23). Each SURGE row starts a new diagram. Row 1 holds the titles (IP TABLE, POWER TABLE), row 2 the headers, and data starts on row 3. The first blank row ends the data. Columns are found by header text, so their order is free, and Category, VLAN and IP are ignored. Required columns: TYPE, DEVICE NAME, POWER UPLINK, POWER PORT. HUB rows also need DEVICE MODEL.
 Column	Meaning
 TYPE	Device role, typed by hand: SURGE (wall surge protector, starts a new diagram), HUB (UPS, PDU), LOAD (everything else)
 DEVICE MODEL	Top line on generic blocks. For a hub with its own block, the value its block name ends in: <WORD> (<DEVICE MODEL>)
@@ -60,6 +60,16 @@ DEVICE NAME	Bottom line, and the unique key other rows uplink to
 POWER UPLINK	DEVICE NAME of the device this one is powered from, in the same diagram. Blank on a SURGE row
 POWER PORT	Outlet number on that device
 • Names are matched ignoring case, and every attribute value is written in upper case. A name or model can't contain | or ;. A unique block's DEVICE MODEL can't contain / (change it to - by hand), but names may.
+• DEVICE NAME must be unique within its diagram but can repeat in the other one. Uplinks are matched within one diagram only.
+Row checks (Light, Dec 23). Grid skips these rows and lists them at the end:
+1. Unknown TYPE, or a row above the first SURGE.
+2. DEVICE NAME missing, or repeated in the same diagram.
+3. A character that isn't allowed in the name or model.
+4. The row's block is not in the drawing.
+5. POWER UPLINK not found in the same diagram, or its row was skipped.
+6. POWER PORT blank, not an outlet on the feeding block, or already used.
+7. A HUB with no uplink. In power the SURGE is the start of the diagram, so a HUB is never the main hub.
+A LOAD with a blank or ? uplink is skipped without being listed, as in the standard.
 Block list
 Decided Dec 23 (Light). One block per variation, with no visibility states. Every name starts with P - . Full attribute list in Power-Blocks.xlsx.
 Block	Kind	Inputs	Outputs
@@ -69,18 +79,43 @@ P - PDU (SAVANT PDU-RM12A68-00)	Unique (TYPE HUB); BANK brackets on outlets 5-6 
 P - LOAD	Generic, every powered device (TYPE LOAD)	P_POWER_IN_1 (label 110 POWER IN)	None
 P - TAG	Pill, 1'-0" x 3"	LABEL attribute; insertion point on the line	
 P - ARROW	Arrow, no attributes	None	None
+Block sizes (Light, Dec 23), for scaling the PDFs' spacing: P - SURGE and P - LOAD 2'-6" x 1'-7", P - UPS and P - PDU 3'-6" x 3'-10" with outlets 4" apart, P - TAG 1'-0" x 3" with its base point at the center, P - ARROW 1-1/2" long x 3" wide.
 From the standard: every equipment block has DEVICE_TAG (hidden), DEVICE_NAME (bottom line) and a hidden SRC_n per input. DEVICE_MODEL (top line) is on generic blocks only; unique blocks show the model as plain text.
+DEVICE_TAG starts with the diagram number, counted by SURGE rows from the top of the sheet: 1-SURGE PROTECTOR 1 and 2-SURGE PROTECTOR 1. SRC_n uses the same numbered name (1-UPS|1|POWER). DEVICE_NAME and the pills never show the number (Light, Dec 23).
 Ports, signals, layers and pills
 From the standard: the signal comes from the output's port tag (P_<SIGNAL>_IN_n / P_<SIGNAL>_OUT_n), and every tag is numbered, single-port blocks too. There is no link-type table. The one signal word is POWER, and every power run goes on the USB layer (Light, Dec 23).
 Signal	Layer
 POWER	USB
 A missing layer falls back to the current layer, and layers are never created.
-Pills: the outlet pill reads the DEVICE NAME of the device it feeds, with no pill text column (Light, Dec 23). The rest is not decided (Step 5).
+Pills: the outlet pill reads the DEVICE NAME of the device it feeds, with no pill text column. As the PDFs, by run (Light, Dec 23):
+Run	Pill at the outlet	Pill at the input
+SURGE > HUB (UPS)	None	None
+HUB > HUB (UPS to PDU)	DEVICE NAME of the hub it feeds	None
+HUB > LOAD	DEVICE NAME of the load	PORT n (the outlet number)
 Arrows: a P - ARROW at both ends of every line, as the PDFs (Light, Dec 23).
-Placement: not decided (Step 5).
-Line routing: not decided. Light sets the rules before any routing code is written (Step 6).
+Placement (Light, Dec 23):
+1. One EQUIPMENT CLOSET frame per diagram, with the SURGE inside it on both. This differs from the Power 2 PDF, where it sits above the frame.
+2. SURGE, UPS, then PDUs run down the left.
+3. Each PDU's loads sit to its right in outlet order, in two staggered columns: odd outlets near, even outlets far.
+4. A load fed straight from the UPS (Director Lite) goes at the bottom.
+5. Power 2 is drawn to the right of Power 1.
+Line routing (Light, Dec 23, read from the PDFs):
+1. PDU to loads: out, vertical, in, turning between the outlet pills and the near loads. A level outlet and load get a straight line.
+2. Turn order: lines going up turn farther right as the outlet number goes up. Lines going down turn farther left. This keeps them from crossing.
+3. Far loads: the line runs straight through the gap between two near loads and never touches a block.
+4. SURGE to UPS: out right, down, back left between the two blocks, down, then into the UPS from the left.
+5. UPS to PDUs: the same shape, running back left below the UPS. A line to a lower PDU goes down the left side, outside the lines to the PDUs above it.
+6. UPS to a load (Director Lite): the same shape on the outermost left path, then straight right below the last PDU into the load.
+7. PDU turns start past the UPS's turns, as the PDFs, because a PDU's top loads can sit higher than the UPS's lines (found while writing the code, Dec 23).
+Gaps (Light, Dec 23), block edge to block edge, all settings: line distances at the top of PwrCommon, the rest at the top of PwrGrid.
+1. SURGE to UPS 1'-0", SURGE centered over the UPS. Hub to hub at least 3'-9"; a PDU moves down with its loads when they need the room. PDUs stack in UPS outlet order.
+2. PDU to near loads 6'-3", near to far loads 7". Each load is 1'-5" lower than the one before (2'-10" when it stays in the same column). The middle load is level with its outlet. One PDU's loads to the next PDU's 1'-6".
+3. A load fed by the UPS (Director Lite): 2'-0" below the lowest block, 4'-6" right of the PDUs. A UPS that feeds no PDU has its loads beside it, like a PDU.
+4. First turn 2'-0" from an outlet, 3" between turns (SURGE 2'-6"). First line below the UPS 6" down, 6" apart. First line down the left 1'-6" out, 3" apart.
+5. Pills centered 1'-0" from the port, arrow tips 1/2" from the port.
+6. Frame 1'-0" from blocks and lines, 4-1/2" title inside along the bottom. Power 1 frame to Power 2 frame 4'-0", tops level.
 Files and fixed lists
-File names are not decided. Each routine has three files and its own Common.
+The files are PwrCommon.lsp, PwrGrid.lsp and PwrConnect.lsp; the commands are PWRGRID and PWRCONNECT (Light, Dec 23). Each routine has three files and its own Common.
 File	Holds
 Common	Settings (prefix P, type to block, signal to layer, defaults, required columns), workbook reader, port list, routing helpers
 Grid	Reads the sheet, checks rows, places blocks in frames, fills attributes and SRC_n, then runs Connect
@@ -99,6 +134,13 @@ Dec 23	Outlet pills (Light)	Use the DEVICE NAME, with no extra column
 Dec 23	Block set (Light)	P - SURGE, P - UPS (INNOVOLT INV-2000-KT), P - PDU (SAVANT PDU-RM12A68-00), P - LOAD, P - TAG and P - ARROW. SURGE and LOAD are generic, UPS and PDU unique
 Dec 23	Signal and layer (Light)	Signal word POWER (P_POWER_IN_n, P_POWER_OUT_n), mapped to layer USB in the Common file's signal to layer list
 Dec 23	Arrows (Light)	On both ends of the lines
+Dec 23	Pills (Light)	As the PDFs: none from SURGE to UPS, outlet end only from UPS to PDU, both ends on any run to a load
+Dec 23	Placement (Light)	Feeding devices down the left, loads in two staggered columns by outlet, UPS-fed loads at the bottom, the SURGE inside the frame on both diagrams, Power 2 to the right of Power 1
+Dec 23	Repeated names (Light)	The hidden DEVICE_TAG starts with the diagram number (1-SURGE PROTECTOR 1). Not shown in names or pills. Added to the general standard (Dec 23, Light OK)
+Dec 23	Row checks (Light)	Required columns, and which rows are skipped and listed: see Power sheet
+Dec 23	Line routing (Light)	The six rules under Line routing
+Dec 23	File and command names (Light)	PwrCommon, PwrGrid, PwrConnect; commands PWRGRID and PWRCONNECT, the same as the old files, so never load old and new in the same session
+Dec 23	Gaps and change list (Light)	The gaps under Line routing, and Change 1, Steps 1-12 for the three files
 Open items
 [x] Step 1: kept and dropped rows checked by Light Dec 23
 [x] Step 2: the seven questions, answered by Light Dec 23 (see the review and Decision log)
@@ -112,7 +154,11 @@ Open items
 [x] Step 4: P - UPS (INNOVOLT INV-2000-KT) drawn, tags checked against the list (Dec 23)
 [x] Step 5: layer USB (Light, Dec 23)
 [x] Step 5: arrows at both ends (Light, Dec 23)
-[ ] Step 5: placement. The Dec 16 plan had one closet frame, the feeding devices down the left and the loads in two staggered columns
-[ ] Step 5: names repeat between the two diagrams (SURGE PROTECTOR 1, the Gudes), so uplinks must be matched within one diagram only, and the hidden DEVICE_TAG needs something to tell the diagrams apart in one drawing
-[ ] Step 6: file and command names
-[ ] Step 6: line routing rules
+[x] Step 5: placement (Light, Dec 23)
+[x] Step 5: names that repeat between the two diagrams: diagram number in DEVICE_TAG (Light, Dec 23)
+[x] Step 5: pills, required columns and row checks (Light, Dec 23)
+[x] Step 6: file and command names (Light, Dec 23)
+[x] Step 6: line routing rules (Light, Dec 23)
+[x] Step 6: block sizes (Light, Dec 23)
+[x] Step 6: gaps and change list (Light, Dec 23)
+[ ] Step 6: Light tests PWRGRID and PWRCONNECT in AutoCAD

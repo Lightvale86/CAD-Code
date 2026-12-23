@@ -1,0 +1,334 @@
+;; PwrConnect.lsp: command PWRCONNECT. Draws a line from each outlet to the input it feeds,
+;; as named by the hidden SRC_n attributes PWRGRID writes (FROM|PORT|SIGNAL), with P - TAG
+;; pills by run type and a P - ARROW at each end. Needs PwrCommon.lsp.
+
+(vl-load-com)
+(setq *PC:LOADED* nil) ; set to T on the last line once the file loads
+;; ----------------------------------------------------------------------------
+;; 1. SETTINGS
+;; Shared settings (prefix, pill word, signal layers, routing, xdata apps) are in PwrCommon.lsp.
+;; ----------------------------------------------------------------------------
+(setq *PC:ARROW-WORD* "ARROW") ; Arrow block word (P - ARROW) at both ends of every line
+(setq *PC:PORT-GAP* 0.5)   ; Port (attribute justification point) to the end of its line and arrow tip
+(setq *PC:PILL-DIST* 12.0) ; Distance along the line from each port to its pill's insertion point
+(setq *PC:PILL-TEXT-W* 11.0) ; Widest line of LABEL text before it stacks (12" pill, 1/2" each end)
+
+;; ----------------------------------------------------------------------------
+;; 2. PWRCOMMON CHECK
+;; Loads PwrCommon.lsp from the support path if needed. T when ready, else nil.
+;; ----------------------------------------------------------------------------
+(defun PC:CheckCommon (/ path)
+  (if (and (not *PW:LOADED*)
+           (setq path (findfile "PwrCommon.lsp")))
+    (load path nil))
+  (if *PW:LOADED*
+    T
+    (progn
+      (princ "\nPWRCONNECT needs PwrCommon.lsp. Load it with APPLOAD and try again.")
+      nil)))
+
+;; ----------------------------------------------------------------------------
+;; 3. BLOCK READING
+;; ----------------------------------------------------------------------------
+
+;; ----------------------------------------------------------------------------
+;; 3A. ATTRIBUTE HELPERS
+;; ----------------------------------------------------------------------------
+;; Attribute text for tag (ALL CAPS) on obj, trimmed, or nil when missing.
+(defun PC:GetAtt (obj tag / val)
+  (foreach a (vlax-invoke obj 'GetAttributes)
+    (if (= (strcase (vla-get-TagString a)) tag)
+      (setq val (vl-string-trim " " (vla-get-TextString a)))))
+  val)
+
+;; Splits s at each d: ("A" "B" "C") for "A|B|C".
+(defun PC:Split (s d / i out)
+  (while (setq i (vl-string-search d s))
+    (setq out (cons (substr s 1 i) out)
+          s   (substr s (+ i 2))))
+  (reverse (cons s out)))
+
+;; ----------------------------------------------------------------------------
+;; 3B. EQUIPMENT ITEM
+;; Item per block: (TAG handle ports srcs type place name ename). ports from
+;; PW:BuildBlockCache (side num signal pt tag); srcs are (inputNum FROM fromPort SIGNAL),
+;; one per filled SRC_n; type is SURGE, HUB or LOAD; place is "BOTTOM" for a load under
+;; the hubs, from PWRGRID's xdata, else "".
+;; ----------------------------------------------------------------------------
+;; TYPE from the block's name: its *PW:BLOCKS* entry, else HUB.
+(defun PC:TypeOf (ename / name hit)
+  (setq name (PW:EffName ename))
+  (foreach b *PW:BLOCKS*
+    (if (= name (strcase (PW:BlockName (cdr b)))) (setq hit (car b))))
+  (cond (hit) ("HUB")))
+
+;; Returns the item, or nil when DEVICE_TAG is blank.
+(defun PC:EquipItem (ename / obj tag atag txt parts srcs)
+  (setq obj (vlax-ename->vla-object ename)
+        tag (PC:GetAtt obj "DEVICE_TAG"))
+  (if (and tag (/= tag ""))
+    (progn
+      (foreach a (vlax-invoke obj 'GetAttributes)
+        (setq atag (strcase (vla-get-TagString a))
+              txt  (vl-string-trim " " (vla-get-TextString a)))
+        ;; SRC_1 = "1-UPS|1|POWER" -> (1 "1-UPS" 1 "POWER")
+        (if (and (wcmatch atag "SRC_#*")
+                 (= (length (setq parts (PC:Split txt "|"))) 3))
+          (setq srcs (cons (list (atoi (substr atag 5))
+                                 (strcase (vl-string-trim " " (car parts)))
+                                 (atoi (cadr parts))
+                                 (strcase (vl-string-trim " " (caddr parts))))
+                           srcs))))
+      (list (strcase tag) (PW:Handle ename) (PW:BuildBlockCache ename) (reverse srcs)
+            (PC:TypeOf ename)
+            (cond ((cadr (PW:GetXdataStrings ename *PW:INFO-APP*))) (""))
+            (cond ((PC:GetAtt obj "DEVICE_NAME")) ("")) ename))))
+
+;; Port (side num signal pt tag) of item for side ("IN"/"OUT") and num, or nil.
+(defun PC:Port (item side num)
+  (vl-some '(lambda (p) (if (and (= (car p) side) (= (cadr p) num)) p)) (nth 2 item)))
+
+;; ----------------------------------------------------------------------------
+;; 4. PAIRING
+;; ----------------------------------------------------------------------------
+
+;; ----------------------------------------------------------------------------
+;; 4A. PILL TEXT
+;; By run: SURGE to hub has none, hub to hub has one at the outlet, a run to a load has
+;; one at each end. nil = no pill.
+;; ----------------------------------------------------------------------------
+;; Outlet end: the name of the device it feeds.
+(defun PC:OutPill (from to)
+  (if (or (/= (nth 4 from) "SURGE") (= (nth 4 to) "LOAD")) (nth 6 to)))
+
+;; Input end: the outlet number, loads only.
+(defun PC:InPill (to port)
+  (if (= (nth 4 to) "LOAD") (strcat "PORT " (itoa port))))
+
+;; ----------------------------------------------------------------------------
+;; 4B. PAIRS
+;; Matches each SRC_n to its FROM block's output by number. Returns (pairs skipped notes).
+;; Pair: (run layer label outPill inPill); run is (fromHandle toHandle outPt inPt outBox
+;; inBox fromType toPlace) for PW:RouteRuns. The signal and layer come from the output's tag;
+;; notes list runs whose SRC_n signal differs from it. skipped = report strings.
+;; ----------------------------------------------------------------------------
+(defun PC:PairPorts (items / from f op ip lbl why pairs skipped notes)
+  (foreach to items
+    (foreach src (nth 3 to)
+      (setq from (vl-remove-if-not '(lambda (x) (= (car x) (cadr src))) items)
+            f    (car from)
+            op   (if (and f (not (cdr from))) (PC:Port f "OUT" (caddr src)))
+            ip   (PC:Port to "IN" (car src))
+            lbl  (strcat (cadr src) " OUT " (itoa (caddr src)) " > " (car to) " IN " (itoa (car src)))
+            why  (cond
+                   ((not from) (strcat (cadr src) " is not selected"))
+                   ((cdr from) (strcat "more than one selected block is tagged " (cadr src)))
+                   ((not op) "no output with that number")
+                   ((not ip) "no input with that number")))
+      (if why
+        (setq skipped (cons (strcat lbl ": " why) skipped))
+        (progn
+          (if (/= (caddr op) (cadddr src))
+            (setq notes (cons (strcat lbl ": SRC_" (itoa (car src)) " says " (cadddr src)
+                                      ", output tag says " (caddr op))
+                              notes)))
+          (setq pairs (cons (list (list (cadr f) (cadr to) (nth 3 op) (nth 3 ip)
+                                        (PW:BlockBox (nth 7 f)) (PW:BlockBox (nth 7 to))
+                                        (nth 4 f) (nth 5 to))
+                                  (PW:LayerForSignal (caddr op))
+                                  lbl
+                                  (PC:OutPill f to)
+                                  (PC:InPill to (caddr src)))
+                            pairs))))))
+  (list (reverse pairs) (reverse skipped) (reverse notes)))
+
+;; ----------------------------------------------------------------------------
+;; 5. LINE DRAWING
+;; ----------------------------------------------------------------------------
+
+;; ----------------------------------------------------------------------------
+;; 5A. PILLS
+;; Inserts a P - TAG with its LABEL at dist along pline, on the line's layer,
+;; tagged like the line plus "PILL" so a rerun deletes it. Skipped when the
+;; drawing has no P - TAG block.
+;; ----------------------------------------------------------------------------
+;; Width of txt in attribute a's text style and height.
+(defun PC:TextWidth (a txt / sty box)
+  (setq sty (vla-get-StyleName a)
+        box (textbox (list (cons 1 txt)
+                           (cons 7 sty)
+                           (cons 40 (vla-get-Height a))
+                           (cons 41 (cdr (assoc 41 (tblsearch "STYLE" sty)))))))
+  (- (caadr box) (caar box)))
+
+;; Fills LABEL attribute a, starting a new line (\P) at a space when a line would pass
+;; *PC:PILL-TEXT-W*, or a's own text width when that is set and narrower.
+;; A single-line LABEL is filled as is, since it would show the \P.
+(defun PC:StackLabel (a txt / own w i word line new out)
+  (if (= (vla-get-MTextAttribute a) :vlax-true)
+    (progn
+      (setq own (vla-get-MTextBoundaryWidth a)
+            w   (if (< 0.0 own *PC:PILL-TEXT-W*) own *PC:PILL-TEXT-W*)
+            out "")
+      (while (/= txt "")
+        (setq i    (vl-string-search " " txt)
+              word (if i (substr txt 1 i) txt)
+              txt  (if i (substr txt (+ i 2)) "")
+              new  (if line (strcat line " " word) word))
+        (if (and line (> (PC:TextWidth a new) w))
+          (setq out  (strcat out line "\\P")
+                line word)
+          (setq line new)))
+      (setq txt (strcat out (if line line "")))))
+  (vla-put-TextString a txt))
+
+(defun PC:Pill (space pline dist text tags / name pt obj)
+  (setq name (PW:BlockName *PW:PILL-WORD*))
+  (if (and (tblsearch "BLOCK" name)
+           (setq pt (vlax-curve-getPointAtDist pline dist)))
+    (progn
+      (setq obj (vla-InsertBlock space (vlax-3d-point pt) name 1.0 1.0 1.0 0.0))
+      (vla-put-Layer obj (vla-get-Layer pline))
+      (foreach a (vlax-invoke obj 'GetAttributes)
+        (if (= (strcase (vla-get-TagString a)) "LABEL")
+          (PC:StackLabel a (strcase text))))
+      (PW:PutXdata (vlax-vla-object->ename obj) *PW:XDATA-APP* (append tags '("PILL"))))))
+
+;; Distance from a line's end to its pill. The setting is from the port. Short lines put
+;; each pill a third of the way in.
+(defun PC:PillDist (len)
+  (min (- *PC:PILL-DIST* *PC:PORT-GAP*) (/ len 3.0)))
+
+;; ----------------------------------------------------------------------------
+;; 5B. ARROWS
+;; A P - ARROW at each end of a line, on the line's layer, tagged like the line plus
+;; "ARROW" so a rerun deletes it. Skipped when the drawing has no P - ARROW block.
+;; ----------------------------------------------------------------------------
+;; Arrow with its tip on pt, pointing away from prev (the line's next point in). The block is
+;; drawn pointing right with its insertion point at the tip.
+(defun PC:Arrow (space prev pt layer tags / name obj)
+  (setq name (PW:BlockName *PC:ARROW-WORD*))
+  (if (tblsearch "BLOCK" name)
+    (progn
+      (setq obj (vla-InsertBlock space (vlax-3d-point (car pt) (cadr pt) 0.0) name
+                                 1.0 1.0 1.0 (angle prev pt)))
+      (vla-put-Layer obj layer)
+      (PW:PutXdata (vlax-vla-object->ename obj) *PW:XDATA-APP* (append tags '("ARROW"))))))
+
+;; pts with the first point moved *PC:PORT-GAP* along the line, clear of its port.
+(defun PC:OffPort (pts)
+  (cons (polar (car pts) (angle (car pts) (cadr pts)) *PC:PORT-GAP*) (cdr pts)))
+
+;; ----------------------------------------------------------------------------
+;; 5C. DRAWING
+;; Routes every pair in one PW:RouteRuns call (runs from one block are stepped
+;; apart), draws each on its signal layer tagged (fromHandle toHandle), with its
+;; pills and an arrow at both ends. Returns (count failedLabels).
+;; ----------------------------------------------------------------------------
+(defun PC:DrawPairs (space pairs / routes pts pline tags len count failed)
+  (setq routes (PW:RouteRuns (mapcar 'car pairs))
+        count  0)
+  (foreach pr pairs
+    (setq pts    (car routes)
+          routes (cdr routes))
+    (if pts
+      (progn
+        ;; Both ends are ports
+        (setq pts   (reverse (PC:OffPort (reverse (PC:OffPort pts))))
+              pline (PW:CreateLWPolyline space pts (cadr pr))
+              tags  (list (car (car pr)) (cadr (car pr)))
+              len   (vlax-curve-getDistAtParam pline (vlax-curve-getEndParam pline)))
+        (PW:PutXdata (vlax-vla-object->ename pline) *PW:XDATA-APP* tags)
+        (PC:Arrow space (cadr pts) (car pts) (cadr pr) tags)
+        (PC:Arrow space (cadr (reverse pts)) (last pts) (cadr pr) tags)
+        (if (nth 3 pr) (PC:Pill space pline (PC:PillDist len) (nth 3 pr) tags))
+        (if (nth 4 pr) (PC:Pill space pline (- len (PC:PillDist len)) (nth 4 pr) tags))
+        (setq count (1+ count)))
+      (setq failed (cons (nth 2 pr) failed))))
+  (list count (reverse failed)))
+
+;; ----------------------------------------------------------------------------
+;; 5D. OLD LINE CLEANUP
+;; Deletes PWRCONNECT lines, pills and arrows into a selected block, or with either end gone.
+;; Locked layers skipped. Returns count.
+;; ----------------------------------------------------------------------------
+(defun PC:DeleteOldLines (handles)
+  (if handles
+    (PW:DeleteTagged *PW:XDATA-APP*
+                     '(lambda (vals) ; vals = (from to), plus "PILL" or "ARROW"
+                        (or (member (cadr vals) handles)
+                            (not (PW:LiveEnt (car vals)))
+                            (not (PW:LiveEnt (cadr vals))))))
+    0))
+
+;; ----------------------------------------------------------------------------
+;; 6. CONNECT AND MASTER COMMAND
+;; PC:Run connects the blocks in ss inside its own undo mark and prints the
+;; report. PWRGRID calls it on the blocks it just placed; PWRCONNECT on a selection.
+;; ----------------------------------------------------------------------------
+(defun PC:Run (ss / olderr markStarted space pill arrow i e x hs items untagged removed res drawn)
+  (PW:StartCmd "PWRCONNECT")
+  (setq space    (vla-get-ModelSpace (vla-get-ActiveDocument (vlax-get-acad-object)))
+        pill     (PW:BlockName *PW:PILL-WORD*)
+        arrow    (PW:BlockName *PC:ARROW-WORD*)
+        i        0
+        untagged 0)
+  ;; Any block with a DEVICE_TAG is power equipment
+  (repeat (sslength ss)
+    (setq e (ssname ss i)
+          i (1+ i))
+    (cond
+      ;; Pills and arrows from an earlier run are not equipment
+      ((member (PW:EffName e) (list pill arrow)))
+      ((setq x (PC:EquipItem e))
+       (setq items (cons x items)
+             hs    (cons (cadr x) hs)))
+      (T (setq untagged (1+ untagged)))))
+
+  (setq items   (reverse items)
+        removed (PC:DeleteOldLines hs)
+        res     (PC:PairPorts items)
+        drawn   (PC:DrawPairs space (car res)))
+  (PW:EndCmd)
+
+  (if (> removed 0)
+    (princ (strcat "\nRemoved " (itoa removed) " old line(s), pill(s) and arrow(s).")))
+  (princ (strcat "\nDrew " (itoa (car drawn)) " line(s) between " (itoa (length items)) " block(s)."))
+  (if (and (> (car drawn) 0) (not (tblsearch "BLOCK" pill)))
+    (princ (strcat "\nNo " pill " block in this drawing, so no pills were added.")))
+  (if (and (> (car drawn) 0) (not (tblsearch "BLOCK" arrow)))
+    (princ (strcat "\nNo " arrow " block in this drawing, so no arrows were added.")))
+  (if (cadr drawn)
+    (progn
+      (princ (strcat "\nNo line for " (itoa (length (cadr drawn))) " connection(s) whose ports are at the same point:"))
+      (foreach f (cadr drawn) (princ (strcat "\n  " f)))))
+  (if (> untagged 0)
+    (princ (strcat "\nIgnored " (itoa untagged) " block(s) with no DEVICE_TAG (not power equipment).")))
+  (if (cadr res)
+    (progn
+      (princ (strcat "\nSkipped " (itoa (length (cadr res))) " connection(s):"))
+      (foreach s (cadr res) (princ (strcat "\n  " s)))))
+  (if (caddr res)
+    (progn
+      (princ (strcat "\nDrawn with the output tag's signal, which differs from SRC_n on "
+                     (itoa (length (caddr res))) " connection(s):"))
+      (foreach s (caddr res) (princ (strcat "\n  " s)))))
+  (princ))
+
+;; Manual run: load check, then selection (supports pre-selection).
+(defun C:PWRCONNECT (/ ss)
+  (cond
+    ((not (PC:CheckCommon)))
+    ((setq ss (ssget "_I" '((0 . "INSERT"))))
+     (princ "\nUsing pre-selected blocks."))
+    (T
+     (princ "\nSelect power blocks to connect: ")
+     (setq ss (ssget '((0 . "INSERT"))))))
+  (sssetfirst nil nil)
+  (cond
+    (ss (PC:Run ss))
+    (*PW:LOADED* (princ "\nNo blocks selected.")))
+  (princ))
+
+;; Last line: set only when the whole file has loaded
+(setq *PC:LOADED* T)

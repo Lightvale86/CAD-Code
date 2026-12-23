@@ -66,6 +66,7 @@ A routine's sheet may hold a ROOM BANK table to the right of the device table, l
 
 More than one diagram per sheet (optional)
 A sheet can hold more than one diagram; a set TYPE of row starts each new one. Every row below it belongs to that diagram until the next row of that TYPE. The routine's plan file names the TYPE. A DEVICE NAME must be unique within its diagram but can repeat in another, so uplinks are matched within one diagram only. There is no blank row between diagrams, because the first blank row ends the data (decided Dec 23, from power).
+When a sheet holds more than one diagram, DEVICE_TAG and the name in SRC_n start with the diagram number, counted from the top of the sheet (1-UPS, and SRC_1 = 1-UPS|1|POWER). The number is never shown in names or pills (decided Dec 23, from power).
 
 Line order and room rows
 • A hub's lines reach the rooms in port order, top to bottom, so they don't cross. This decides whether a line passes above or below a room or a group of closet devices (decided Dec 22, from network).
