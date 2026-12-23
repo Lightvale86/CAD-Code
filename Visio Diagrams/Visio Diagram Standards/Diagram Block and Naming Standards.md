@@ -64,6 +64,9 @@ Rules for names:
 Room bank (optional)
 A routine's sheet may hold a ROOM BANK table to the right of the device table, laid out like the room frames on the drawing: one column per column of rooms (LEFT, RIGHT), read left to right, row by row, with each room named once. A blank cell leaves that spot empty. Every device follows its room by ZONE DESCRIPTION, so no order number is typed per device. It is an option, not a requirement: use it where the default order doesn't match the example PDF. Without one, the routine uses its own default order. Video doesn't need it (decided Dec 21, from network).
 
+More than one diagram per sheet (optional)
+A sheet can hold more than one diagram; a set TYPE of row starts each new one. Every row below it belongs to that diagram until the next row of that TYPE. The routine's plan file names the TYPE. A DEVICE NAME must be unique within its diagram but can repeat in another, so uplinks are matched within one diagram only. There is no blank row between diagrams, because the first blank row ends the data (decided Dec 23, from power).
+
 Line order and room rows
 • A hub's lines reach the rooms in port order, top to bottom, so they don't cross. This decides whether a line passes above or below a room or a group of closet devices (decided Dec 22, from network).
 • The rooms fed by the next hub start level with the top of that hub, so its lines have room to run in port order (decided Dec 22, from network).
