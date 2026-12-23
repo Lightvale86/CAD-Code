@@ -62,12 +62,11 @@ For Steps 3-5 (seen on the PDF)
 4. Step 5: pills at both ends of source runs (HDMI and Pro Host), at the output end only from the Marantz and the sub amp, and none on Toslink, Pro Audio speaker runs or Pro Audio 3 to Marantz. Arrows at both ends of the runs, except where runs merge into one line.
 Audio sheet
 AV-Diagram-Sample-Devices.xlsx (Dec 22), written over the Dec 18 sample. Row 1 holds titles, row 2 the headers, and data starts on row 3; the first blank row ends it. Columns are found by header text, so their order is free. Category, VLAN, IP and NOTES are ignored. A Read me tab repeats these rules.
-Audio tab: one row per run. A device fed by several runs repeats its DEVICE NAME, with TYPE, DEVICE MODEL and ZONE DESCRIPTION on its first row only.
+Audio tab: one row per run. A device fed by several runs repeats its DEVICE NAME, with TYPE and DEVICE MODEL on its first row only.
 Column	Meaning
 TYPE	SOURCE (cable boxes, Apple TVs), PRO HOST (Mac Mini, its own block), HUB (matrix, Pro Audio amps) or SURROUND (Marantz, B&W sub amp)
 DEVICE MODEL	Top line on generic blocks; OFE = owner furnished. For HUB and SURROUND, the value the block name ends in
 DEVICE NAME	Bottom line, and the unique key other rows uplink to
-ZONE DESCRIPTION	Rack location from the Steiner sheet
 AUDIO UPLINK	DEVICE NAME of the other end: the hub a SOURCE or PRO HOST feeds, or the device feeding a HUB or SURROUND. Blank on a hub = nothing feeds it (A/V MATRIX, PRO AUDIO 3)
 AUDIO OUTPUT	Output number on the sending end. Blank on a SOURCE or PRO HOST = 1
 AUDIO INPUT	Input number on the receiving end
