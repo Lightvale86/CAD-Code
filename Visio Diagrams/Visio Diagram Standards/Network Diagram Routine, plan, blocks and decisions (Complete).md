@@ -1,5 +1,6 @@
 Network diagram routine: plan, blocks and decisions
 Dec 21, 2026 · @Light
+Status: Complete, Dec 23, 2026. All 6 steps are done and tested in AutoCAD by Light. The Excel Guide and CAD Guide are in the Diagrams (Network) folder.
 The network routine is built mostly from scratch, following Diagram Routine Build Primer with the video routine (VidCommon, VidGrid, VidConnect) as the worked model. New code goes in Visio Diagrams\Visio Diagram (Network) LSP, beside 1100 Uptown Network.pdf, which is the reference drawing. The earlier .lsp files in Visio Diagrams\Visio Diagram OLD Code\Visio Diagram (Network) LSP OLD are not used (decided Dec 21). The cross-routine rules are in Diagram Block and Naming Standards. This file is edited from the network project only.
 Plan
 The job is Steiner (1100 Uptown, network sheet). Light draws the blocks, tests in AutoCAD and commits.
@@ -8,9 +9,9 @@ Step	What	Output	State
 2	Compare against the drawing and sort differences	Step 2 review (below)	Done Dec 21
 3	Build the routine's sheet (one row per device)	Network-Diagram-Sample-Devices.xlsx	Done Dec 21; sheet checked by Light
 4	Blocks and attributes	Network-Blocks.xlsx	Done (Dec 21; Light checked the final tags)
-5	Rules list	This file (rules); Network-Blocks.xlsx (block list)	Done Dec 21, except line routing (settled with Light before the routing code)
+5	Rules list	This file (rules); Network-Blocks.xlsx (block list)	Done Dec 21
 6	Code: NetCommon, NetGrid, NetConnect	Visio Diagram (Network) LSP	Done Dec 22: tested in CAD by Light (NetCommon Change 2, NetGrid Change 3, NetConnect Change 1). Arrows added and tested in CAD by Light Dec 22 (NetConnect Change 2). Undecided hub listing tested in CAD by Light Dec 23 (NetGrid Change 4)
-The Excel files in the Output column are not in the repo. They are in Light's local LISP Visio Diagrams folder, Network subfolder.
+The Excel files in the Output column are not in the repo. They are in Light's local LISP Visio Diagrams folder, Diagrams (Network) subfolder.
 The old files in the OLD folder use the same command names (NETGRID, NETCONNECT), so never load them in the same session as the new files.
 Reference drawing
 1100 Uptown Network.pdf shows: ISP modem (PWE-4803RU) to router (Luxul ABR 5000), router ports 1-2 to POE Switch #1 and #2 (Luxul SW-505-24P-R, 26 ports each, port list with device names beside each switch), and equipment and room frames on the right (Marantz Cinema 40, B&W CDA-2HD, Innovolt UPS, AV Pro AC-AXION-8, Savant Pro Host, cable boxes, Director Lite, Mac Mini, Access Networks A350 WAPs, Samsung HDTVs, Savant touchpanels and remotes, Ring doorbells). Each device shows its switch port number and "Network"; WIFI devices have no port.
@@ -47,7 +48,7 @@ NETWORK UPLINK	DEVICE NAME of the hub this device plugs into. WIFI = wireless, p
 NETWORK PORT	Port number on the uplink hub. A hub fed by another hub lands on its own port 1 (as video)
 POE	POE = power over ethernet run, blank = plain Network run (decided Dec 21)
 • Room bank: a table on the main sheet to the right of the device table, laid out like the room frames on the drawing. The title is ROOM BANK, with the column headers LEFT and RIGHT under it. Each room is named once. The code finds the title by its text, reads each row left to right, and stops at the first row with every cell blank. A blank cell leaves that spot empty on the drawing. No dropdowns, since other people use the sheet.
-• Sample values follow the PDF where Light ruled it right: AVB SWITCH #1 on POE Switch 2 port 6, SIPA 1-3 on Motu ports 4, 3, 2, WAP 5 on POE Switch 1 port 13, doorbells WIFI, cable boxes added (model CABLE BOX, POE Switch 2 ports 4, 5), Apple TVs split into model APPLE TV 4K and names APPLE TV 1, 2.
+• Sample values follow the PDF where Light ruled it right: AVB SWITCH #1 on POE Switch 2 port 6, SIPA 1-3 (named MUSIC STREAM 1-3 on the sheet) on Motu ports 4, 3, 2, WAP 5 on POE Switch 1 port 13, doorbells WIFI, cable boxes added (model CABLE BOX, POE Switch 2 ports 4, 5), Apple TVs split into model APPLE TV 4K and names APPLE TV 1, 2.
 • The modem to router link (modem LAN to router WAN) is written as ROUTER uplink MODEM port 1 (decided Dec 23).
 Block list
 One block per variation, with no visibility states and no STATE column. Every name starts with NET - . Full attribute list in Network-Blocks.xlsx.
@@ -119,6 +120,12 @@ Row checks (the row is skipped and listed at the end)
 6. A DEVICE with a blank or ? uplink is skipped without being listed.
 7. A row whose DEVICE MODEL starts with LUTRON is always skipped without being listed, even with an uplink. The start word is a fixed list in NetCommon. The Savant Lutron LEAP Bridge starts with SAVANT, so it is drawn, as on the PDF.
 8. A HUB whose uplink is ? is still drawn, with no line into it, and is listed at the end. A blank uplink on a HUB isn't listed.
+9. TYPE isn't MODEM, HUB or DEVICE, or DEVICE NAME is blank.
+10. A HUB has no DEVICE MODEL, or a DEVICE has no ZONE DESCRIPTION.
+11. The port is blank or isn't a whole number, on a row with an uplink.
+12. A hub's uplink is itself.
+13. The block for a MODEM, DEVICE or WiFi device isn't in the drawing, or a row with an uplink has a block with no input 1.
+14. The hub that feeds the row was skipped.
 Files and fixed lists
 File	Holds
 NetCommon.lsp	Settings (prefix NET, type to block, signal to layer, pill word, defaults, required columns), workbook reader, port reading, routing helpers
