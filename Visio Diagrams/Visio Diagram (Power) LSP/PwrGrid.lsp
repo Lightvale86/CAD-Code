@@ -10,9 +10,9 @@
 (setq *PG:SURGE-GAP* 12.0)   ; SURGE down to the block it feeds
 (setq *PG:HUB-GAP* 18.0)     ; Smallest gap between stacked hubs
 (setq *PG:LANE-CLEAR* 12.0)  ; Last line below a hub to the next hub
-(setq *PG:LOAD-GAP-X* 75.0)  ; Hub to the near loads
+(setq *PG:LOAD-GAP-X* 87.0)  ; Hub to the near loads
 (setq *PG:FAR-GAP* 7.0)      ; Near loads to the far loads
-(setq *PG:LOAD-STEP* 17.0)   ; Drop from one load to the next in the other column
+(setq *PG:LOAD-STEP* 13.5)   ; Drop from one load to the next in the other column
 (setq *PG:GROUP-GAP* 18.0)   ; One hub's loads to the next hub's loads
 (setq *PG:BOTTOM-GAP-Y* 24.0) ; Lowest block to a load at the bottom
 (setq *PG:BOTTOM-GAP-X* 54.0) ; Hubs to a load at the bottom
