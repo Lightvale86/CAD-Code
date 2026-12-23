@@ -79,7 +79,7 @@ P - PDU (SAVANT PDU-RM12A68-00)	Unique (TYPE HUB); BANK brackets on outlets 5-6 
 P - LOAD	Generic, every powered device (TYPE LOAD)	P_POWER_IN_1 (label 110 POWER IN)	None
 P - TAG	Pill, 1'-0" x 3"	LABEL attribute; insertion point on the line	
 P - ARROW	Arrow, no attributes	None	None
-Block sizes (Light, Dec 23), for scaling the PDFs' spacing: P - SURGE and P - LOAD 2'-6" x 1'-7", P - UPS and P - PDU 3'-6" x 3'-10" with outlets 4" apart, P - TAG 1'-0" x 3" with its base point at the center, P - ARROW 1-1/2" long x 3" wide.
+Block sizes (Light, Dec 23), for scaling the PDFs' spacing: P - SURGE and P - LOAD 3'-6" x 1'-3" (changed from 2'-6" x 1'-7", Light, Dec 23), P - UPS and P - PDU 3'-6" x 3'-10" with outlets 4" apart, P - TAG 1'-0" x 3" with its base point at the center, P - ARROW 1-1/2" long x 3" wide.
 From the standard: every equipment block has DEVICE_TAG (hidden), DEVICE_NAME (bottom line) and a hidden SRC_n per input. DEVICE_MODEL (top line) is on generic blocks only; unique blocks show the model as plain text.
 DEVICE_TAG starts with the diagram number, counted by SURGE rows from the top of the sheet: 1-SURGE PROTECTOR 1 and 2-SURGE PROTECTOR 1. SRC_n uses the same numbered name (1-UPS|1|POWER). DEVICE_NAME and the pills never show the number (Light, Dec 23).
 Ports, signals, layers and pills
@@ -141,6 +141,7 @@ Dec 23	Row checks (Light)	Required columns, and which rows are skipped and liste
 Dec 23	Line routing (Light)	The six rules under Line routing
 Dec 23	File and command names (Light)	PwrCommon, PwrGrid, PwrConnect; commands PWRGRID and PWRCONNECT, the same as the old files, so never load old and new in the same session
 Dec 23	Gaps and change list (Light)	The gaps under Line routing, and Change 1, Steps 1-12 for the three files
+Dec 23	P - SURGE and P - LOAD size (Light)	Both 3'-6" wide x 1'-3" high, was 2'-6" x 1'-7". The gap settings stay the same; the code measures the blocks
 Open items
 [x] Step 1: kept and dropped rows checked by Light Dec 23
 [x] Step 2: the seven questions, answered by Light Dec 23 (see the review and Decision log)
