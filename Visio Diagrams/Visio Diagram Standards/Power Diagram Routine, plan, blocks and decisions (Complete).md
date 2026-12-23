@@ -52,7 +52,7 @@ For Steps 3-5 (seen on the PDFs)
 3. Placement: Gude, UPS, then PDUs down the left; loads to the right in two staggered columns in outlet order, odd outlets near and even outlets far. Director Lite sits at the bottom. On sheet 2 the Gude sits outside the closet frame, above it; on sheet 1 it is inside.
 4. Outlet pill names are not always the load's name (ABR 5000 ROUTER, MARANTZ AVR, HIS CABLE BOX # 2, MOTU SWITCH).
 Power sheet
-One tab (Power), one row per device: 26 rows, 8 for Power 1 and 18 for Power 2 (Light, Dec 23). Each SURGE row starts a new diagram. Row 1 holds the titles (IP TABLE, POWER TABLE), row 2 the headers, and data starts on row 3. The first blank row ends the data. Columns are found by header text, so their order is free, and Category, VLAN and IP are ignored. Required columns: TYPE, DEVICE NAME, POWER UPLINK, POWER PORT. HUB rows also need DEVICE MODEL.
+One tab (Power), one row per device: 26 rows, 8 for Power 1 and 18 for Power 2 (Light, Dec 23). Each SURGE row starts a new diagram. Row 1 holds the titles (IP TABLE, POWER TABLE), row 2 the headers, and data starts on row 3. The first blank row ends the data. Columns are found by header text, so their order is free, and Category, VLAN and IP are ignored. Required columns: TYPE, DEVICE MODEL, DEVICE NAME, POWER UPLINK, POWER PORT. The code warns when one is missing. DEVICE MODEL only has to be filled in on HUB rows.
 Column	Meaning
 TYPE	Device role, typed by hand: SURGE (wall surge protector, starts a new diagram), HUB (UPS, PDU), LOAD (everything else)
 DEVICE MODEL	Top line on generic blocks. For a hub with its own block, the value its block name ends in: <WORD> (<DEVICE MODEL>)
@@ -143,7 +143,7 @@ Dec 23	File and command names (Light)	PwrCommon, PwrGrid, PwrConnect; commands P
 Dec 23	Gaps and change list (Light)	The gaps under Line routing, and Change 1, Steps 1-12 for the three files
 Dec 23	P - SURGE and P - LOAD size (Light)	Both 3'-6" wide x 1'-3" high, was 2'-6" x 1'-7". The gap settings stay the same; the code measures the blocks
 Dec 23	Spacing after the first AutoCAD test (Light)	PDUs closer to the UPS, the 1st column 1'-0" closer to the frame with the load lines left in place, and 1'-0" between loads in a column (PwrCommon and PwrGrid, Change 2). The gaps under Line routing hold the new values
-Dec 23	Pill draw order (Light)	Pills stay on the line and always display in front of it, in every diagram routine. Added to the general standard (Dec 23, Light OK). In PwrConnect Change 4
+Dec 23	Pill draw order (Light)	Pills stay on the line and always display in front of it, in every diagram routine. Added to the general standard (Dec 23, Light OK). Committed as "Change, Pill above line" with no number; it counts as PwrConnect Change 4, so the next is 5
 Open items
 [x] Step 1: kept and dropped rows checked by Light Dec 23
 [x] Step 2: the seven questions, answered by Light Dec 23 (see the review and Decision log)
