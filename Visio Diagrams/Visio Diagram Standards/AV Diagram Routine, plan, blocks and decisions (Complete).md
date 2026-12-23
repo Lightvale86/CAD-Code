@@ -1,5 +1,6 @@
 Audio diagram routine: plan, blocks and decisions
 Dec 22, 2026 · @Light
+Status: Complete, Dec 23, 2026. All six steps are done and tested in AutoCAD by Light. The Excel Guide and CAD Guide are in the Diagrams (AV) folder.
 The audio routine starts over from scratch (decided Dec 22), following Diagram Routine Build Primer with the video routine (VidCommon, VidGrid, VidConnect) as the worked model. New code goes in Visio Diagrams\Visio Diagram (AV) LSP, beside 1100 Uptown Audio.pdf, which is the reference drawing. This file replaces the Dec 18 audio plan; nothing from that plan carries over. The earlier .lsp files are in Visio Diagrams\Visio Diagram OLD Code\Visio Diagram (AV) LSP OLD, for reference only. The cross-routine rules are in Diagram Block and Naming Standards. This file is edited from the audio project only.
 Plan
 Light draws the blocks, tests in AutoCAD and commits. No code is written until Light asks.
@@ -9,7 +10,7 @@ Step	What	Output	State
 3	Build the routine's sheet	AV-Diagram-Sample-Devices.xlsx	Done Dec 22 (Light OK)
 4	Blocks and attributes	AV-Blocks.xlsx	Done Dec 22 (drawn by Light; tags checked against the list from screenshots)
 5	Rules list	This file (rules); AV-Blocks.xlsx (block list)	Done Dec 22 (rules OK by Light)
-6	Code: AVCommon, AVGrid, AVConnect	Visio Diagram (AV) LSP	Done Dec 22 (Change 1 in each file; tested in AutoCAD by Light, no glaring issues)
+6	Code: AVCommon, AVGrid, AVConnect	Visio Diagram (AV) LSP	Done Dec 22 (tested in AutoCAD by Light, no glaring issues). Current changes: AVCommon Change 1, AVGrid Change 2, AVConnect Change 2
 The Excel files in the Output column are not in the repo. They are in Light's local LISP Visio Diagrams folder, in this diagram's subfolder.
 The old files in the OLD folder include AVCommon, AVGrid and AVConnect, so never load them in the same session as the new files.
 Step 2 review (Dec 22)
@@ -129,11 +130,12 @@ Marantz 10, 11, 12	FRONT RIGHT, FRONT LEFT, CENTER
 Marantz 13, 14	LEFT SUBWOOFER, RIGHT SUBWOOFER
 B&W 1, 2	LEFT SUBWOOFER, RIGHT SUBWOOFER
 No pills: Toslink runs, Savant speaker runs, and Pro Audio 3 to the Marantz.
+Pill draw order: pills stay on the line and always display in front of it. AVConnect brings every pill to the front after it draws the lines, and the mask in AV - TAG hides the line behind it.
 Arrows: AV - ARROW at both ends of every run. Merged runs have one arrow at each output and share one at the speaker or B&W input.
 Closet placement, left to right: sources in sheet order, the matrix, then the Savant amps in one column with the Marantz and B&W below them. The frame title comes from CLOSET NAME on the sheet.
 Room placement: two columns to the right of the closet, odd ROOM # on the left and even on the right, in number order. No ROOM BANK. A room without groups is the speaker block alone, with no extra frame. A room with groups (Media Room) gets a frame titled with ROOM NAME, below the other rooms, with its groups stacked in sheet order and SUB L and SUB R side by side at the bottom.
 Media Room frame: fully outside the closet frame, with a small gap between them (on the PDF they overlap). The gap between the two frames is 2'-0".
-Row checks, skipped and listed at the end: a missing block; an unknown TYPE, LAYOUT, GROUP, uplink or amp; a port the block doesn't have; an input used twice (except merged runs); a duplicate name; a second speaker row with the same room and group; | or ; in a name or model; / in a HUB or SURROUND model.
+Row checks, skipped and listed at the end: a missing block; a blank DEVICE NAME or ROOM NAME; an unknown TYPE, LAYOUT, uplink or amp; an unknown GROUP when OUTPUTS is blank; a HUB or SURROUND with no DEVICE MODEL; a port or ROOM # that isn't a number; a port the block doesn't have; a device that feeds itself; an input used twice (except merged runs); an output used twice; a duplicate name; a second speaker row with the same room and group; | or ; in a name or model; / in a HUB or SURROUND model.
 Skipped without being listed: a SOURCE, PRO HOST or speaker whose uplink or amp is blank or ?.
 Line routing (Light OK'd Dec 22, read from the PDF)
 1. Every line runs out, vertical, in. Lines leave in port order so they don't cross, and they never touch a block.
@@ -194,6 +196,7 @@ Dec 22	Tag size (Light)	AV - TAG is 1'-0" x 3". Every routine's TAG block is the
 Dec 23	TYPE words (Light)	SURROUND only sets placement, below the Pro Audio amps. Pills come from the output pill list, by DEVICE MODEL
 Dec 23	Zone column (Light)	ZONE DESCRIPTION is removed from the Audio tab. The code never read it
 Dec 23	Output used twice (Light)	A second line from an output that is already used is not drawn, and is listed in the AVGRID report. AVGrid Change 2, tested Dec 23. Added to Diagram Block and Naming Standards
+Dec 23	Pill draw order (Light)	Pills always display in front of the lines, in every diagram routine (in the general standard). Committed as "Change, Pill above line" with no number; it counts as AVConnect Change 2, so the next is 3
 Open items
 [x] Step 5: CLOSET NAME added to row 1 of AV-Diagram-Sample-Devices.xlsx (Dec 22)
 [x] Step 6: Light confirms the gap between the closet and Media Room frames
