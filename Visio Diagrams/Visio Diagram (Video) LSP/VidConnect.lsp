@@ -11,7 +11,7 @@
 (setq *VC:ARROW-WORD* "ARROW") ; Arrow block word (VID - ARROW) at both ends of every line
 (setq *VC:PORT-GAP* 0.5)   ; Port (attribute justification point) to the end of its line and arrow tip
 (setq *VC:PILL-DIST* 12.0) ; Distance along the line from each port to its pill's insertion point
-(setq *VC:BALUN-DIST* 13.0) ; Same distance at a VID - BALUN port
+(setq *VC:BALUN-DIST* 13.0) ; Same distance at a VID - BALUN input (the pill left of the balun)
 (setq *VC:PILL-TEXT-W* 11.0) ; Widest line of LABEL text before it stacks (12" pill, 1/2" each end)
 
 ;; ----------------------------------------------------------------------------
@@ -103,7 +103,7 @@
 ;; ----------------------------------------------------------------------------
 ;; 4B. PAIRS
 ;; Matches each SRC_n to its FROM block's output by number. Returns (pairs skipped notes).
-;; Pair: (run layer label outPill inPill outType inType); run is (fromHandle toHandle outPt inPt
+;; Pair: (run layer label outPill inPill inType); run is (fromHandle toHandle outPt inPt
 ;; outBox inBox) for VD:RouteRuns. The signal and layer come from the output's tag;
 ;; notes list runs whose SRC_n signal differs from it. skipped = report strings.
 ;; ----------------------------------------------------------------------------
@@ -132,7 +132,8 @@
                                   (VD:LayerForSignal (caddr op))
                                   lbl
                                   (VC:PillText f to (nth 4 ip))
-                                  (VC:PillText to f (nth 4 op)))
+                                  (VC:PillText to f (nth 4 op))
+                                  (nth 4 to))
                             pairs))))))
   (list (reverse pairs) (reverse skipped) (reverse notes)))
 
@@ -235,8 +236,8 @@
         (VD:PutXdata (vlax-vla-object->ename pline) *VD:XDATA-APP* tags)
         (VC:Arrow space (cadr pts) (car pts) (cadr pr) tags)
         (VC:Arrow space (cadr (reverse pts)) (last pts) (cadr pr) tags)
-        (VC:Pill space pline (VC:PillDist (nth 5 pr) len) (nth 3 pr) tags)
-        (VC:Pill space pline (- len (VC:PillDist (nth 6 pr) len)) (nth 4 pr) tags)
+        (VC:Pill space pline (VC:PillDist nil len) (nth 3 pr) tags)
+        (VC:Pill space pline (- len (VC:PillDist (nth 5 pr) len)) (nth 4 pr) tags)
         (setq count (1+ count)))
       (setq failed (cons (nth 2 pr) failed))))
   (list count (reverse failed)))
