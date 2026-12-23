@@ -262,6 +262,30 @@
     0))
 
 ;; ----------------------------------------------------------------------------
+;; 5E. PILLS IN FRONT
+;; Brings every PWRCONNECT pill in model space to the front of the draw order, earlier runs'
+;; included, so no line shows over a pill. The TAG block's mask hides the line behind it.
+;; ----------------------------------------------------------------------------
+(defun PC:PillsToFront (space / ss i e pills dict tbl)
+  (if (setq ss (ssget "_X" (list '(0 . "INSERT") '(410 . "Model") (list -3 (list *PW:XDATA-APP*)))))
+    (progn
+      (setq i 0)
+      (repeat (sslength ss)
+        (setq e (ssname ss i)
+              i (1+ i))
+        (if (member "PILL" (PW:GetXdataStrings e *PW:XDATA-APP*))
+          (setq pills (cons (vlax-ename->vla-object e) pills))))))
+  (if pills
+    (progn
+      ;; The draw order table is made the first time a drawing needs one
+      (setq dict (vla-GetExtensionDictionary space)
+            tbl  (vl-catch-all-apply 'vla-GetObject (list dict "ACAD_SORTENTS")))
+      (if (vl-catch-all-error-p tbl)
+        (setq tbl (vla-AddObject dict "ACAD_SORTENTS" "AcDbSortentsTable")))
+      (vlax-invoke tbl 'MoveToTop pills)
+      (vla-Regen (vla-get-ActiveDocument (vlax-get-acad-object)) acActiveViewport))))
+
+;; ----------------------------------------------------------------------------
 ;; 6. CONNECT AND MASTER COMMAND
 ;; PC:Run connects the blocks in ss inside its own undo mark and prints the
 ;; report. PWRGRID calls it on the blocks it just placed; PWRCONNECT on a selection.
@@ -289,6 +313,7 @@
         removed (PC:DeleteOldLines hs)
         res     (PC:PairPorts items)
         drawn   (PC:DrawPairs space (car res)))
+  (PC:PillsToFront space)
   (PW:EndCmd)
 
   (if (> removed 0)

@@ -28,6 +28,7 @@ Arrow (optional)	The arrowhead at the end of a line	Routine	NET - ARROW, VID - A
 • A source with ports unlike every other source gets its own block. The audio Pro Host (headphone outlet, analog) is the first case.
 • Where pills go is set by each routine, because it is unique to each diagram.
 • Every routine's TAG block (the pill) is the same size: 1'-0" wide x 3" high (decided Dec 22, from audio).
+• Pills stay on the line and always display in front of it. The TAG block has a mask behind its text, and Connect brings every pill to the front of the draw order after it draws the lines (decided Dec 23, from power).
 • Arrows are optional. A routine that uses them has its own <PREFIX> - ARROW block with no attributes: a filled arrow pointing right, insertion point at the tip, everything on layer 0 with color ByLayer, linetype Continuous. Connect inserts it at the line's end, on the line's layer. The routine sets which lines get arrows (decided Dec 22, from network). How to add them: Line Arrow Primer.md, in this folder.
 • A speaker variation is a layout: LR (pair), LR2 (two pairs), DT (single stereo), LCR (left, center, right), SUB L (left sub), SUB R (right sub).
 

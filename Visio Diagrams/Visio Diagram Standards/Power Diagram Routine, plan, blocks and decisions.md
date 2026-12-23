@@ -143,6 +143,7 @@ Dec 23	File and command names (Light)	PwrCommon, PwrGrid, PwrConnect; commands P
 Dec 23	Gaps and change list (Light)	The gaps under Line routing, and Change 1, Steps 1-12 for the three files
 Dec 23	P - SURGE and P - LOAD size (Light)	Both 3'-6" wide x 1'-3" high, was 2'-6" x 1'-7". The gap settings stay the same; the code measures the blocks
 Dec 23	Spacing after the first AutoCAD test (Light)	PDUs closer to the UPS, the 1st column 1'-0" closer to the frame with the load lines left in place, and 1'-0" between loads in a column (PwrCommon and PwrGrid, Change 2). The gaps under Line routing hold the new values
+Dec 23	Pill draw order (Light)	Pills stay on the line and always display in front of it, in every diagram routine. Added to the general standard (Dec 23, Light OK). In PwrConnect Change 4
 Open items
 [x] Step 1: kept and dropped rows checked by Light Dec 23
 [x] Step 2: the seven questions, answered by Light Dec 23 (see the review and Decision log)
