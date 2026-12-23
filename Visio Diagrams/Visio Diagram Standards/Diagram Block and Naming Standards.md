@@ -15,18 +15,18 @@ All diagram folders sit under Visio Diagrams in the repo:
 • Excel files (extracts, sample sheets, <Sys>-Blocks.xlsx block lists) stay out of the repo. They live in Light's local LISP Visio Diagrams folder, one subfolder per diagram, which is a separate folder from the repo's Visio Diagrams. Open them only when Light names one.
 
 Block kinds
-There are three kinds of block: generic blocks reused for many devices, unique blocks made for one equipment model, and the pill at the end of a run. A routine may also have an arrow block (optional). No block uses visibility states. A variation gets its own block instead. There are few or no dynamic blocks, so the code measures a block with GetBoundingBox and never explodes it (decided Dec 18).
+There are two main kinds of block: generic blocks reused for many devices and unique blocks made for one equipment model. A routine may also have a pill at the end of a run and an arrow block (both optional). No block uses visibility states. A variation gets its own block instead. There are few or no dynamic blocks, so the code measures a block with GetBoundingBox and never explodes it (decided Dec 18).
 
 Kind	Used for	One block per	Examples
 Generic	Devices that all look alike on the diagram: sources, baluns, displays, speakers	Variation	VID - SOURCE, VID - BALUN, VID - DISPLAY, AV - SPEAKERS (LR)
 Unique	Hubs and amplifiers whose ports differ by model (a hub with the same ports on every model is generic, see below)	Equipment model	VID - MATRIX (AV PRO AC-AXION-8), AV - AMP (B&W CDA-2HD)
-Pill	The label at the end of a run	Routine	VID - TAG, AV - TAG
+Pill (optional)	The label at the end of a run	Routine	VID - TAG, AV - TAG
 Arrow (optional)	The arrowhead at the end of a line	Routine	NET - ARROW, VID - ARROW, AV - ARROW
 
 • Sources stay generic even when the source has a model. Cable boxes and Apple TVs use the routine's SOURCE block (VID - SOURCE, AV - SOURCE). Each routine has its own blocks; no block is shared between routines (decided Dec 18).
 • A hub whose ports are the same for every model is one generic block with its own word in the sheet's TYPE column (not HUB), e.g. TYPE MODEM = NET - MODEM for every provider. It keeps DEVICE_MODEL, which prints the sheet's model. A hub whose ports change by model stays a unique block with TYPE HUB (decided Dec 21, from network).
 • A source with ports unlike every other source gets its own block. The audio Pro Host (headphone outlet, analog) is the first case.
-• Where pills go is set by each routine, because it is unique to each diagram.
+• Pills are optional (decided Dec 23, from control). Whether a routine uses them, and where they go, is set by each routine, because it is unique to each diagram. Control has none.
 • Every routine's TAG block (the pill) is the same size: 1'-0" wide x 3" high (decided Dec 22, from audio).
 • Pills stay on the line and always display in front of it. The TAG block has a mask behind its text, and Connect brings every pill to the front of the draw order after it draws the lines (decided Dec 23, from power).
 • Arrows are optional. A routine that uses them has its own <PREFIX> - ARROW block with no attributes: a filled arrow pointing right, insertion point at the tip, everything on layer 0 with color ByLayer, linetype Continuous. Connect inserts it at the line's end, on the line's layer. The routine sets which lines get arrows (decided Dec 22, from network). How to add them: Line Arrow Primer.md, in this folder.
@@ -91,7 +91,7 @@ LABEL	Yes	Connect	Pill block only. Insertion point sits on the line
 
 Port rules:
 1.  Each port number is used once per side, across all signals. The SIPA has P_ANALOG_IN_1 and 2, then P_OPTICAL_IN_3 and 4.
-2.  The signal word in the output’s tag (the feeding port) sets the run’s signal and layer, so the sheet needs no SIGNAL column. The input’s word only names the jack and need not match; the code only checks that the input exists (HDBT_OUT into a balun’s P_CAT6_IN_1 is an HDBT run). The words so far are HDMI, HDBT, CAT6, OPTICAL, ANALOG, SPEAKER, IR, RS232, RS232 NULL and POWER (added Dec 23, from power).
+2.  The signal word in the output’s tag (the feeding port) sets the run’s signal and layer, so the sheet needs no SIGNAL column. The input’s word only names the jack and need not match; the code only checks that the input exists (HDBT_OUT into a balun’s P_CAT6_IN_1 is an HDBT run). The words so far are HDMI, HDBT, CAT6, OPTICAL, ANALOG, SPEAKER, IR, RS232, RS232 NULL, POWER (added Dec 23, from power) and 12V (added Dec 23, from control).
 3.  Every port tag is numbered, single-port blocks too (P_HDMI_OUT_1, never P_HDMI_OUT). The signal always comes from the output’s tag, never from a table of link types (decided Dec 18).
 4.  Tags use letters, numbers and underscores only. Label values may hold # but not %%.
 5.  Port labels come from the block’s attribute defaults. The sheet gives port numbers only.
