@@ -25,11 +25,11 @@
 )
 ;; Line distances. PwrGrid also uses them to leave room for the lines
 (setq *PW:TURN-1* 24.0)    ; Hub outlet to the first turn
-(setq *PW:TURN-STEP* 3.0)  ; Gap between turns
+(setq *PW:TURN-CLEAR* 12.0) ; Extra space between a UPS's turns and its PDUs' turns
 (setq *PW:SURGE-OUT* 30.0) ; SURGE outlet to its turn
 (setq *PW:LANE-1* 6.0)     ; Hub's bottom edge to the first line running back left
 (setq *PW:LANE-STEP* 6.0)  ; Gap between the lines running back left
-(setq *PW:LEFT-1* 18.0)    ; Hubs' left edge to the first line running down
+(setq *PW:LEFT-1* 6.0)     ; Hubs' left edge to the first line running down
 (setq *PW:LEFT-STEP* 3.0)  ; Gap between the lines running down the left
 
 ;; PwrGrid only
@@ -284,7 +284,8 @@
                (PW:CountPast (vl-remove-if-not '(lambda (r) (= (PW:RunKind r) "UP")) sibs) 2 (cadr o) T)
                (PW:CountPast (vl-remove-if-not '(lambda (r) (member (PW:RunKind r) '("DOWN" "BACK"))) sibs)
                              2 (cadr o) nil))
-        x    (+ (car o) (if (= (nth 6 run) "SURGE") *PW:SURGE-OUT* *PW:TURN-1*) (* (+ past n) *PW:TURN-STEP*)))
+        x    (+ (car o) (if (= (nth 6 run) "SURGE") *PW:SURGE-OUT* *PW:TURN-1*) (* (+ past n) *PW:TURN-STEP*)
+                (if (> past 0) *PW:TURN-CLEAR* 0.0)))
   (cond
     ((equal o i 1e-6) nil)
     ((= kind "LEVEL") (list o i))
