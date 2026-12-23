@@ -10,7 +10,7 @@ Step	What	Output	State
 3	Build the routine's sheet (one row per device)	Control-Diagram-Sample-Devices.xlsx	Done Dec 23 (Light OK)
 4	Blocks and attributes	Block list (below)	Done Dec 23 (drawn by Light; tags checked from screenshots)
 5	Rules list	This file (rules); Control-Blocks.xlsx (block list)	Done Dec 23 (rules OK by Light)
-6	Code: Common, Grid and Connect files	Visio Diagram (Control) LSP	Done Dec 23 (Change 1, Light OK)
+6	Code: Common, Grid and Connect files	Visio Diagram (Control) LSP	Done Dec 23 (Change 1, tested in AutoCAD by Light)
 The Excel files in the Output column are not in the repo. They are in Light's local LISP Visio Diagrams folder, Diagrams (Control) subfolder.
 The old files use the commands CTLGRID and CTLCONNECT. The new files use the same names, so never load old and new in the same session.
 Reference drawing
@@ -101,6 +101,7 @@ Dec 23	Arrow block (Light)	CTRL - ARROW is drawn
 Dec 23	Line routing (Light)	The four rules under Line routing, as the PDF
 Dec 23	Names (Light)	CtlCommon.lsp, CtlGrid.lsp and CtlConnect.lsp; commands CTLGRID and CTLCONNECT
 Dec 23	Code and spacing (Light)	Change 1 approved as written: the gaps, 12V farthest left, and one device per output (a second row on the same output is skipped and listed)
+Dec 23	Test (Light)	CTLGRID and CTLCONNECT run in AutoCAD and work (Change 1)
 Open items
 [x] Step 6: line routing rules, file and command names, and the code (Dec 23)
 [x] Step 6: code, gaps and the one device per output rule OK by Light (Dec 23)
