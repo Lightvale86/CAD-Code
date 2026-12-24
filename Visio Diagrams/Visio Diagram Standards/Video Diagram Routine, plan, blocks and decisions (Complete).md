@@ -1,16 +1,17 @@
 Video diagram routine: plan, blocks and decisions
 Dec 18, 2026 · @Light
+Status: Complete, Dec 24, 2026. All six steps are done and tested in AutoCAD by Light. The Excel Guide and CAD Guide are in the Diagrams (Video) folder.
 The video routine is the model for every diagram routine. The current code is VidCommon.lsp, VidGrid.lsp and VidConnect.lsp in Visio Diagrams\Visio Diagram (Video) LSP, written Dec 18-21 and tested in AutoCAD on the NEW 1217 sample. This file replaces the Dec 15 Video-Diagram-Plan.md. All earlier code (the originals and the Redux files) and the old plan are in Visio Diagrams\Visio Diagram OLD Code\Visio Diagram (Video) LSP OLD, for reference only. The cross-routine rules are in Diagram Block and Naming Standards. This file is edited from the video project only; the audio project keeps its own file.
 Plan
 The job is Steiner (1100 Uptown, video sheet). Light draws the blocks, tests in AutoCAD and commits.
 Step	What	Output	State
 1	Extract the video rows from the Steiner workbook	SteinerDHome_Video_Extract.xlsx	Done
 2	Compare against the drawing and sort differences	Old vs sample review (Dec 17)	Done
-3	Build the routine's sheet (one row per device)	Video-Diagram-Sample-Devices.xlsx	Done
+3	Build the routine's sheet (one row per device)	Video-Diagram-Sample-Devices (NEW 1217).xlsx	Done
 4	Blocks and attributes	Video-Blocks.xlsx	Done (drawn Dec 18)
 5	Rules list	This file (rules); Video-Blocks.xlsx (block list)	Done
 6	Code: VidCommon, VidGrid, VidConnect	Visio Diagram (Video) LSP (earlier Redux code in Visio Diagram OLD Code)	Done; tested on the NEW 1217 sample Dec 21
-The Excel files in the Output column are not in the repo. They are in Light's local LISP Visio Diagrams folder, Video subfolder.
+The Excel files in the Output column are not in the repo. They are in Light's local LISP Visio Diagrams folder, in Diagrams (Video)\Excel.
 The original and Redux files in the OLD folder use the same command names (VIDGRID, VIDCONNECT), so never load them in the same session as the new files.
 Video sheet
 Row 1 holds the titles (IP TABLE, VIDEO TABLE), row 2 the headers, and data starts on row 3. The first blank row ends the data. Columns are found by header text, so their order is free, and Category, VLAN and IP are ignored. Required columns: TYPE, DEVICE NAME, VIDEO UPLINK, VIDEO PORT.
@@ -60,7 +61,7 @@ Files and fixed lists
 File	Holds
 VidCommon.lsp	Settings (prefix, type to block, signal to layer, pill word, balun default, OFE text, closet name, routing distances), the workbook reader, port reading, routing helpers
 VidGrid.lsp	Reads the sheet, checks rows, places blocks in frames, fills attributes and SRC_n, then runs VidConnect on the placed blocks
-VidConnect.lsp	Reads SRC_n, routes lines on the signal layer, adds pills. Also runs alone as VIDCONNECT
+VidConnect.lsp	Reads SRC_n, routes lines on the signal layer, adds pills and arrows. Also runs alone as VIDCONNECT
 One Common for the routine, no shared Common with other routines. Connect works from the drawing alone: any block with a DEVICE_TAG is equipment, others are ignored.
 The files in Visio Diagram (Video) LSP use the plain names VidCommon.lsp, VidGrid.lsp and VidConnect.lsp (no Redux); each started at Change 1.
 Decision log
@@ -98,9 +99,9 @@ Dec 18	Pill name	Light renamed the pill block VID - TAG (replaces VID - PILL)
 Dec 18	Routing	VidCommon Change 1 leaves out the block-aware routing (old section 4). Video routing will be kept to a minimum and its rules set with Light first. Note added to Primer Step 6
 Dec 18	Block box	GetBoundingBox replaces VD:VisibleBox's explode, since there are few or no dynamic blocks. Added to the standard
 Dec 18	Ports	VidCommon reads ports with VD:ParseTag (tag gives (side num signal)) and VD:BuildBlockCache returns (side num signal pt tag) per port
-Dec 18	Routing rule	Copy the 1100 Uptown routing. Every line is out, vertical, in. Runs are grouped by the shared hub. The vertical X = the group's leftmost input X - stub - step x k. Down runs count k from the highest start, up runs from the lowest start, each from 0. A target left of its output (hub to hub) goes out, down, left, down, right on a lane halfway between the blocks. Level ports get a straight line. No block avoidance (VidCommon section 4)
+Dec 18	Routing rule	Copy the 1100 Uptown routing. Every line is out, vertical, in. Runs are grouped by the shared hub. The vertical X = the group's leftmost input X - stub - step x k. Down runs count k from the highest start, up runs from the lowest start, each from 0. A target left of its output (hub to hub) goes out, down, left, down, right on a lane halfway between the blocks (replaced Dec 21, see Back run). Level ports get a straight line. No block avoidance (VidCommon section 4)
 Dec 21	Slash	AutoCAD block names cannot hold /, so only a hub's DEVICE MODEL (part of its block name) is refused with / (VidGrid skips the row). Names (DEVICE NAME, RECEIVER NAME, ZONE DESCRIPTION) may hold / in Excel and CAD, e.g. A/V MATRIX 1
-Dec 21	Spacing	VidGrid gaps are block to block: sources 6", sources to hub 5', hubs 2', closet blocks to room blocks 11', rooms 3', balun to display 1'-6" (3'-10" since VidGrid Change 3). Frame titles sit inside the frame along the bottom. Room frames have their own padding (*VG:ROOM-PAD*) apart from the closet (*VG:FRAME-PAD*) (VidGrid Change 2)
+Dec 21	Spacing	VidGrid gaps are block to block: sources 6", sources to hub 5', hubs 2', closet blocks to room blocks 11', rooms 3' (replaced Dec 21, see Frames), balun to display 1'-6" (3'-10" since VidGrid Change 3). Frame titles sit inside the frame along the bottom. Room frames have their own padding (*VG:ROOM-PAD*) apart from the closet (*VG:FRAME-PAD*) (VidGrid Change 2)
 Dec 21	Connect signal	VidConnect takes the signal and layer from the output's tag. When SRC_n's SIGNAL differs, the line is still drawn and the run is listed at the end
 Dec 21	Hand-inserted blocks	None: blocks only come from VIDGRID, and a change means a rerun. VidConnect reads hub/source type only from VIDGRID's xdata, with no fallback from the block name
 Dec 21	Room gap	Balun to display gap is 46" (3'-10") so both pills fit on the run (*VG:ROOM-DEV-GAP*, VidGrid Change 3)
@@ -108,7 +109,7 @@ Dec 21	Pill size	VID - TAG is 12" x 3", LABEL 3/4" Center justified in the middl
 Dec 21	Pill text	VidConnect fits each LABEL to *VC:PILL-TEXT-W* (11"): width factor first, down to *VC:PILL-MIN-WF* (0.7), then a lower height lifted to stay centered (VC:FitLabel, VidConnect Change 2). Replaced by Pill stacking, Dec 21
 Dec 21	Back run	A hub-to-hub run into a lower hub takes a lane 6" above that hub's top (*VD:BACK-LANE*) and turns down 18" left of its input (*VD:BACK-STUB*), fixed distances, no lane search (VidCommon Change 2)
 Dec 21	Frames	Room frames: 6" pad, 3" title 3" under the blocks, frames 1'-0" apart (*VG:ROOM-GAP-Y* 27, block to block). Closet keeps a 12" pad and 4-1/2" title (VidGrid Change 4)
-Dec 21	Pill stacking	Pill text stacks onto more lines instead of shrinking. LABEL in VID - TAG is Multiple lines, middle center, and VC:StackLabel starts a new line at a space when a line would pass *VC:PILL-TEXT-W* (11"). VC:FitLabel and *VC:PILL-MIN-WF* are removed (VidConnect Change 3). Video only for now; the general standard keeps shrink to fit
+Dec 21	Pill stacking	Pill text stacks onto more lines instead of shrinking. LABEL in VID - TAG is Multiple lines, middle center, and VC:StackLabel starts a new line at a space when a line would pass *VC:PILL-TEXT-W* (11"). VC:FitLabel and *VC:PILL-MIN-WF* are removed (VidConnect Change 3). The general standard now stacks pill text too (Dec 22)
 Dec 22	Arrows	Every line gets a VID - ARROW block at both ends, as the PDF and network, with a 1/2" gap at each port. Pills stay 12" from the port. Light draws the block (VidConnect Change 4, tested in CAD by Light Dec 22). Replaces no arrows (Dec 15). How-to: Line Arrow Primer
 Dec 23	Balun pill	The pill left of VID - BALUN sits 13" from the balun's input port (*VC:BALUN-DIST*), 1" more than the rest, so it does not overlap the room frame. All other pills stay at 12" (VidConnect Change 5, tested in CAD by Light Dec 23)
 Dec 23	Pill draw order	Pills stay on the line and always display in front of it, as in the general standard (VC:PillsToFront). Committed as "Change, Pill above line" with no number; it counts as VidConnect Change 6, so the next is 7. Tested in CAD by Light (confirmed Dec 24)
