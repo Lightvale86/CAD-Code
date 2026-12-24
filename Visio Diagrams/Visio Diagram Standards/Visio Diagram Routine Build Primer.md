@@ -47,8 +47,8 @@ Video result: Video-Diagram-Sample-Devices.xlsx (the NEW 1217 sample).
 
 4. Blocks and attributes
 Follow Visio Diagram Block and Naming Standards. In short:
-1.  Unique blocks (hubs, amps) are one per equipment model, named <WORD> (<DEVICE MODEL>), e.g. MATRIX (AV PRO AC-AXION-8). The code finds them by the (MODEL) ending. They have no DEVICE_MODEL attribute; the model is plain text on the block.
-2.  Generic blocks are plain words with no parentheses (video: SOURCE, BALUN, DISPLAY), one per variation. Speakers are the exception: SPEAKERS (<LAYOUT>).
+1.  Unique blocks (hubs, amps) are one per equipment model, named <PREFIX> - <WORD> (<DEVICE MODEL>), e.g. VID - MATRIX (AV PRO AC-AXION-8). The code finds them by the (MODEL) ending. They have no DEVICE_MODEL attribute; the model is plain text on the block.
+2.  Generic blocks are the prefix plus a plain word, with no parentheses (video: VID - SOURCE, VID - BALUN, VID - DISPLAY), one per variation. Speakers are the exception: AV - SPEAKERS (<LAYOUT>).
 3.  No visibility states.
 Attribute	Visible	Filled from
 DEVICE_TAG	No	The device's unique name; the key the Connect command pairs on. On every block
