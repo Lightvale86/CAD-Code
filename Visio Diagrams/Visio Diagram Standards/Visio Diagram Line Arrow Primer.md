@@ -1,6 +1,6 @@
 Line arrow primer
 Dec 22, 2026 · @Light
-How to add filled arrows to both ends of the lines a Connect file draws. The arrow is a block Light draws, not something the code draws. The worked model is NET - ARROW and Section 5B of NetConnect.lsp (Change 2, tested Dec 22). The code below is written for Video (VidConnect.lsp) and has not been tested in CAD yet.
+How to add filled arrows to both ends of the lines a Connect file draws. The arrow is a block Light draws, not something the code draws. The worked model is NET - ARROW and Section 5B of NetConnect.lsp (Change 2, tested Dec 22). The code below is written for Video (VidConnect.lsp) and is already in it (VidConnect Change 4, tested in CAD by Light Dec 22).
 
 1. Draw the block
 1.  Name it <PREFIX> - ARROW (VID - ARROW). Each routine has its own arrow block, as with the pills. NET - ARROW can be copied and renamed.
@@ -117,7 +117,7 @@ Part H: insert after line 10 (settings)
 5. Other routines
 1.  Swap VC: and VD: for the routine's own prefixes.
 2.  Only pull back line ends that sit on a port. In Network, the WiFi lines and the TO ISP WAN text end keep their full length, because they don't end on an attribute.
-3.  Record in the routine's plan file which lines get arrows. Video's plan file says "No arrows" in its Pills rule and in the Dec 15 entry, so both need updating.
+3.  Record in the routine's plan file which lines get arrows. Video's plan file is already updated (Dec 22).
 
 6. Check in CAD
 1.  Load the Common file, then the Connect file, and run the Connect command on the whole diagram.

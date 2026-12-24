@@ -1,6 +1,6 @@
 Diagram routine build primer
 Dec 18, 2026 · @Light
-How to build each new diagram routine (power, control, audio, network) in six steps, using the Steiner Systems Configuration workbook as the example. The video routine (VidCommon, VidGrid, VidConnect in Visio Diagram (Video) LSP, tested Dec 21) is the worked model. Block, attribute and port rules are in Diagram Block and Naming Standards; where the two differ, the standard wins. Each routine's own plan and decisions live in its <Type> Diagram Routine, plan, blocks and decisions file.
+How to build each new diagram routine (power, control, audio, network) in six steps, using the Steiner Systems Configuration workbook as the example. The video routine (VidCommon, VidGrid, VidConnect in Visio Diagram (Video) LSP, tested Dec 21) is the worked model. Block, attribute and port rules are in Visio Diagram Block and Naming Standards; where the two differ, the standard wins. Each routine's own plan and decisions live in its <Type> Diagram Routine, plan, blocks and decisions file.
 Ground rules for every step: Claude confirms its understanding before doing anything, writes no code until asked, and writes new code into the routine's own LSP folder for Light to review and commit.
 Threads: when a project first starts, make one thread for each step below, titled Step n: (Thread name), e.g. Step 5: Write Network diagram rules list (decided Dec 21).
 Excel files (extracts, sample sheets, <Sys>-Blocks.xlsx block lists) are kept out of the repo, in Light's local LISP Visio Diagrams folder, one subfolder per routine. Claude opens them only when Light names one.
@@ -46,7 +46,7 @@ No STATE column: every variation has its own block.
 Video result: Video-Diagram-Sample-Devices.xlsx (the NEW 1217 sample).
 
 4. Blocks and attributes
-Follow Diagram Block and Naming Standards. In short:
+Follow Visio Diagram Block and Naming Standards. In short:
 1.  Unique blocks (hubs, amps) are one per equipment model, named <WORD> (<DEVICE MODEL>), e.g. MATRIX (AV PRO AC-AXION-8). The code finds them by the (MODEL) ending. They have no DEVICE_MODEL attribute; the model is plain text on the block.
 2.  Generic blocks are plain words with no parentheses (video: SOURCE, BALUN, DISPLAY), one per variation. Speakers are the exception: SPEAKERS (<LAYOUT>).
 3.  No visibility states.
@@ -64,7 +64,7 @@ Port rules:
 4.  The output's signal word sets the run's signal and layer. The input's word only names the jack (a hub HDBT_OUT into a balun's P_CAT6_IN_1 is an HDBT run).
 5.  Tag names use letters, numbers and underscores only. Values may hold # but not %%.
 6.  Every attribute value is written in upper case.
-The pill block (VID TAG for video) has one LABEL attribute; its insertion point sits on the line. Where pills go is set per routine.
+The pill block (VID - TAG for video) has one LABEL attribute; its insertion point sits on the line. Where pills go is set per routine.
 
 5. Rules list
 Write the rules in the routine's plan file (<Type> Diagram Routine, plan, blocks and decisions). Keep the block list, one row per attribute with a blank row between blocks, in <Sys>-Blocks.xlsx (video: Video-Blocks.xlsx). No rules text in Excel (decided Dec 18). The rules cover:

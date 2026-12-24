@@ -1,7 +1,7 @@
 Power diagram routine: plan, blocks and decisions
 Dec 22, 2026 · @Light
 Status: Complete, Dec 23, 2026. All six steps are done and tested in AutoCAD by Light. The Excel Guide and CAD Guide are in the Diagrams (Power) folder.
-The power routine is built following Diagram Routine Build Primer, with the video routine (VidCommon, VidGrid, VidConnect) as the worked model. New code goes in Visio Diagrams\Visio Diagram (Power) LSP, beside 1100 Uptown Power 1.pdf and 1100 Uptown Power 2.pdf, which are the reference drawings. The earlier code (PowerCommon, PowerGrid, PowerConnect) and the Dec 16 Power-Diagram-Plan.md are in Visio Diagrams\Visio Diagram OLD Code\Visio Diagram (Power) LSP OLD, for reference only. The cross-routine rules are in Diagram Block and Naming Standards. This file is edited from the power project only.
+The power routine is built following Visio Diagram Routine Build Primer, with the video routine (VidCommon, VidGrid, VidConnect) as the worked model. New code goes in Visio Diagrams\Visio Diagram (Power) LSP, beside 1100 Uptown Power 1.pdf and 1100 Uptown Power 2.pdf, which are the reference drawings. The earlier code (PowerCommon, PowerGrid, PowerConnect) and the Dec 16 Power-Diagram-Plan.md are in Visio Diagrams\Visio Diagram OLD Code\Visio Diagram (Power) LSP OLD, for reference only. The cross-routine rules are in Visio Diagram Block and Naming Standards. This file is edited from the power project only.
 Anything marked Not decided is still open. Nothing from the Dec 16 plan or from another routine counts as a power decision until it is in the Decision log below.
 Plan
 The job is Steiner (1100 Uptown, power sheets 1 and 2). Light draws the blocks, tests in AutoCAD and commits.

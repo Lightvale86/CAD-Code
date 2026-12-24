@@ -1,6 +1,6 @@
 Control diagram routine: plan, blocks and decisions
 Dec 23, 2026 · @Light
-The control routine is built following Diagram Routine Build Primer, with the video routine (VidCommon, VidGrid, VidConnect) as the worked model. New code goes in Visio Diagrams\Visio Diagram (Control) LSP, beside 1100 Uptown Control.pdf, which is the reference drawing. The earlier code (CtlCommon, CtlGrid, CtlConnect) and the Dec 16 Control-Diagram-Plan.md are in Visio Diagrams\Visio Diagram OLD Code\Visio Diagram (Control) LSP OLD, for reference only. The cross-routine rules are in Diagram Block and Naming Standards. This file is edited from the control project only.
+The control routine is built following Visio Diagram Routine Build Primer, with the video routine (VidCommon, VidGrid, VidConnect) as the worked model. New code goes in Visio Diagrams\Visio Diagram (Control) LSP, beside 1100 Uptown Control.pdf, which is the reference drawing. The earlier code (CtlCommon, CtlGrid, CtlConnect) and the Dec 16 Control-Diagram-Plan.md are in Visio Diagrams\Visio Diagram OLD Code\Visio Diagram (Control) LSP OLD, for reference only. The cross-routine rules are in Visio Diagram Block and Naming Standards. This file is edited from the control project only.
 Anything marked Not decided is still open. Nothing from the Dec 16 plan or from another routine counts as a control decision until it is in the Decision log below.
 Plan
 The job is Steiner (1100 Uptown, control sheet). Light draws the blocks, tests in AutoCAD and commits.
@@ -65,7 +65,7 @@ Signal	Layer
 IR	IR - Speaker
 A missing layer falls back to the current layer, and layers are never created.
 Pills: none, on any line. CTRL - TAG is drawn but not used.
-Arrows: CTRL - ARROW at both ends of every line, on the line's layer, as the PDF (see Line Arrow Primer).
+Arrows: CTRL - ARROW at both ends of every line, on the line's layer, as the PDF (see Visio Diagram Line Arrow Primer).
 Placement: every control device goes in one EQUIPMENT CLOSET frame, always. There are no room frames. Devices stack in one column in sheet order, top to bottom, except that DEVICE rows fed by the same hub go in reverse port order (CABLE BOX 2 above CABLE BOX 1), so the lines nest without crossing. Control exception to the standard's port order rule. Spacing follows the PDF.
 Line routing (Light, Dec 23), as the PDF:
 1. Every line leaves the left side of its block, runs along one vertical, then turns back right into the other device's left side. All corners are square.

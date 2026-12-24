@@ -1,7 +1,7 @@
 Network diagram routine: plan, blocks and decisions
 Dec 21, 2026 · @Light
 Status: Complete, Dec 23, 2026. All 6 steps are done and tested in AutoCAD by Light. The Excel Guide and CAD Guide are in the Diagrams (Network) folder.
-The network routine is built mostly from scratch, following Diagram Routine Build Primer with the video routine (VidCommon, VidGrid, VidConnect) as the worked model. New code goes in Visio Diagrams\Visio Diagram (Network) LSP, beside 1100 Uptown Network.pdf, which is the reference drawing. The earlier .lsp files in Visio Diagrams\Visio Diagram OLD Code\Visio Diagram (Network) LSP OLD are not used (decided Dec 21). The cross-routine rules are in Diagram Block and Naming Standards. This file is edited from the network project only.
+The network routine is built mostly from scratch, following Visio Diagram Routine Build Primer with the video routine (VidCommon, VidGrid, VidConnect) as the worked model. New code goes in Visio Diagrams\Visio Diagram (Network) LSP, beside 1100 Uptown Network.pdf, which is the reference drawing. The earlier .lsp files in Visio Diagrams\Visio Diagram OLD Code\Visio Diagram (Network) LSP OLD are not used (decided Dec 21). The cross-routine rules are in Visio Diagram Block and Naming Standards. This file is edited from the network project only.
 Plan
 The job is Steiner (1100 Uptown, network sheet). Light draws the blocks, tests in AutoCAD and commits.
 Step	What	Output	State
@@ -142,7 +142,7 @@ Dec 21	Lutron	Lutron lighting processors are always on the sheet but their switc
 Dec 21	WiFi	Devices with WiFi as the uplink are placed as the sheet lists them (zone), with no network run, as on the PDF
 Dec 21	Missing rows	Cable boxes and the Mac Mini must appear on the diagram. Light adds them to the sheet before running the routine
 Dec 21	AVB	The AVB Switch (Savant Motu) and the three SIPAs fed from it are on the diagram (bottom of the PDF)
-Dec 21	Standard	Blank or ? uplink rule added to Diagram Block and Naming Standards (Undecided uplinks), with Light's note that some blank-uplink devices may still need drawing
+Dec 21	Standard	Blank or ? uplink rule added to Visio Diagram Block and Naming Standards (Undecided uplinks), with Light's note that some blank-uplink devices may still need drawing
 Dec 21	Doorbells	Ring doorbells get WiFi as their uplink on the sheet (blank uplink was a sheet gap)
 Dec 21	AVB wiring	Follow the PDF: AVB SWITCH #1 (Savant Motu) takes POE Switch 2 port 6 on its port 1; SIPA 3, 2, 1 on Motu ports 2, 3, 4 (set up that way in the field). Small sheet vs PDF differences are human error
 Dec 21	WAP 5	Dan's Bath WAP is on POE Switch 1 port 13; the sheet missed it
@@ -159,7 +159,7 @@ Dec 21	Signal words	PORT and LAN tags stay on the blocks; the code treats both a
 Dec 21	WiFi device text	NET - WIFI DEVICE shows DEVICE_MODEL (as on the PDF) instead of DEVICE_NAME
 Dec 21	Future proofing	Steiner is the base job, but blocks are also made for later jobs where possible, e.g. the 48-port switch. Light confirmed the four Luxul switch model names
 Dec 21	Modem block	One generic block, NET - MODEM, for every provider, since modem ports don't differ by model. The sheet's TYPE is MODEM and DEVICE MODEL holds the provider. Replaces NET - MODEM (ISP)
-Dec 21	Standard	Generic hub rule (same ports on every model = one generic block with its own TYPE) added to Diagram Block and Naming Standards, from the modem block
+Dec 21	Standard	Generic hub rule (same ports on every model = one generic block with its own TYPE) added to Visio Diagram Block and Naming Standards, from the modem block
 Dec 21	Goal	The output matches 1100 Uptown Network.pdf as closely as possible, with the same formatting and block placement
 Dec 21	POE layer	POE runs use the template layer POE
 Dec 21	Pills	One at each end: the switch end names the device, the device end reads PORT n; hub to hub names the other hub
@@ -171,10 +171,10 @@ Dec 21	Routing	Video's out, vertical, in is the starting point. Light adjusts it
 Dec 21	Row checks	Bad uplink, bad or used port, missing hub block and duplicate names are skipped and listed. Port 1 on a switch is the uplink only. SRC_n stores POE. Apostrophe styles match
 Dec 21	Port edges	As the PDF, and the blocks are drawn that way: switch port 1 on the right, modem LAN left and WAN right
 Dec 21	Motu uplink	No line, pills only. The switch pill reads MOTU SWITCH from a pill name list in NetCommon, not the sheet name
-Dec 21	Standard	Match the example PDF as closely as possible, added to Diagram Block and Naming Standards
+Dec 21	Standard	Match the example PDF as closely as possible, added to Visio Diagram Block and Naming Standards
 Dec 21	Room order	Optional ROOM ORDER column on the sheet sets each room frame's position, so the layout can match the PDF. Blank = port order
 Dec 21	Room bank	A ROOM BANK list on the main sheet (moved there by Light) names each room once, in order, and every device with that zone follows it. Replaces the ROOM ORDER column, to avoid data entry errors
-Dec 21	Standard	Room bank added to Diagram Block and Naming Standards as an option, not a requirement. Video doesn't need it
+Dec 21	Standard	Room bank added to Visio Diagram Block and Naming Standards as an option, not a requirement. Video doesn't need it
 Dec 21	Room table	The room bank is a table with LEFT and RIGHT columns that mirrors the PDF's two columns of rooms, read left to right, row by row. A blank cell is an empty spot. No dropdowns on the sheet. Replaces the single list
 Dec 21	Lutron	Lutron devices stay on the sheet but are never on the diagram, and their rooms aren't in the room bank. Replaces the earlier Lutron decision. The Savant Lutron LEAP Bridge is still drawn (on the PDF, POE Switch 2 port 11)
 Dec 21	OFE	No OFE on network diagrams. NetCommon has no OFE text, and the cable boxes use the model CABLE BOX, as on the PDF
@@ -184,7 +184,7 @@ Dec 21	Spacing	Gaps in NetGrid's settings are scaled from the PDF to the NET - D
 Dec 21	Closet groups	The first switch's devices start level with the router, later ones level with their own switch. A switch moves down when the devices above it need the space
 Dec 21	WiFi device text	DEVICE_MODEL on NET - WIFI DEVICE is a multiple-line attribute, so long models stack onto a second line as on the PDF
 Dec 21	Room frames	More space between the DEVICE blocks and the room title (its own setting), and the left wall sits closer to the blocks
-Dec 21	Standard	Stacked text added to Diagram Block and Naming Standards, with the steps and code in Stacked Attribute Text Primer
+Dec 21	Standard	Stacked text added to Visio Diagram Block and Naming Standards, with the steps and code in Visio Diagram Stacked Attribute Text Primer
 Dec 21	Routing	A line may pass through a room only when going around would cross another line, and it never touches a block (Kitchen WAP through Guest Bed, as the PDF)
 Dec 21	Routing	The ten line routing rules above are settled. Turns go in the gap between the closet and the rooms, not just inside a frame as some do on the PDF
 Dec 21	Frames	NETGRID tags each frame (FRAME and its title) so NETCONNECT can find the gaps. A diagram drawn before NetGrid Change 3 needs NETGRID run again
@@ -193,10 +193,10 @@ Dec 22	POE text	The NETWORK word on a device fed by POE goes on the POE layer (o
 Dec 22	Motu lines	The verticals to the SIPAs run 5" outside the closet frame instead of on its edge. The frame keeps its size. Differs from the PDF
 Dec 22	Room rows	The first wired row sits 14" below the WiFi-only rooms, so the Guest Bed WAP line runs straight under UPS 1
 Dec 22	WiFi lines	NETCONNECT joins each NET - WIFI DEVICE to the NET - WIFI bubble on its left with a short line on the Network layer. No arrowheads or pills
-Dec 22	Standard	Line order and room rows (port order, and rooms level with the next hub) added to Diagram Block and Naming Standards
+Dec 22	Standard	Line order and room rows (port order, and rooms level with the next hub) added to Visio Diagram Block and Naming Standards
 Dec 22	Arrow block	Lines get arrows from a filled block Light draws, NET - ARROW, inserted by NETCONNECT (not drawn by the code). Each routine has its own arrow block, as with the pills. Replaces Arrowheads: None. Every line gets one at both ends, WiFi lines included (replaces no arrowheads on WiFi lines)
 Dec 22	Port gap	Lines and arrows stop 1/2" from the port attribute's justification point (a setting in NetConnect), and pills move out 1/2" to fit. WiFi lines and the TO ISP WAN text end don't change
-Dec 22	Standard	Arrow block added to Diagram Block and Naming Standards as an option, not a requirement
+Dec 22	Standard	Arrow block added to Visio Diagram Block and Naming Standards as an option, not a requirement
 Dec 23	Undecided hub	A HUB with ? as its uplink is still drawn, with no line into it, and NETGRID now lists it at the end (NetGrid Change 4)
 Open items
 [x] List the network blocks already drawn (names, ports, attributes) in the block list and Network-Blocks.xlsx (Dec 21)

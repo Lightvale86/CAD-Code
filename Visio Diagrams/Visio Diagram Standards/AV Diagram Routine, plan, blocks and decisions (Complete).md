@@ -1,7 +1,7 @@
 Audio diagram routine: plan, blocks and decisions
 Dec 22, 2026 · @Light
 Status: Complete, Dec 23, 2026. All six steps are done and tested in AutoCAD by Light. The Excel Guide and CAD Guide are in the Diagrams (AV) folder.
-The audio routine starts over from scratch (decided Dec 22), following Diagram Routine Build Primer with the video routine (VidCommon, VidGrid, VidConnect) as the worked model. New code goes in Visio Diagrams\Visio Diagram (AV) LSP, beside 1100 Uptown Audio.pdf, which is the reference drawing. This file replaces the Dec 18 audio plan; nothing from that plan carries over. The earlier .lsp files are in Visio Diagrams\Visio Diagram OLD Code\Visio Diagram (AV) LSP OLD, for reference only. The cross-routine rules are in Diagram Block and Naming Standards. This file is edited from the audio project only.
+The audio routine starts over from scratch (decided Dec 22), following Visio Diagram Routine Build Primer with the video routine (VidCommon, VidGrid, VidConnect) as the worked model. New code goes in Visio Diagrams\Visio Diagram (AV) LSP, beside 1100 Uptown Audio.pdf, which is the reference drawing. This file replaces the Dec 18 audio plan; nothing from that plan carries over. The earlier .lsp files are in Visio Diagrams\Visio Diagram OLD Code\Visio Diagram (AV) LSP OLD, for reference only. The cross-routine rules are in Visio Diagram Block and Naming Standards. This file is edited from the audio project only.
 Plan
 Light draws the blocks, tests in AutoCAD and commits. No code is written until Light asks.
 Step	What	Output	State
@@ -179,8 +179,8 @@ Dec 22	Matrix name (Light)	AV - MATRIX (AV PRO AC-AXION-X), without a second MAT
 Dec 22	Speaker input (Light)	Every speaker block has one hidden input, P_SPEAKER_IN_1, that takes all of its feeds
 Dec 22	Subs (Light)	A left and a right sub block instead of one SUB: AV - SPEAKERS (SUB L) and (SUB R). LAYOUT on the sheet is SUB L or SUB R
 Dec 22	Name justify (Light)	DEVICE_NAME on the matrix, AVR and SIPA amp blocks is Top center, single line. Their names are not stacked, so Middle center isn't needed
-Dec 22	Stacked text (Light)	No AV block stacks text unless Light asks for it. Only AV - TAG stacks by default: LABEL is Multiple lines, Middle center. Every other attribute is single line (except the port labels below). Added to Diagram Block and Naming Standards
-Dec 22	ROOM tag (Light)	The speaker blocks' room number tag is ROOM, not ROOM_NUM. Changed in Diagram Block and Naming Standards too
+Dec 22	Stacked text (Light)	No AV block stacks text unless Light asks for it. Only AV - TAG stacks by default: LABEL is Multiple lines, Middle center. Every other attribute is single line (except the port labels below). Added to Visio Diagram Block and Naming Standards
+Dec 22	ROOM tag (Light)	The speaker blocks' room number tag is ROOM, not ROOM_NUM. Changed in Visio Diagram Block and Naming Standards too
 Dec 22	Stacked port labels (Light)	The port labels on the SIPA (10), B&W (4) and Pro Host (1) are Multiple lines on purpose, to match the PDF. They are fixed text that never changes. The standard now leaves stacking port labels to Light's discretion
 Dec 22	Blocks drawn (Light)	All 14 blocks are drawn, AV - ARROW included, with ports justified correctly (Light's list had inputs Middle Left and outputs Middle Right). The Justify column is removed from AV-Blocks.xlsx. B&W speaker outs read SPEAKER OUT LEFT and SPEAKER OUT RIGHT
 Dec 22	Rules (Light)	The rules under Ports, signals, layers and pills are approved
@@ -195,7 +195,7 @@ Dec 22	File names (Light)	AVCommon.lsp, AVGrid.lsp and AVConnect.lsp. Same names
 Dec 22	Tag size (Light)	AV - TAG is 1'-0" x 3". Every routine's TAG block is the same size
 Dec 23	TYPE words (Light)	SURROUND only sets placement, below the Pro Audio amps. Pills come from the output pill list, by DEVICE MODEL
 Dec 23	Zone column (Light)	ZONE DESCRIPTION is removed from the Audio tab. The code never read it
-Dec 23	Output used twice (Light)	A second line from an output that is already used is not drawn, and is listed in the AVGRID report. AVGrid Change 2, tested Dec 23. Added to Diagram Block and Naming Standards
+Dec 23	Output used twice (Light)	A second line from an output that is already used is not drawn, and is listed in the AVGRID report. AVGrid Change 2, tested Dec 23. Added to Visio Diagram Block and Naming Standards
 Dec 23	Pill draw order (Light)	Pills always display in front of the lines, in every diagram routine (in the general standard). Committed as "Change, Pill above line" with no number; it counts as AVConnect Change 2, so the next is 3
 Open items
 [x] Step 5: CLOSET NAME added to row 1 of AV-Diagram-Sample-Devices.xlsx (Dec 22)
@@ -205,7 +205,7 @@ Open items
 [x] Step 4: Light confirms the speaker input is one hidden port that takes every feed (Living Room 2, surround pairs 2, fronts 3)
 [x] General standard (Light, Dec 22): stacking port labels is at Light's discretion, and SUB L and SUB R replace SUB. Both added
 [x] Step 6: Light tests AVGRID and AVCONNECT in AutoCAD (Dec 22)
-[x] The audio examples in Diagram Block and Naming Standards are checked and updated to match this build (Dec 22)
+[x] The audio examples in Visio Diagram Block and Naming Standards are checked and updated to match this build (Dec 22)
 [x] Step 2: Light picks the device names (sheet or PDF)
 [x] Step 2: Light confirms whether Pro Audio 3 has no input on purpose
 [x] Step 4: matrix block name. Light: AV - MATRIX (AV PRO AC-AXION-X)

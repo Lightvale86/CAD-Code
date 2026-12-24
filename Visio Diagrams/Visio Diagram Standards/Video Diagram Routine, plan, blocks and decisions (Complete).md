@@ -1,7 +1,7 @@
 Video diagram routine: plan, blocks and decisions
 Dec 18, 2026 · @Light
 Status: Complete, Dec 24, 2026. All six steps are done and tested in AutoCAD by Light. The Excel Guide and CAD Guide are in the Diagrams (Video) folder.
-The video routine is the model for every diagram routine. The current code is VidCommon.lsp, VidGrid.lsp and VidConnect.lsp in Visio Diagrams\Visio Diagram (Video) LSP, written Dec 18-21 and tested in AutoCAD on the NEW 1217 sample. This file replaces the Dec 15 Video-Diagram-Plan.md. All earlier code (the originals and the Redux files) and the old plan are in Visio Diagrams\Visio Diagram OLD Code\Visio Diagram (Video) LSP OLD, for reference only. The cross-routine rules are in Diagram Block and Naming Standards. This file is edited from the video project only; the audio project keeps its own file.
+The video routine is the model for every diagram routine. The current code is VidCommon.lsp, VidGrid.lsp and VidConnect.lsp in Visio Diagrams\Visio Diagram (Video) LSP, written Dec 18-21 and tested in AutoCAD on the NEW 1217 sample. This file replaces the Dec 15 Video-Diagram-Plan.md. All earlier code (the originals and the Redux files) and the old plan are in Visio Diagrams\Visio Diagram OLD Code\Visio Diagram (Video) LSP OLD, for reference only. The cross-routine rules are in Visio Diagram Block and Naming Standards. This file is edited from the video project only; the audio project keeps its own file.
 Plan
 The job is Steiner (1100 Uptown, video sheet). Light draws the blocks, tests in AutoCAD and commits.
 Step	What	Output	State
@@ -110,7 +110,7 @@ Dec 21	Pill text	VidConnect fits each LABEL to *VC:PILL-TEXT-W* (11"): width fac
 Dec 21	Back run	A hub-to-hub run into a lower hub takes a lane 6" above that hub's top (*VD:BACK-LANE*) and turns down 18" left of its input (*VD:BACK-STUB*), fixed distances, no lane search (VidCommon Change 2)
 Dec 21	Frames	Room frames: 6" pad, 3" title 3" under the blocks, frames 1'-0" apart (*VG:ROOM-GAP-Y* 27, block to block). Closet keeps a 12" pad and 4-1/2" title (VidGrid Change 4)
 Dec 21	Pill stacking	Pill text stacks onto more lines instead of shrinking. LABEL in VID - TAG is Multiple lines, middle center, and VC:StackLabel starts a new line at a space when a line would pass *VC:PILL-TEXT-W* (11"). VC:FitLabel and *VC:PILL-MIN-WF* are removed (VidConnect Change 3). The general standard now stacks pill text too (Dec 22)
-Dec 22	Arrows	Every line gets a VID - ARROW block at both ends, as the PDF and network, with a 1/2" gap at each port. Pills stay 12" from the port. Light draws the block (VidConnect Change 4, tested in CAD by Light Dec 22). Replaces no arrows (Dec 15). How-to: Line Arrow Primer
+Dec 22	Arrows	Every line gets a VID - ARROW block at both ends, as the PDF and network, with a 1/2" gap at each port. Pills stay 12" from the port. Light draws the block (VidConnect Change 4, tested in CAD by Light Dec 22). Replaces no arrows (Dec 15). How-to: Visio Diagram Line Arrow Primer
 Dec 23	Balun pill	The pill left of VID - BALUN sits 13" from the balun's input port (*VC:BALUN-DIST*), 1" more than the rest, so it does not overlap the room frame. All other pills stay at 12" (VidConnect Change 5, tested in CAD by Light Dec 23)
 Dec 23	Pill draw order	Pills stay on the line and always display in front of it, as in the general standard (VC:PillsToFront). Committed as "Change, Pill above line" with no number; it counts as VidConnect Change 6, so the next is 7. Tested in CAD by Light (confirmed Dec 24)
 Open items

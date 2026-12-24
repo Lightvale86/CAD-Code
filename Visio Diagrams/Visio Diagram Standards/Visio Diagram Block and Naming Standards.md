@@ -9,8 +9,8 @@ Every routine's finished diagram matches its example PDF as closely as possible,
 
 Repository layout
 All diagram folders sit under Visio Diagrams in the repo:
-• Visio Diagram Standards: this file, Diagram Routine Build Primer (the step-by-step for building a routine), Stacked Attribute Text Primer and one plan file per routine (Video, Audio, ...). Every project reads these.
-• Visio Diagram (<Type>) LSP (AV, Control, Network, Power, Video): where each routine's new code goes, beside the example PDF for that diagram. Video holds VidCommon, VidGrid and VidConnect (Dec 21). AV holds AVCommon, AVGrid and AVConnect (Dec 22).
+• Visio Diagram Standards: this file, Visio Diagram Routine Build Primer (the step-by-step for building a routine), Visio Diagram Stacked Attribute Text Primer, Visio Diagram Line Arrow Primer and one plan file per routine (Video, Audio, ...). Every project reads these.
+• Visio Diagram (<Type>) LSP (AV, Control, Network, Power, Video): where each routine's new code goes, beside the example PDF for that diagram. Video holds VidCommon, VidGrid and VidConnect (Dec 21). AV holds AVCommon, AVGrid and AVConnect (Dec 22). Network holds NetCommon, NetGrid and NetConnect (Dec 22). Control holds CtlCommon, CtlGrid and CtlConnect (Dec 23). Power holds PwrCommon, PwrGrid and PwrConnect (Dec 23).
 • Visio Diagram OLD Code: every earlier version of the diagram routines (originals, Redux files and old plan files), one folder per routine named Visio Diagram (<Type>) LSP OLD. Read only, for reference when a project needs the earlier iterations.
 • Excel files (extracts, sample sheets, <Sys>-Blocks.xlsx block lists) stay out of the repo. They live in Light's local LISP Visio Diagrams folder, one subfolder per diagram, which is a separate folder from the repo's Visio Diagrams. Open them only when Light names one.
 
@@ -29,7 +29,7 @@ Arrow (optional)	The arrowhead at the end of a line	Routine	NET - ARROW, VID - A
 • Pills are optional (decided Dec 23, from control). Whether a routine uses them, and where they go, is set by each routine, because it is unique to each diagram. Control has none.
 • Every routine's TAG block (the pill) is the same size: 1'-0" wide x 3" high (decided Dec 22, from audio).
 • Pills stay on the line and always display in front of it. The TAG block has a mask behind its text, and Connect brings every pill to the front of the draw order after it draws the lines (decided Dec 23, from power).
-• Arrows are optional. A routine that uses them has its own <PREFIX> - ARROW block with no attributes: a filled arrow pointing right, insertion point at the tip, everything on layer 0 with color ByLayer, linetype Continuous. Connect inserts it at the line's end, on the line's layer. The routine sets which lines get arrows (decided Dec 22, from network). How to add them: Line Arrow Primer.md, in this folder.
+• Arrows are optional. A routine that uses them has its own <PREFIX> - ARROW block with no attributes: a filled arrow pointing right, insertion point at the tip, everything on layer 0 with color ByLayer, linetype Continuous. Connect inserts it at the line's end, on the line's layer. The routine sets which lines get arrows (decided Dec 22, from network). How to add them: Visio Diagram Line Arrow Primer.md, in this folder.
 • A speaker variation is a layout: LR (pair), LR2 (two pairs), DT (single stereo), LCR (left, center, right), SUB L (left sub), SUB R (right sub).
 
 Block naming
@@ -99,7 +99,7 @@ Port rules:
 7.  An output feeds one input. A second line from the same output is not drawn and is listed in the report (decided Dec 23, from audio).
 
 Stacked text
-No block stacks text unless Light asks for it. Only the pill block stacks by default (decided Dec 22, from audio). Where text stacks, the attribute is set to Multiple lines, middle center, and the code adds the line breaks at spaces (Grid for equipment blocks, Connect for pills). DEVICE_TAG and SRC_n are never multiple line. Port labels are single line unless Light chooses to stack them (decided Dec 22, from audio). DEVICE_NAME stays single line too, unless the routine's Connect turns the line break (\P) back into a space, because the break would show in the pills (decided Dec 22, from network). Block setup and code are in Stacked Attribute Text Primer (decided Dec 21, from network).
+No block stacks text unless Light asks for it. Only the pill block stacks by default (decided Dec 22, from audio). Where text stacks, the attribute is set to Multiple lines, middle center, and the code adds the line breaks at spaces (Grid for equipment blocks, Connect for pills). DEVICE_TAG and SRC_n are never multiple line. Port labels are single line unless Light chooses to stack them (decided Dec 22, from audio). DEVICE_NAME stays single line too, unless the routine's Connect turns the line break (\P) back into a space, because the break would show in the pills (decided Dec 22, from network). Block setup and code are in Visio Diagram Stacked Attribute Text Primer (decided Dec 21, from network).
 
 SRC_n and multiple feeds
 SRC_n records what feeds input n, so Connect can draw every line from the drawing alone, without Excel. Grid writes one hidden SRC_n per input as FROM|PORT|SIGNAL:
@@ -125,7 +125,7 @@ Model exceptions	Sheet model to block, where the name pattern can’t cover it	O
 A missing layer falls back to the current layer, and layers are never created.
 
 Video
-The video blocks (VID - SOURCE, VID - BALUN, VID - DISPLAY, VID - MATRIX (AV PRO AC-AXION-8), VID - AVR (MARANTZ CINEMA 40), VID - TAG) and the video code (VidCommon, VidGrid, VidConnect, Dec 21) follow this standard. The earlier Redux differences (no prefix, P_IN_n tags, link-signal table, AUDIO, DEVICE_MODEL on hubs) are all resolved.
+The video blocks (VID - SOURCE, VID - BALUN, VID - DISPLAY, VID - MATRIX (AV PRO AC-AXION-8), VID - AVR (MARANTZ CINEMA 40), VID - TAG, VID - ARROW) and the video code (VidCommon, VidGrid, VidConnect, Dec 21) follow this standard. The earlier Redux differences (no prefix, P_IN_n tags, link-signal table, AUDIO, DEVICE_MODEL on hubs) are all resolved.
 Video keeps one feed per input in SRC_n: no video block takes several feeds into one input (decided Dec 18).
 
 Audio
