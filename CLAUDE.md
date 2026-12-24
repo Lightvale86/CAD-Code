@@ -8,7 +8,7 @@
 
 ## Repository
 1. Local folder: `C:\Users\tnewton\Desktop Local\CAD Code\CAD-Code`. Read files here, not from GitHub.
-2. Folders: `CDL Routines`, `Keypad Engraving LSP`, `LSP Routines`, `Takeoff LSP`, `Visio Diagrams`.
+2. Folders: `CDL Routines`, `LSP Routines`, `Takeoff LSP`, `Visio Diagrams`.
 3. `Visio Diagrams` holds `Visio Diagram Standards` (naming standard, build primer, one plan file per routine), `Visio Diagram (<Type>) LSP` (new code and the example PDF) and `Visio Diagram OLD Code` (earlier versions, reference only).
 4. Excel files are kept outside the repo in `C:\Users\tnewton\Desktop Local\LISP Visio Diagrams\`, one subfolder per diagram. That folder is not the repo's `Visio Diagrams` folder. Open the Excel files only when I name one.
 5. Only open the .lsp/.dcl files I name. Before doing anything, ask me what the routine does if it is not clear.
