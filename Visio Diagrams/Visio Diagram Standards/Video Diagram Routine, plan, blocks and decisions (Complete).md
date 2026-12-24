@@ -111,6 +111,7 @@ Dec 21	Frames	Room frames: 6" pad, 3" title 3" under the blocks, frames 1'-0" ap
 Dec 21	Pill stacking	Pill text stacks onto more lines instead of shrinking. LABEL in VID - TAG is Multiple lines, middle center, and VC:StackLabel starts a new line at a space when a line would pass *VC:PILL-TEXT-W* (11"). VC:FitLabel and *VC:PILL-MIN-WF* are removed (VidConnect Change 3). Video only for now; the general standard keeps shrink to fit
 Dec 22	Arrows	Every line gets a VID - ARROW block at both ends, as the PDF and network, with a 1/2" gap at each port. Pills stay 12" from the port. Light draws the block (VidConnect Change 4, tested in CAD by Light Dec 22). Replaces no arrows (Dec 15). How-to: Line Arrow Primer
 Dec 23	Balun pill	The pill left of VID - BALUN sits 13" from the balun's input port (*VC:BALUN-DIST*), 1" more than the rest, so it does not overlap the room frame. All other pills stay at 12" (VidConnect Change 5, tested in CAD by Light Dec 23)
+Dec 23	Pill draw order	Pills stay on the line and always display in front of it, as in the general standard (VC:PillsToFront). Committed as "Change, Pill above line" with no number; it counts as VidConnect Change 6, so the next is 7. Tested in CAD by Light (confirmed Dec 24)
 Open items
 [x] Code (VidGrid Change 1, via VD:HubBlock): Grid finds hub blocks (named VID - <WORD> (<DEVICE MODEL>), e.g. VID - MATRIX (AV PRO AC-AXION-8)) by the VID -  start and by the (MODEL) ending, with a plain string compare
 [x] Code (VidCommon/VidGrid/VidConnect Change 1): ports read as P_<SIGNAL>_IN_n / P_<SIGNAL>_OUT_n, signal from the output's tag, no *VD:LINK-SIGNALS*
@@ -119,5 +120,5 @@ Open items
 [x] New VidCommon has no visibility-state comments
 [x] Code (VidGrid Change 1): Grid must not let a second row for the same source use its next output; a video source has one output (decided Dec 18)
 [x] Code: VD:SortItems not carried into the new VidCommon; unused VD:IsBlockNamed removed Dec 21
-[ ] Later: optional setting to wrap room frames into more columns (Dec 15)
-[ ] Later: lane ordering left out on purpose; Light plans to rebuild NetGrid/NetConnect using the video code as the base
+[x] Optional setting to wrap room frames into more columns (Dec 15): not needed for this version (Light, Dec 24)
+[x] Lane ordering: left out on purpose (Light, Dec 24). The network routine has its own finished code
